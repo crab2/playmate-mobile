@@ -37,9 +37,10 @@ App 从首页、「我的 → 账户余额」及订单余额支付页进入充�
 | 产物 | 用途 |
 | --- | --- |
 | `android-test` | 解压后安装 `playmate-test.apk`。每台 CI 运行器的测试密钥可能不同，覆盖安装失败时需要先卸载旧测试包。 |
-| `ios-unsigned-xcarchive` | 解压得到 Xcode 设备归档。配置 Apple 签名后即可输出 IPA。 |
+| `playmate-ios-unsigned.ipa` | 无 Apple 签名配置时直接下载的 IPA，签名后可安装到 iPhone。 |
+| `ios-unsigned-xcarchive` | 解压得到 Xcode 设备归档。 |
 | `android-release` | 配置 Android 签名后生成正式签名的 APK 与 AAB。 |
-| `ios-signed-ipa` | 配置 Apple 签名后输出设备分发包。 |
+| `playmate-ios-signed.ipa` | 配置 Apple 签名后直接下载的 IPA，使用与描述文件匹配的方式分发。 |
 
 ### 配置签名
 

@@ -108,7 +108,7 @@ jobs:
           IOS_EXPORT_METHOD: ${{ vars.IOS_EXPORT_METHOD || 'release-testing' }}
         run: bash .github/scripts/configure-ios-signing.sh
 
-      - name: Archive and verify the iOS app
+      - name: Build and verify the iOS IPA
         id: build
         shell: bash
         env:
@@ -117,27 +117,46 @@ jobs:
           set -euo pipefail
           xcodebuild -version
           mkdir -p dist/ios
-          archive=build/ios/archive/Runner.xcarchive
           if [[ "$IOS_SIGNED" == true ]]; then
             flutter build ipa --release --no-pub --build-number="$GITHUB_RUN_NUMBER" \
               --export-options-plist="$RUNNER_TEMP/PlaymateExportOptions.plist"
             # Flutter can leave a valid archive when export fails. Require an actual IPA here.
-            for ipa in build/ios/ipa/*.ipa; do
-              test -s "$ipa"
-              unzip -tq "$ipa"
-              cp "$ipa" dist/ios/
-            done
-            echo 'artifact=ios-signed-ipa' >> "$GITHUB_OUTPUT"
+            shopt -s nullglob
+            exported_ipas=(build/ios/ipa/*.ipa)
+            if [[ "${#exported_ipas[@]}" != 1 ]]; then
+              echo 'Expected exactly one IPA from the Xcode export.' >&2
+              exit 1
+            fi
+            ipa=dist/ios/playmate-ios-signed.ipa
+            cp "${exported_ipas[0]}" "$ipa"
           else
             flutter build ipa --release --no-pub --no-codesign --build-number="$GITHUB_RUN_NUMBER"
-            test -x "$archive/Products/Applications/Runner.app/Runner"
+            archive=build/ios/archive/Runner.xcarchive
+            app="$archive/Products/Applications/Runner.app"
+            test -x "$app/Runner"
+            staging=$(mktemp -d "$RUNNER_TEMP/playmate-ipa.XXXXXXXX")
+            mkdir -p "$staging/Payload"
+            ditto --norsrc "$app" "$staging/Payload/Runner.app"
+            ipa=dist/ios/playmate-ios-unsigned.ipa
+            ditto -c -k --norsrc --keepParent "$staging/Payload" "$ipa"
             ditto -c -k --sequesterRsrc --keepParent "$archive" dist/ios/playmate-ios-unsigned.xcarchive.zip
-            echo 'artifact=ios-unsigned-xcarchive' >> "$GITHUB_OUTPUT"
           fi
+          unzip -tq "$ipa"
+          unzip -tq "$ipa" Payload/Runner.app/Info.plist Payload/Runner.app/Runner
+          printf 'ipa=%s\n' "$ipa" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload the IPA as a single file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.build.outputs.artifact }}
-          path: dist/ios/*
+          path: ${{ steps.build.outputs.ipa }}
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the unsigned Xcode archive
+        if: steps.signing.outputs.enabled == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-unsigned-xcarchive
+          path: dist/ios/playmate-ios-unsigned.xcarchive.zip
           if-no-files-found: error
           compression-level: 0
