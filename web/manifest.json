@@ -1,0 +1,35 @@
+{
+    "name": "起源电竞俱乐部",
+    "short_name": "起源电竞",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#070B10",
+    "theme_color": "#50E8C1",
+    "description": "战术陪练与实战复盘玩家端",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

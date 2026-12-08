@@ -1,0 +1,93 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import '../core/app_state.dart';
+import '../screens/auth_gate.dart';
+import '../screens/support_chat_screen.dart';
+import 'origin_ui.dart';
+
+/// Scene 1 asks about a product. Scene 3 hands the current specification and
+/// requirement draft to reception. The server resolves the active reception.
+class ServiceConsultButton extends StatefulWidget {
+  const ServiceConsultButton({
+    super.key,
+    required this.intent,
+    this.label = '咨询',
+    this.enabled = true,
+    this.compact = false,
+  });
+  final Map<String, dynamic> intent;
+  final String label;
+  final bool enabled;
+  final bool compact;
+  @override
+  State<ServiceConsultButton> createState() => _ServiceConsultButtonState();
+}
+
+class _ServiceConsultButtonState extends State<ServiceConsultButton> {
+  bool busy = false;
+  String? signature, requestNo;
+  Object? requestOwner;
+
+  Future<void> _open() async {
+    if (busy) return;
+    setState(() => busy = true);
+    final state = ClubScope.of(context);
+    try {
+      if (!await ensureSignedIn(context) || !mounted) return;
+      final owner = state.currentUser;
+      final intent = Map.of(widget.intent);
+      final key = jsonEncode(intent);
+      if (signature != key || owner != requestOwner) {
+        signature = key;
+        requestOwner = owner;
+        requestNo = const Uuid().v4();
+      }
+      if (state.isLive && !state.realNameVerified) {
+        showOriginMessage(context, '请先在「我的 → 身份」完成实名认证');
+        return;
+      }
+      final room =
+          await state.reception?.consultService(
+            context: intent,
+            requestNo: requestNo!,
+          ) ??
+          'demo';
+      if (!mounted ||
+          owner != state.currentUser ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !TickerMode.of(context)) {
+        return;
+      }
+      signature = null;
+      await pushScreen(context, SupportChatScreen(roomId: room, owner: owner));
+    } catch (error) {
+      if (mounted &&
+          requestOwner == state.currentUser &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          TickerMode.of(context)) {
+        showOriginMessage(context, '$error');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: busy || !widget.enabled ? null : _open,
+    style: widget.compact
+        ? TextButton.styleFrom(
+            minimumSize: const Size(44, 34),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+            ),
+          )
+        : null,
+    icon: Icon(Icons.chat_bubble_outline, size: widget.compact ? 15 : 17),
+    label: Text(busy ? '正在接入…' : widget.label),
+  );
+}

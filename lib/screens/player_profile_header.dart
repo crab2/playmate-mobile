@@ -1,0 +1,403 @@
+import 'package:flutter/material.dart';
+
+import '../core/app_state.dart';
+import '../core/theme.dart';
+import '../features/account/account_models.dart';
+import '../features/auth/auth_models.dart';
+import '../widgets/origin_ui.dart';
+import '../widgets/twitch_discovery_ui.dart';
+import 'profile_edit_screen.dart';
+import 'profile_identity_screen.dart';
+
+class PlayerProfileHeader extends StatelessWidget {
+  const PlayerProfileHeader({
+    super.key,
+    required this.profile,
+    required this.onRetry,
+  });
+
+  final Future<AccountProfile> profile;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ClubScope.of(context);
+    return FutureBuilder<AccountProfile>(
+      future: profile,
+      builder: (context, snapshot) {
+        final info = state.playerProfile;
+        final name = state.playerDisplayName;
+        final avatar = info?.avatarUrl ?? state.currentUser?.avatarUrl ?? '';
+        final id = info?.id ?? state.currentUser?.id ?? '';
+        final mobile = maskAccountMobile(
+          info != null && info.mobile.isNotEmpty
+              ? info.mobile
+              : state.currentUser?.mobile ?? '',
+        );
+        final verified = state.realNameVerified;
+        final accent = Theme.of(context).colorScheme.primary;
+        final metaParts = [
+          verified ? '已实名' : '待实名',
+          if (mobile.isNotEmpty) mobile,
+          if (info != null) info.gender,
+          if (info != null && info.city.isNotEmpty) info.city,
+          if (info != null && info.birthday.isNotEmpty) info.birthday,
+        ].join('  ·  ');
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: TwitchDiscoveryColors.companionViolet,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    '我的',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                _HeaderActionPill(
+                  icon: Icons.edit_outlined,
+                  label: '编辑资料',
+                  accent: OriginColors.signal,
+                  onTap:
+                      info == null ||
+                          snapshot.connectionState != ConnectionState.done
+                      ? null
+                      : () async {
+                          final saved = await pushScreen<bool>(
+                            context,
+                            ProfileEditScreen(profile: info),
+                          );
+                          if (saved == true && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('资料已保存')),
+                            );
+                          }
+                        },
+                ),
+                const SizedBox(width: 6),
+                _HeaderActionPill(
+                  icon: verified
+                      ? Icons.verified_user_outlined
+                      : Icons.badge_outlined,
+                  label: '身份',
+                  accent: TwitchDiscoveryColors.supportMint,
+                  onTap: () =>
+                      pushScreen(context, const ProfileIdentityScreen()),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xDC1A162B), Color(0xDC111822)],
+                ),
+                border: Border.all(
+                  color: TwitchDiscoveryColors.violet.withValues(alpha: .45),
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x229146FF),
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: verified
+                                ? TwitchDiscoveryColors.violetText
+                                : OriginColors.borderStrong,
+                            width: 1.8,
+                          ),
+                          boxShadow: verified
+                              ? [
+                                  BoxShadow(
+                                    color: TwitchDiscoveryColors.violet
+                                        .withValues(alpha: .35),
+                                    blurRadius: 12,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: ClipOval(
+                          child: avatar.isNotEmpty
+                              ? OriginMedia(
+                                  url: avatar,
+                                  width: 52,
+                                  height: 52,
+                                  placeholderIcon: Icons.person_outline,
+                                  semanticLabel: '用户头像',
+                                )
+                              : Container(
+                                  alignment: Alignment.center,
+                                  color: accent.withValues(alpha: .16),
+                                  child: Text(
+                                    name.characters.first,
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      color: accent,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                if (verified) ...[
+                                  const SizedBox(width: 5),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 16,
+                                    color: TwitchDiscoveryColors.violetText,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                if (id.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: TwitchDiscoveryColors.pillBg,
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: TwitchDiscoveryColors.pillBorder,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'ID $id',
+                                      style: const TextStyle(
+                                        color: OriginColors.secondary,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: verified
+                                        ? TwitchDiscoveryColors.supportMint
+                                              .withValues(alpha: .16)
+                                        : OriginColors.warning.withValues(
+                                            alpha: .16,
+                                          ),
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Text(
+                                    verified ? '实名认证' : '待实名',
+                                    style: TextStyle(
+                                      color: verified
+                                          ? TwitchDiscoveryColors.supportMint
+                                          : OriginColors.warning,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x99090D14),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: TwitchDiscoveryColors.pillBorder,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          metaParts,
+                          style: const TextStyle(
+                            color: OriginColors.secondary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (info != null) ...[
+                          if (info.favoriteGames.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                '常玩 · ${info.favoriteGames.join('、')}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: TwitchDiscoveryColors.violetText,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            info.bio.isEmpty ? '暂未填写个人简介' : info.bio,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: OriginColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (snapshot.connectionState != ConnectionState.done &&
+                      info == null) ...[
+                    const SizedBox(height: 8),
+                    const LinearProgressIndicator(minHeight: 2),
+                  ] else if (snapshot.hasError) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${snapshot.error}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        TextButton(onPressed: onRetry, child: const Text('重试')),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HeaderActionPill extends StatelessWidget {
+  const _HeaderActionPill({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 34),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: TwitchDiscoveryColors.pillBg,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: enabled
+                  ? TwitchDiscoveryColors.pillBorder
+                  : OriginColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: enabled ? accent : OriginColors.muted,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: enabled ? OriginColors.text : OriginColors.muted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

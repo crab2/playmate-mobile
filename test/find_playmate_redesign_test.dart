@@ -1,0 +1,1082 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:origin_club/core/app_state.dart';
+import 'package:origin_club/core/theme.dart';
+import 'package:origin_club/main.dart';
+import 'package:origin_club/screens/companion_detail_screen.dart';
+import 'package:origin_club/screens/companions_screen.dart';
+import 'package:origin_club/screens/find_playmate_screen.dart';
+import 'package:origin_club/screens/service_detail_screen.dart';
+import 'package:origin_club/screens/services_screen.dart';
+import 'package:origin_club/screens/support_chat_screen.dart';
+import 'package:origin_club/screens/support_screen.dart';
+import 'package:origin_club/widgets/black_hole_refresh.dart';
+import 'package:origin_club/widgets/twitch_discovery_ui.dart';
+import 'support/checkout_fixture.dart';
+import 'support/companion_fixture.dart';
+
+class _FixedRandom implements math.Random {
+  _FixedRandom(this.fixedInt);
+  final int fixedInt;
+
+  @override
+  bool nextBool() => false;
+
+  @override
+  double nextDouble() => 0.5;
+
+  @override
+  int nextInt(int max) => fixedInt % max;
+}
+
+void main() {
+  Future<void> pumpFindTab(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(OriginClubApp(key: UniqueKey()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tab-find')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('找陪玩顶部强化展示客服、服务、陪玩，支持点击与滑动切换', (tester) async {
+    await pumpFindTab(tester);
+
+    expect(find.byType(TwitchChannelSwitcher<FindMethod>), findsOneWidget);
+    final supportTab = find.byKey(const Key('find-support'));
+    final servicesTab = find.byKey(const Key('find-services'));
+    final companionsTab = find.byKey(const Key('find-companions'));
+
+    expect(supportTab, findsOneWidget);
+    expect(servicesTab, findsOneWidget);
+    expect(companionsTab, findsOneWidget);
+
+    expect(find.text('在线接待'), findsOneWidget);
+    expect(find.text('3 项精选'), findsOneWidget);
+    expect(find.text('6 人可约'), findsOneWidget);
+
+    for (final tab in [supportTab, servicesTab, companionsTab]) {
+      final box = tester.getSize(tab);
+      expect(box.width, greaterThanOrEqualTo(48));
+      expect(box.height, greaterThanOrEqualTo(48));
+    }
+
+    // 初始为服务页，展示热门首选卡片
+    expect(find.text('选择适合你的服务'), findsOneWidget);
+
+    // 点击切换到客服页
+    await tester.tap(supportTab);
+    await tester.pumpAndSettle();
+    expect(find.text('客服接待'), findsOneWidget);
+    expect(find.text('演示客服'), findsOneWidget);
+
+    // 向左滑动回到服务页，再从顶部区域向左滑动进入陪玩页（避开默认 3D 滑卡舞台中心横滑手势）
+    await tester.drag(find.byType(PageView), const Offset(-320, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('选择适合你的服务'), findsOneWidget);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+
+    final pageTopLeft = tester.getTopLeft(find.byType(PageView));
+    await tester.dragFrom(
+      Offset(pageTopLeft.dx + 340, pageTopLeft.dy + 26),
+      const Offset(-320, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('队友大厅'), findsOneWidget);
+    expect(find.text('实时可约'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('服务与陪玩的 Twitch 风格快捷筛选与排序弹层可正常联动', (tester) async {
+    await pumpFindTab(tester);
+
+    // 打开服务排序弹层并选择销量优先
+    await tester.tap(find.byTooltip('排序方式'));
+    await tester.pumpAndSettle();
+    expect(find.text('销量优先'), findsOneWidget);
+    await tester.tap(find.text('销量优先'));
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsOneWidget);
+
+    // 切换到陪玩页并点击快捷筛选标签
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('在线可约'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 位'), findsOneWidget);
+    expect(find.text('重置筛选'), findsOneWidget);
+
+    await tester.tap(find.text('重置筛选'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 位'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('找陪玩三大频道在 320px 窄屏与 1280px 桌面端均无溢出', (tester) async {
+    for (final size in const [Size(320, 740), Size(1280, 900)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      final state = ClubState();
+      addTearDown(state.dispose);
+      var current = FindMethod.support;
+
+      await tester.pumpWidget(
+        ClubScope(
+          key: ValueKey(size),
+          notifier: state,
+          child: MaterialApp(
+            theme: OriginTheme.dark(),
+            home: StatefulBuilder(
+              builder: (context, setState) => Scaffold(
+                body: FindPlaymateScreen(
+                  method: current,
+                  onSelect: (next) => setState(() => current = next),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('find-services')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('services-view-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('find-companions')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('companions-view-toggle')), findsNothing);
+      expect(find.byKey(const Key('companions-spotlight-deck')), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('客服子模块已去除顶部 Banner，点击一键连线专属客服支持选择客服或随机客服', (
+    tester,
+  ) async {
+    await pumpFindTab(tester);
+
+    await tester.tap(find.byKey(const Key('find-support')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('support-banner-module')), findsNothing);
+    expect(find.byKey(const Key('support-guided-matcher')), findsOneWidget);
+    expect(find.text('一键连线专属客服'), findsOneWidget);
+
+    // 直接点击「一键连线专属客服」弹出选择客服 / 随机客服弹窗
+    await tester.tap(find.byKey(const Key('support-guided-cta')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support-agent-picker-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('support-picker-random')), findsOneWidget);
+    expect(find.byKey(const Key('support-picker-agent-demo')), findsOneWidget);
+
+    // 选择指定客服进入会话并携带开场白
+    await tester.tap(find.byKey(const Key('support-picker-agent-demo')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SupportChatScreen), findsOneWidget);
+    final initialField = tester.widget<TextField>(find.byType(TextField));
+    expect(initialField.controller?.text, contains('上分搞物资'));
+
+    // 返回并点选场景与偏好，再测试「随机客服」分配在线客服
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('唠嗑娱乐'));
+    await tester.tap(find.text('王者荣耀'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选 1 项'), findsOneWidget);
+    expect(find.text('带着需求立即派单'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('support-guided-cta')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support-agent-picker-sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('support-picker-random')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SupportChatScreen), findsOneWidget);
+    final customField = tester.widget<TextField>(find.byType(TextField));
+    expect(customField.controller?.text, contains('唠嗑娱乐'));
+    expect(customField.controller?.text, contains('王者荣耀'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('在线客服一键连线支持手动选择指定客服或随机分配在线客服', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final startedAgents = <String>[];
+    final transport = CheckoutTransport((call) {
+      switch (call.path) {
+        case '/client/cs-profile/page':
+          return {
+            'total': 3,
+            'list': [
+              {
+                'id': 'cs-1',
+                'displayName': '小星客服',
+                'intro': '全天候秒回',
+                'status': 'ONLINE',
+                'availableActions': ['CALL'],
+              },
+              {
+                'id': 'cs-2',
+                'displayName': '阿墨客服',
+                'intro': '车队定制专席',
+                'status': 'ONLINE',
+                'availableActions': ['CALL'],
+              },
+              {
+                'id': 'cs-3',
+                'displayName': '离线客服',
+                'intro': '暂休',
+                'status': 'OFFLINE',
+                'availableActions': [],
+              },
+            ],
+          };
+        case '/client/customer/reception/current':
+          return null;
+        case '/client/reception/support/consultation/start':
+          startedAgents.add('${call.body['agentId']}');
+          return {'roomId': 'room-${call.body['agentId']}'};
+        case '/client/room/get':
+          return {
+            'id': call.query['id'],
+            'chatRoomId': 'chat-${call.query['id']}',
+            'status': 'OPEN',
+            'availableActions': ['SEND_MESSAGE'],
+          };
+        case '/client/customer/reception-state':
+          return {'receptionRequestVersion': 1};
+        case '/client/customer-service/messages/messages/page':
+          return {'list': []};
+        default:
+          throw StateError('Unexpected call: ${call.path}');
+      }
+    });
+
+    final state = checkoutState(transport);
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ClubScope(
+        notifier: state,
+        child: MaterialApp(
+          theme: OriginTheme.dark(),
+          home: Scaffold(body: SupportScreen(random: _FixedRandom(1))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. 点击一键连线 -> 选择第 2 位客服（阿墨客服）
+    await tester.tap(find.byKey(const Key('support-guided-cta')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 位可连线'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('support-picker-agent-cs-2')));
+    await tester.pumpAndSettle();
+    expect(startedAgents, ['cs-2']);
+    expect(find.byType(SupportChatScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    // 2. 点击一键连线 -> 点击随机客服（固定随机索引 1 命中在线队列中的 cs-2，不会命中离线 cs-3）
+    await tester.tap(find.byKey(const Key('support-guided-cta')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('support-picker-random')));
+    await tester.pumpAndSettle();
+    expect(startedAgents, ['cs-2', 'cs-2']);
+    expect(find.byType(SupportChatScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('下拉刷新展现三段式黑洞生成、顶峰与坍缩寂灭动画并在完成后收起', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var refreshCount = 0;
+    final completer = Completer<void>();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: OriginTheme.dark(),
+        home: Scaffold(
+          body: BlackHolePullToRefresh(
+            onRefresh: () {
+              refreshCount++;
+              return completer.future;
+            },
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              itemCount: 8,
+              itemBuilder: (context, index) => ListTile(title: Text('项目 $index')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listCenter = tester.getCenter(find.byType(ListView));
+    final gesture = await tester.startGesture(listCenter);
+
+    BlackHolePainter readPainter() =>
+        tester
+                .widget<CustomPaint>(
+                  find.byKey(const Key('black-hole-refresh-canvas')),
+                )
+                .painter!
+            as BlackHolePainter;
+
+    Finder stageTexts() => find.descendant(
+      of: find.byKey(const Key('black-hole-refresh-stage')),
+      matching: find.byType(Text),
+    );
+
+    // 阶段 1：开始下拉 -> 黑洞生成（动画下方不展示文字描述）
+    await gesture.moveBy(const Offset(0, 72));
+    await tester.pump();
+    expect(find.byKey(const Key('black-hole-refresh-stage')), findsOneWidget);
+    expect(stageTexts(), findsNothing);
+    final stage1 = readPainter();
+    expect(stage1.openProgress, greaterThan(0.1));
+    expect(stage1.openProgress, lessThan(1.0));
+    expect(stage1.isRefreshing, isFalse);
+
+    // 阶段 2：下拉到底 -> 黑洞顶峰（同样不展示文字描述）
+    await gesture.moveBy(const Offset(0, 110));
+    await tester.pump();
+    expect(stageTexts(), findsNothing);
+    final peakPull = readPainter();
+    expect(peakPull.openProgress, greaterThanOrEqualTo(1.0));
+    expect(peakPull.collapseProgress, 0.0);
+
+    // 松手触发刷新
+    await gesture.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(refreshCount, 1);
+    expect(stageTexts(), findsNothing);
+    final refreshing = readPainter();
+    expect(refreshing.isRefreshing, isTrue);
+    expect(refreshing.spinPhase, greaterThan(0.0));
+
+    // 阶段 3：刷新完成 -> 坍缩动画 -> 寂灭收起（全程不渲染文字）
+    completer.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 280));
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(stageTexts(), findsNothing);
+    final collapsingEarly = readPainter();
+    expect(collapsingEarly.isRefreshing, isFalse);
+    expect(collapsingEarly.collapseProgress, greaterThan(0.0));
+    expect(collapsingEarly.collapseProgress, lessThan(1.0));
+
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(stageTexts(), findsNothing);
+    final collapsingLate = readPainter();
+    expect(
+      collapsingLate.collapseProgress,
+      greaterThan(collapsingEarly.collapseProgress),
+    );
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('black-hole-refresh-stage')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('下拉黑洞松手归位与微拉回退过程连续平滑且无跳变', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final completer = Completer<void>();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: OriginTheme.dark(),
+        home: Scaffold(
+          body: BlackHolePullToRefresh(
+            onRefresh: () => completer.future,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              itemCount: 8,
+              itemBuilder: (context, index) => ListTile(title: Text('项目 $index')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double stageHeight() =>
+        tester.getSize(find.byKey(const Key('black-hole-refresh-stage'))).height;
+    BlackHolePainter readPainter() =>
+        tester
+                .widget<CustomPaint>(
+                  find.byKey(const Key('black-hole-refresh-canvas')),
+                )
+                .painter!
+            as BlackHolePainter;
+
+    // 1. 未达触发阈值的轻度下拉与松手回退：平滑收敛至隐藏
+    final listCenter = tester.getCenter(find.byType(ListView));
+    var gesture = await tester.startGesture(listCenter);
+    await gesture.moveBy(const Offset(0, 72));
+    await tester.pump();
+    final smallPullHeight = stageHeight();
+    expect(smallPullHeight, greaterThan(10.0));
+    expect(smallPullHeight, lessThan(90.0));
+
+    await gesture.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 140));
+    final retractHeight = stageHeight();
+    expect(retractHeight, lessThan(smallPullHeight));
+    expect(retractHeight, greaterThan(0.0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('black-hole-refresh-stage')), findsNothing);
+
+    // 2. 过拉触发刷新：松手瞬间保持连续高度并平滑过渡到 148px 刷新舞台
+    gesture = await tester.startGesture(listCenter);
+    await gesture.moveBy(const Offset(0, 340));
+    await tester.pump();
+    final overPullHeight = stageHeight();
+    final overPullProgress = readPainter().openProgress;
+    expect(overPullHeight, greaterThan(152.0));
+    expect(overPullProgress, greaterThan(1.20));
+
+    await gesture.up();
+    await tester.pump();
+    expect(stageHeight(), closeTo(overPullHeight, 1.0));
+
+    await tester.pump(const Duration(milliseconds: 120));
+    final midSettleHeight = stageHeight();
+    expect(midSettleHeight, lessThan(overPullHeight));
+    expect(midSettleHeight, greaterThan(148.0));
+
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(stageHeight(), closeTo(148.0, 0.5));
+
+    // 3. 完成刷新进入 640ms 坍缩：前期保留足够高度避免脉冲被裁切，随后平滑收拢至 0
+    completer.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 220));
+    final earlyCollapse = readPainter();
+    expect(earlyCollapse.collapseProgress, greaterThan(0.25));
+    expect(earlyCollapse.collapseProgress, lessThan(0.50));
+    expect(stageHeight(), greaterThan(95.0));
+
+    await tester.pump(const Duration(milliseconds: 260));
+    final lateCollapse = readPainter();
+    expect(lateCollapse.collapseProgress, greaterThan(0.65));
+    expect(stageHeight(), lessThan(60.0));
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('black-hole-refresh-stage')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('下拉黑洞在不同频道呈现蓝、绿、紫偏色区分', (tester) async {
+    await pumpFindTab(tester);
+
+    // 1. 服务频道：偏绿色
+    final servicesRefresh = tester.widget<BlackHolePullToRefresh>(
+      find.descendant(
+        of: find.byType(ServicesScreen),
+        matching: find.byType(BlackHolePullToRefresh),
+      ),
+    );
+    expect(servicesRefresh.accentColor, BlackHoleRefreshTones.serviceAccent);
+    expect(
+      servicesRefresh.secondaryColor,
+      BlackHoleRefreshTones.serviceSecondary,
+    );
+    expect(servicesRefresh.accentColor.g, greaterThan(servicesRefresh.accentColor.b));
+    expect(servicesRefresh.accentColor.g, greaterThan(servicesRefresh.accentColor.r));
+
+    // 2. 客服频道：偏蓝色
+    await tester.tap(find.byKey(const Key('find-support')));
+    await tester.pumpAndSettle();
+    final supportRefresh = tester.widget<BlackHolePullToRefresh>(
+      find.descendant(
+        of: find.byType(SupportScreen),
+        matching: find.byType(BlackHolePullToRefresh),
+      ),
+    );
+    expect(supportRefresh.accentColor, BlackHoleRefreshTones.supportAccent);
+    expect(
+      supportRefresh.secondaryColor,
+      BlackHoleRefreshTones.supportSecondary,
+    );
+    expect(supportRefresh.accentColor.b, greaterThan(supportRefresh.accentColor.g));
+    expect(supportRefresh.accentColor.b, greaterThan(supportRefresh.accentColor.r));
+
+    // 3. 陪玩频道：偏紫色
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+    final companionsRefresh = tester.widget<BlackHolePullToRefresh>(
+      find.descendant(
+        of: find.byType(CompanionsScreen),
+        matching: find.byType(BlackHolePullToRefresh),
+      ),
+    );
+    expect(
+      companionsRefresh.accentColor,
+      BlackHoleRefreshTones.companionAccent,
+    );
+    expect(
+      companionsRefresh.secondaryColor,
+      BlackHoleRefreshTones.companionSecondary,
+    );
+    expect(
+      companionsRefresh.accentColor.r,
+      greaterThan(companionsRefresh.accentColor.g),
+    );
+    expect(
+      companionsRefresh.accentColor.b,
+      greaterThan(companionsRefresh.accentColor.g),
+    );
+  });
+
+  testWidgets('服务默认展示 3D 滑卡且支持切换清单，陪玩仅展示清单并移除滑卡模式', (tester) async {
+    await pumpFindTab(tester);
+
+    // 1. 服务页默认展示 3D 滑卡舞台，可直接左右滑动切卡并进入详情
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+
+    await tester.fling(
+      find.byKey(const Key('services-spotlight-deck')),
+      const Offset(-180, 0),
+      700,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    await tester.tap(find.text('立即下单'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ServiceDetailScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    // 可切换至清单模式
+    await tester.tap(find.byKey(const Key('services-view-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(find.byKey(const ValueKey('svc-lol-coaching')), findsOneWidget);
+
+    // 2. 陪玩页默认展示清单且已移除滑卡模式
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('companions-view-toggle')), findsNothing);
+    expect(find.byKey(const Key('companions-spotlight-deck')), findsNothing);
+    expect(find.byKey(const Key('companion-provider-ajie')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('companion-provider-ajie')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CompanionDetailScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('滑动切换找陪玩子页时保持页面状态且不触发重复 reload', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var servicePageCalls = 0;
+    var playmatePageCalls = 0;
+    var csPageCalls = 0;
+
+    final transport = CheckoutTransport((call) {
+      switch (call.path) {
+        case '/client/catalog/service/filter-options':
+          return {
+            'gameOptions': [
+              {'gameCode': 'GAME', 'gameName': '测试游戏'},
+            ],
+            'categoryOptions': [
+              {'categoryCode': 'RANK', 'categoryName': '上分'},
+            ],
+          };
+        case '/client/catalog/service/page':
+          servicePageCalls++;
+          return {
+            'total': 2,
+            'list': [
+              {...checkoutServiceDto(), 'id': 'svc-1', 'displayName': '双排上分车'},
+              {...checkoutServiceDto(), 'id': 'svc-2', 'displayName': '五排开车车'},
+            ],
+          };
+        case '/client/playmate/filter-options':
+          return {
+            'gameOptions': [
+              {'id': 'GAME', 'name': '测试游戏'},
+            ],
+          };
+        case '/client/playmate/page':
+          playmatePageCalls++;
+          return {
+            'total': 2,
+            'list': [
+              companionDto(id: 'coach-1', name: '青鸢'),
+              companionDto(id: 'coach-2', name: '星野'),
+            ],
+          };
+        case '/client/cs-profile/page':
+          csPageCalls++;
+          return {
+            'total': 1,
+            'list': [
+              {
+                'id': 'cs-1',
+                'displayName': '小星客服',
+                'intro': '全天候秒回接待',
+                'status': 'ONLINE',
+                'availableActions': ['CALL'],
+              },
+            ],
+          };
+        case '/client/customer/reception/current':
+          return null;
+        default:
+          throw StateError('Unexpected call: ${call.path}');
+      }
+    });
+
+    final state = checkoutState(transport);
+    addTearDown(state.dispose);
+    var current = FindMethod.services;
+
+    await tester.pumpWidget(
+      ClubScope(
+        notifier: state,
+        child: MaterialApp(
+          theme: OriginTheme.dark(),
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: FindPlaymateScreen(
+                method: current,
+                onSelect: (next) => setState(() => current = next),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(servicePageCalls, 1);
+    expect(playmatePageCalls, 1);
+    expect(csPageCalls, 1);
+
+    // 服务页默认即处于滑卡模式，直接滑到第 2 张卡片
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    await tester.fling(
+      find.byKey(const Key('services-spotlight-deck')),
+      const Offset(-180, 0),
+      700,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    Future<void> dragChannel(Offset delta) async {
+      final topLeft = tester.getTopLeft(find.byType(PageView));
+      final start = Offset(
+        delta.dx < 0 ? topLeft.dx + 340 : topLeft.dx + 50,
+        topLeft.dy + 26,
+      );
+      await tester.dragFrom(start, delta);
+      await tester.pumpAndSettle();
+    }
+
+    // 1. 向左滑动切到「陪玩」，展示清单模式且不应重新请求也不出现 loading
+    await dragChannel(const Offset(-320, 0));
+    expect(find.byKey(const Key('companions-view-toggle')), findsNothing);
+    expect(find.byKey(const Key('companions-spotlight-deck')), findsNothing);
+    expect(find.text('青鸢'), findsOneWidget);
+    expect(playmatePageCalls, 1);
+    expect(servicePageCalls, 1);
+
+    // 2. 向右滑回「服务」再滑到「客服」，然后再滑回「服务」与「陪玩」
+    await dragChannel(const Offset(320, 0));
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    // 半途拖拽松手回弹，同样不触发重建/重拉
+    await dragChannel(const Offset(-80, 0));
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    // 滑向「客服」，选中偏好标签
+    await dragChannel(const Offset(320, 0));
+    expect(find.text('小星客服'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('support-pref-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('已选 1 项'), findsOneWidget);
+
+    // 再滑回「服务」和「陪玩」，并滑回「客服」核对全链路零额外请求与零状态丢失
+    await dragChannel(const Offset(-320, 0));
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    await dragChannel(const Offset(-320, 0));
+    expect(find.text('青鸢'), findsOneWidget);
+
+    await dragChannel(const Offset(320, 0));
+    await dragChannel(const Offset(320, 0));
+    expect(find.text('已选 1 项'), findsOneWidget);
+
+    expect(servicePageCalls, 1);
+    expect(playmatePageCalls, 1);
+    expect(csPageCalls, 1);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('服务默认滑卡模式所有元素完整呈现在一整屏内且无滚动溢出', (tester) async {
+    for (final size in const [Size(390, 844), Size(360, 640)]) {
+      await pumpFindTab(tester, size: size);
+
+      // 服务页默认滑卡模式一屏适配
+      final servicesBounds = tester.getRect(find.byType(ServicesScreen));
+      final servicesDeckBounds = tester.getRect(
+        find.byKey(const Key('services-spotlight-deck')),
+      );
+      final orderButtonBounds = tester.getRect(find.text('立即下单'));
+      expect(servicesDeckBounds.top, greaterThanOrEqualTo(servicesBounds.top));
+      expect(
+        servicesDeckBounds.bottom,
+        lessThanOrEqualTo(servicesBounds.bottom + 0.5),
+      );
+      expect(
+        orderButtonBounds.bottom,
+        lessThanOrEqualTo(servicesBounds.bottom + 0.5),
+      );
+      final servicesScroll = tester.widget<CustomScrollView>(
+        find.byKey(const PageStorageKey('services-scroll')),
+      );
+      expect(servicesScroll.controller?.position.maxScrollExtent, 0);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('服务与陪玩清单模式卡片版面紧凑且核心信息完整展示', (tester) async {
+    await pumpFindTab(tester);
+
+    // 服务页默认滑卡，切至清单模式校验清单卡片版面
+    await tester.tap(find.byKey(const Key('services-view-toggle')));
+    await tester.pumpAndSettle();
+
+    final serviceCard = tester.getSize(
+      find.byKey(const ValueKey('svc-lol-coaching')),
+    );
+    expect(serviceCard.height, lessThan(200));
+    expect(find.text('Apex 英雄战术陪练'), findsOneWidget);
+    expect(find.text('Apex 英雄 · 战术陪练'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+
+    final companionCard = tester.getSize(
+      find.byKey(const Key('companion-provider-ajie')),
+    );
+    expect(companionCard.height, lessThan(190));
+    final avatarRect = tester.getRect(
+      find.byKey(const Key('companion-avatar-provider-ajie')),
+    );
+    final chatRect = tester.getRect(
+      find.byKey(const Key('companion-chat-provider-ajie')),
+    );
+    final bookRect = tester.getRect(
+      find.byKey(const Key('companion-book-provider-ajie')),
+    );
+    expect(avatarRect.width, greaterThanOrEqualTo(95));
+    expect(avatarRect.height, greaterThanOrEqualTo(116));
+    expect(chatRect.left, greaterThan(avatarRect.right));
+    expect(bookRect.left, greaterThan(chatRect.right));
+    expect(chatRect.top, closeTo(bookRect.top, 0.5));
+    expect(bookRect.bottom, lessThanOrEqualTo(avatarRect.bottom + 2));
+    expect(find.text('阿杰'), findsOneWidget);
+    expect(find.text('实时可约'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('服务点击筛选项在异步加载及空结果期间筛选项模块尺寸保持稳定不变', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Completer<Map<String, dynamic>>? pendingFilterLoad;
+    var pageRequestCount = 0;
+
+    final transport = CheckoutTransport((call) {
+      switch (call.path) {
+        case '/client/catalog/service/filter-options':
+          return {
+            'gameOptions': [
+              {'gameCode': 'GAME1', 'gameName': '英雄联盟'},
+              {'gameCode': 'GAME2', 'gameName': '王者荣耀'},
+            ],
+            'categoryOptions': [
+              {'categoryCode': 'RANK', 'categoryName': '上分'},
+              {'categoryCode': 'COACH', 'categoryName': '教学'},
+            ],
+          };
+        case '/client/catalog/service/page':
+          pageRequestCount++;
+          if (pageRequestCount == 1) {
+            return {
+              'total': 2,
+              'list': [
+                {...checkoutServiceDto(), 'id': 'svc-1', 'displayName': '双排上分车'},
+                {...checkoutServiceDto(), 'id': 'svc-2', 'displayName': '五排开车车'},
+              ],
+            };
+          }
+          pendingFilterLoad = Completer<Map<String, dynamic>>();
+          return pendingFilterLoad!.future;
+        default:
+          throw StateError('Unexpected call: ${call.path}');
+      }
+    });
+
+    final state = checkoutState(transport);
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ClubScope(
+        notifier: state,
+        child: MaterialApp(
+          theme: OriginTheme.dark(),
+          home: const Scaffold(body: ServicesScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final filterPanel = find.byKey(const Key('services-filter-panel'));
+    final searchField = find.byKey(const Key('services-search'));
+    final gamePill = find.byKey(const ValueKey('游戏-GAME1'));
+    final categoryPill = find.byKey(const ValueKey('服务类型-code:RANK'));
+
+    final initialPanelRect = tester.getRect(filterPanel);
+    final initialSearchRect = tester.getRect(searchField);
+    final initialGamePillHeight = tester.getSize(gamePill).height;
+    final initialCategoryPillHeight = tester.getSize(categoryPill).height;
+
+    // 1. 点击游戏筛选项触发异步请求，加载中不应出现筛选项模块变大闪烁
+    await tester.tap(gamePill);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 180));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.getRect(filterPanel), initialPanelRect);
+    expect(tester.getRect(searchField), initialSearchRect);
+    expect(tester.getSize(gamePill).height, initialGamePillHeight);
+    expect(tester.getSize(categoryPill).height, initialCategoryPillHeight);
+
+    // 2. 请求完成后恢复结果展示，筛选项模块尺寸仍完全一致
+    pendingFilterLoad!.complete({
+      'total': 1,
+      'list': [
+        {...checkoutServiceDto(), 'id': 'svc-3', 'displayName': '英雄联盟定制车'},
+      ],
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.text('英雄联盟定制车'), findsOneWidget);
+    expect(tester.getRect(filterPanel), initialPanelRect);
+    expect(tester.getRect(searchField), initialSearchRect);
+    expect(tester.getSize(gamePill).height, initialGamePillHeight);
+    expect(tester.getSize(categoryPill).height, initialCategoryPillHeight);
+
+    // 3. 点击服务类型筛选项返回空列表时，加载中与空状态均保持筛选项模块尺寸不变
+    await tester.tap(categoryPill);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.getRect(filterPanel), initialPanelRect);
+
+    pendingFilterLoad!.complete({'total': 0, 'list': []});
+    await tester.pumpAndSettle();
+
+    expect(find.text('暂无匹配服务'), findsOneWidget);
+    expect(tester.getRect(filterPanel), initialPanelRect);
+    expect(tester.getRect(searchField), initialSearchRect);
+    expect(tester.getSize(gamePill).height, initialGamePillHeight);
+    expect(tester.getSize(categoryPill).height, initialCategoryPillHeight);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('服务与陪玩清单模式滚动列表时顶部标题和筛选项固定不动', (tester) async {
+    tester.view.physicalSize = const Size(390, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final transport = CheckoutTransport((call) {
+      switch (call.path) {
+        case '/client/catalog/service/filter-options':
+          return {
+            'gameOptions': [
+              {'gameCode': 'GAME1', 'gameName': '英雄联盟'},
+            ],
+            'categoryOptions': [
+              {'categoryCode': 'RANK', 'categoryName': '上分'},
+            ],
+          };
+        case '/client/catalog/service/page':
+          return {
+            'total': 8,
+            'list': [
+              for (var i = 1; i <= 8; i++)
+                {...checkoutServiceDto(), 'id': 'svc-$i', 'displayName': '实战服务 $i'},
+            ],
+          };
+        case '/client/playmate/filter-options':
+          return {
+            'gameOptions': [
+              {'id': 'GAME1', 'name': '英雄联盟'},
+            ],
+          };
+        case '/client/playmate/page':
+          return {
+            'total': 8,
+            'list': [
+              for (var i = 1; i <= 8; i++)
+                companionDto(id: 'coach-$i', name: '陪玩队友 $i'),
+            ],
+          };
+        case '/client/cs-profile/page':
+          return {'total': 0, 'list': <Map<String, dynamic>>[]};
+        case '/client/customer/reception/current':
+          return null;
+        default:
+          throw StateError('Unexpected call: ${call.path}');
+      }
+    });
+
+    final state = checkoutState(transport);
+    addTearDown(state.dispose);
+    var current = FindMethod.services;
+
+    await tester.pumpWidget(
+      ClubScope(
+        notifier: state,
+        child: MaterialApp(
+          theme: OriginTheme.dark(),
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: FindPlaymateScreen(
+                method: current,
+                onSelect: (next) => setState(() => current = next),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. 服务页切换为清单模式，校验标题与筛选项在列表滚动前后位置完全不变
+    await tester.tap(find.byKey(const Key('services-view-toggle')));
+    await tester.pumpAndSettle();
+
+    final serviceTitle = find.text('选择适合你的服务');
+    final serviceFilter = find.byKey(const Key('services-filter-panel'));
+    final firstServiceCard = find.byKey(const ValueKey('svc-1'));
+
+    final initialServiceTitleRect = tester.getRect(serviceTitle);
+    final initialServiceFilterRect = tester.getRect(serviceFilter);
+    final initialFirstServiceRect = tester.getRect(firstServiceCard);
+
+    await tester.drag(
+      find.byKey(const PageStorageKey('services-scroll')),
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(serviceTitle), initialServiceTitleRect);
+    expect(tester.getRect(serviceFilter), initialServiceFilterRect);
+    final serviceScroll = tester.widget<CustomScrollView>(
+      find.byKey(const PageStorageKey('services-scroll')),
+    );
+    expect(serviceScroll.controller?.offset, greaterThan(0));
+    if (firstServiceCard.evaluate().isNotEmpty) {
+      expect(
+        tester.getRect(firstServiceCard).top,
+        lessThan(initialFirstServiceRect.top),
+      );
+    }
+
+    // 2. 切换至陪玩清单模式，校验标题与筛选项在列表滚动前后位置完全不变
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+
+    final companionTitle = find.descendant(
+      of: find.byType(CompanionsScreen),
+      matching: find.text('队友大厅'),
+    );
+    final companionFilter = find.byKey(const Key('companions-filter-panel'));
+    final firstCompanionCard = find.byKey(const Key('companion-coach-1'));
+
+    final initialCompanionTitleRect = tester.getRect(companionTitle);
+    final initialCompanionFilterRect = tester.getRect(companionFilter);
+    final initialFirstCompanionRect = tester.getRect(firstCompanionCard);
+
+    await tester.drag(
+      find.byKey(const PageStorageKey('companions-scroll')),
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(companionTitle), initialCompanionTitleRect);
+    expect(tester.getRect(companionFilter), initialCompanionFilterRect);
+    final companionScroll = tester.widget<CustomScrollView>(
+      find.byKey(const PageStorageKey('companions-scroll')),
+    );
+    expect(companionScroll.controller?.offset, greaterThan(0));
+    if (firstCompanionCard.evaluate().isNotEmpty) {
+      expect(
+        tester.getRect(firstCompanionCard).top,
+        lessThan(initialFirstCompanionRect.top),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+}
