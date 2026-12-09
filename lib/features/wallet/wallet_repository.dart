@@ -45,26 +45,94 @@ class WalletRepository {
     if (member.isEmpty) {
       throw const ApiError('会员权益暂不可用', kind: ApiErrorKind.protocol);
     }
-    final discount = int.tryParse('${dto['discountBps']}');
-    final games = dto['gameBenefits'];
+    final discount = _readBps(dto['discountBps']);
+    final dispatchPriority = asInt(dto['dispatchPriority']);
+    final games = _parseGameBenefits(dto['gameBenefits']);
+    final nextMap = asJsonMap(dto['nextLevel']);
+    final nextLevelName = asString(nextMap['name']);
+    final nextThresholdFen = asString(
+      nextMap['thresholdExactFen'],
+      asString(member['nextThresholdExactFen']),
+    );
+    final nextLevelDetail = nextMap.isEmpty && nextLevelName.isEmpty
+        ? null
+        : MemberNextLevelInfo(
+            levelCode: _readNullableInt(nextMap['levelCode']),
+            levelRank: _readNullableInt(nextMap['levelRank']),
+            name: nextLevelName,
+            badgeText: asString(nextMap['badgeText']),
+            badgeColor: asString(nextMap['badgeColor']),
+            tierIndex: _readNullableInt(nextMap['tierIndex']),
+            paidLevelCount: _readNullableInt(nextMap['paidLevelCount']),
+            thresholdExactFen: nextThresholdFen,
+            discountBps: _readBps(nextMap['discountBps']),
+            dispatchPriority: asInt(nextMap['dispatchPriority']),
+            gameBenefits: _parseGameBenefits(nextMap['gameBenefits']),
+            customerContact: asBool(nextMap['customerContact']),
+            managerContact: asBool(nextMap['managerContact']),
+          );
+    final discountLabel = MemberBenefits.orderDiscountLabel(discount);
     return MemberBenefits(
       asString(member['name']),
       asString(member['badgeText']),
       [
-        if (discount != null && discount >= 0 && discount < 10000)
-          '订单 ${discount / 1000} 折',
-        if (asInt(dto['dispatchPriority']) > 0) '优先派单',
-        if (games is List)
-          for (final item in games.whereType<Map>())
-            if (asString(item['instruction']).isNotEmpty)
-              asString(item['instruction']),
+        ?discountLabel,
+        if (dispatchPriority > 0) '优先派单',
+        for (final item in games) item.instruction,
       ],
-      asString(asJsonMap(dto['nextLevel'])['name']),
+      nextLevelName,
       growthFen: asString(member['growthExactFen']),
-      thresholdFen: asString(
-        asJsonMap(dto['nextLevel'])['thresholdExactFen'],
-        asString(member['nextThresholdExactFen']),
-      ),
+      thresholdFen: nextThresholdFen,
+      levelCode: asInt(member['levelCode']),
+      levelRank: _readNullableInt(member['levelRank']),
+      badgeColor: asString(member['badgeColor']),
+      tierIndex: _readNullableInt(member['tierIndex']),
+      paidLevelCount: _readNullableInt(member['paidLevelCount']),
+      discountBps: discount,
+      dispatchPriority: dispatchPriority,
+      gameBenefits: games,
+      customerQrImage: _parseQr(dto['customerQrImage'], '专属客服'),
+      managerQrImage: _parseQr(dto['managerQrImage'], '店长之友'),
+      nextLevelDetail: nextLevelDetail,
+      revision: asString(member['revision']),
+    );
+  }
+
+  static int _readBps(dynamic raw) {
+    final parsed = int.tryParse('$raw');
+    return parsed ?? 10000;
+  }
+
+  static int? _readNullableInt(dynamic raw) {
+    if (raw == null || '$raw'.trim().isEmpty) return null;
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse('$raw'.trim());
+  }
+
+  static List<MemberGameBenefit> _parseGameBenefits(dynamic raw) {
+    if (raw is! List) return const [];
+    final items = <MemberGameBenefit>[];
+    for (var i = 0; i < raw.length; i++) {
+      final entry = raw[i];
+      if (entry is! Map) continue;
+      final map = asJsonMap(entry);
+      final instruction = asString(map['instruction']);
+      if (instruction.isEmpty) continue;
+      final gameId = asString(map['gameId'], 'game-$i');
+      items.add(MemberGameBenefit(gameId: gameId, instruction: instruction));
+    }
+    return items;
+  }
+
+  static MemberQrImage? _parseQr(dynamic raw, String fallbackCaption) {
+    final map = asJsonMap(raw);
+    if (map.isEmpty) return null;
+    final url = asString(map['url']);
+    if (url.isEmpty) return null;
+    return MemberQrImage(
+      url: url,
+      caption: asString(map['caption'], fallbackCaption),
     );
   }
 

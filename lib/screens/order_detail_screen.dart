@@ -7,6 +7,7 @@ import '../core/api/api_error.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../widgets/order_matching_effects.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'after_sale_screen.dart';
@@ -124,12 +125,19 @@ class _OrderDetailContent extends StatelessWidget {
     final accepted = !state.isLive && state.isOrderAccepted(order.id);
     final review = state.orderReviewFor(order.id);
     final effectiveStatus = accepted ? '已完成' : (paid ? '已支付' : order.status);
-    final effectiveTone = accepted || paid ? OrderTone.success : order.tone;
+    final isMatching =
+        effectiveStatus == '匹配中' ||
+        effectiveStatus == '待抢单' ||
+        effectiveStatus == '待派单';
+    final displayStatus = isMatching ? '匹配中' : effectiveStatus;
+    final effectiveTone = accepted || paid
+        ? OrderTone.success
+        : (isMatching ? OrderTone.accent : order.tone);
     final currency = order.fundName.isNotEmpty
         ? order.fundName
         : state.playerCurrencyName;
-    final currentProgressStep = _currentProgressStep(effectiveStatus);
-    final accent = _heroAccent(effectiveTone, effectiveStatus);
+    final currentProgressStep = _currentProgressStep(displayStatus);
+    final accent = _heroAccent(effectiveTone, displayStatus);
     final hasRequirementSnapshots =
         order.requirementSnapshots.isNotEmpty ||
         !state.isLive ||
@@ -138,122 +146,142 @@ class _OrderDetailContent extends StatelessWidget {
     return DetailScaffold(
       title: '订单详情',
       scene: BackdropScene.orders,
-      body: RefreshIndicator(
-        color: OriginColors.signal,
-        onRefresh: () async {
-          try {
-            await state.refreshOrder(order.id);
-          } catch (error) {
-            if (context.mounted) showOriginMessage(context, '$error');
-          }
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 128),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    accent.withValues(alpha: .16),
-                    TwitchDiscoveryColors.cardGlass,
-                  ],
-                ),
-                border: Border.all(color: accent.withValues(alpha: .55)),
-                boxShadow: [
-                  const BoxShadow(
-                    color: Color(0x5204090D),
-                    blurRadius: 18,
-                    offset: Offset(0, 8),
+      body: OrderMatchingMotionScope(
+        active: isMatching,
+        child: RefreshIndicator(
+          color: OriginColors.signal,
+          onRefresh: () async {
+            try {
+              await state.refreshOrder(order.id);
+            } catch (error) {
+              if (context.mounted) showOriginMessage(context, '$error');
+            }
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 128),
+            children: [
+              if (isMatching)
+                OrderMatchingHeroCard(
+                  statusLabel: displayStatus,
+                  title: _statusTitle(displayStatus),
+                  description:
+                      order.description.isNotEmpty &&
+                          order.description != '查看订单处理进度。'
+                      ? order.description
+                      : '正按预约时间和规格条件推送给合适陪玩师。',
+                  orderNumber: order.number,
+                  onCopyOrderNumber: () =>
+                      _copyOrderNumber(context, order.number),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accent.withValues(alpha: .16),
+                        TwitchDiscoveryColors.cardGlass,
+                      ],
+                    ),
+                    border: Border.all(color: accent.withValues(alpha: .55)),
+                    boxShadow: [
+                      const BoxShadow(
+                        color: Color(0x5204090D),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                      BoxShadow(
+                        color: accent.withValues(alpha: .12),
+                        blurRadius: 20,
+                      ),
+                    ],
                   ),
-                  BoxShadow(
-                    color: accent.withValues(alpha: .12),
-                    blurRadius: 20,
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      StatusPill(label: effectiveStatus, tone: effectiveTone),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: InkWell(
-                            onTap: () => _copyOrderNumber(context, order.number),
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      order.number,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: OriginColors.secondary,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures(),
-                                        ],
+                      Row(
+                        children: [
+                          StatusPill(
+                            label: displayStatus,
+                            tone: effectiveTone,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: InkWell(
+                                onTap: () =>
+                                    _copyOrderNumber(context, order.number),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          order.number,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: OriginColors.secondary,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.copy_rounded,
+                                        size: 13,
+                                        color: OriginColors.muted,
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.copy_rounded,
-                                    size: 13,
-                                    color: OriginColors.muted,
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _statusTitle(displayStatus),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          height: 1.2,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        review != null
+                            ? '本次服务已完成，感谢你的评价。'
+                            : accepted
+                            ? '验收已完成，现在可以评价本次服务。'
+                            : paid
+                            ? '支付已确认，陪玩将在开始前与你确认服务安排。'
+                            : order.description,
+                        style: const TextStyle(
+                          color: OriginColors.secondary,
+                          fontSize: 13,
+                          height: 1.48,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    _statusTitle(effectiveStatus),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      height: 1.2,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    review != null
-                        ? '本次服务已完成，感谢你的评价。'
-                        : accepted
-                        ? '验收已完成，现在可以评价本次服务。'
-                        : paid
-                        ? '支付已确认，陪玩将在开始前与你确认服务安排。'
-                        : order.description,
-                    style: const TextStyle(
-                      color: OriginColors.secondary,
-                      fontSize: 13,
-                      height: 1.48,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                ),
             const TwitchSectionHeader(
               title: '服务安排',
               accent: TwitchDiscoveryColors.supportMint,
@@ -288,9 +316,15 @@ class _OrderDetailContent extends StatelessWidget {
                     icon: Icons.person_outline_rounded,
                     iconColor: TwitchDiscoveryColors.violetText,
                     label: '陪玩',
+                    valueLeading: order.playmateName.isEmpty && isMatching
+                        ? const OrderMatchingInlinePulseDot()
+                        : null,
+                    valueColor: order.playmateName.isEmpty && isMatching
+                        ? OriginColors.accentLight
+                        : null,
                     value: order.playmateName.isNotEmpty
                         ? order.playmateName
-                        : (order.status == '匹配中' ? '正在匹配' : '待确认'),
+                        : (isMatching ? '正在匹配' : '待确认'),
                   ),
                   if (order.team.length > 1) ...[
                     const SizedBox(height: 8),
@@ -426,8 +460,9 @@ class _OrderDetailContent extends StatelessWidget {
                 children: _buildProgressItems(
                   order: order,
                   live: state.isLive,
-                  effectiveStatus: effectiveStatus,
+                  effectiveStatus: displayStatus,
                   currentProgressStep: currentProgressStep,
+                  matchingPulse: isMatching,
                 ),
               ),
             ),
@@ -530,6 +565,7 @@ class _OrderDetailContent extends StatelessWidget {
           ],
         ),
       ),
+      ),
       bottom: state.isLive
           ? _buildLiveBottomBar(context, state, order)
           : _buildBottomBar(
@@ -548,17 +584,19 @@ class _OrderDetailContent extends StatelessWidget {
     required bool live,
     required String effectiveStatus,
     required int currentProgressStep,
+    required bool matchingPulse,
   }) {
     if (live && order.timeline.isEmpty) {
       return [
         _TimelineItem(
           index: 0,
-          title: order.status,
+          title: effectiveStatus,
           description: order.description,
-          state: order.isPaid && order.status == '已完成'
+          state: order.isPaid && effectiveStatus == '已完成'
               ? _TimelineItemState.completed
               : _TimelineItemState.current,
-          isCurrent: order.status != '已完成' && order.status != '已取消',
+          isCurrent: effectiveStatus != '已完成' && effectiveStatus != '已取消',
+          matchingPulse: matchingPulse,
           last: true,
         ),
       ];
@@ -574,11 +612,14 @@ class _OrderDetailContent extends StatelessWidget {
                 ? _TimelineItemState.current
                 : index < order.timeline.length - 1
                 ? _TimelineItemState.completed
-                : (order.status == '已完成' || order.status == '已取消')
+                : (effectiveStatus == '已完成' || effectiveStatus == '已取消')
                 ? _TimelineItemState.completed
                 : _TimelineItemState.current,
             isCurrent:
-                index == order.timeline.length - 1 && order.status != '已完成',
+                index == order.timeline.length - 1 &&
+                effectiveStatus != '已完成' &&
+                effectiveStatus != '已取消',
+            matchingPulse: matchingPulse,
             last: index == order.timeline.length - 1,
           ),
       ];
@@ -598,6 +639,7 @@ class _OrderDetailContent extends StatelessWidget {
         description: step.$2,
         state: itemState,
         isCurrent: isCurrent,
+        matchingPulse: matchingPulse,
         last: index == _orderProgressSteps.length - 1,
       );
     });
@@ -929,24 +971,26 @@ class _OrderDetailContent extends StatelessWidget {
   String _statusTitle(String status) => switch (status) {
     '待支付' => '报价等待你的确认',
     '已支付' || '待开始' => '支付成功，等待开始',
-    '审核中' => '需求正在审核',
-    '匹配中' => '正在匹配合适的陪玩',
+    '审核中' || '待客服确认' => '需求正在审核',
+    '匹配中' || '待抢单' || '待派单' => '正在匹配中',
     '待接单' => '等待指定陪玩确认',
     '服务中' => '服务正在进行',
-    '待验收' => '服务结果等待验收',
+    '待验收' || '待完单资料' => '服务结果等待验收',
     '售后中' => '售后处理中',
+    '履约异常' => '履约异常处理中',
     '已取消' => '订单已取消',
-    _ => '订单已完成',
+    '已完成' => '订单已完成',
+    _ => status.isNotEmpty ? status : '订单处理中',
   };
 
   int _currentProgressStep(String status) => switch (status) {
     '已提交' || '待确认' => 0,
-    '审核中' => 1,
-    '匹配中' || '陪玩确认中' || '待接单' => 2,
+    '审核中' || '待客服确认' => 1,
+    '匹配中' || '待抢单' || '待派单' || '陪玩确认中' || '待接单' => 2,
     '待支付' => 3,
     '已支付' || '待开始' => 4,
     '服务中' => 5,
-    '待验收' || '售后中' => 6,
+    '待验收' || '待完单资料' || '售后中' || '履约异常' => 6,
     '已完成' || '已取消' => 7,
     _ => 0,
   };
@@ -971,6 +1015,7 @@ class _TimelineItem extends StatelessWidget {
     required this.state,
     required this.isCurrent,
     required this.last,
+    this.matchingPulse = false,
   });
 
   final int index;
@@ -979,6 +1024,7 @@ class _TimelineItem extends StatelessWidget {
   final _TimelineItemState state;
   final bool isCurrent;
   final bool last;
+  final bool matchingPulse;
 
   @override
   Widget build(BuildContext context) {
@@ -1007,7 +1053,11 @@ class _TimelineItem extends StatelessWidget {
               width: 24,
               child: Column(
                 children: [
-                  _TimelineMarker(index: index, state: state),
+                  _TimelineMarker(
+                    index: index,
+                    state: state,
+                    pulse: matchingPulse && state == _TimelineItemState.current,
+                  ),
                   if (!last)
                     Expanded(
                       child: Container(
@@ -1041,7 +1091,7 @@ class _TimelineItem extends StatelessWidget {
                         ),
                         if (isCurrent) ...[
                           const SizedBox(width: 8),
-                          const _CurrentStepLabel(),
+                          _CurrentStepLabel(glint: matchingPulse),
                         ],
                       ],
                     ),
@@ -1068,13 +1118,35 @@ class _TimelineItem extends StatelessWidget {
 enum _TimelineItemState { completed, current, upcoming }
 
 class _TimelineMarker extends StatelessWidget {
-  const _TimelineMarker({required this.index, required this.state});
+  const _TimelineMarker({
+    required this.index,
+    required this.state,
+    this.pulse = false,
+  });
 
   final int index;
   final _TimelineItemState state;
+  final bool pulse;
 
   @override
   Widget build(BuildContext context) {
+    final currentDot = DecoratedBox(
+      decoration: BoxDecoration(
+        color: OriginColors.signal.withValues(alpha: .14),
+        shape: BoxShape.circle,
+        border: Border.all(color: OriginColors.signal, width: 2),
+      ),
+      child: Center(
+        child: Container(
+          width: 6,
+          height: 6,
+          decoration: const BoxDecoration(
+            color: OriginColors.signal,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    );
     return SizedBox(
       key: Key('order-progress-step-$index-${state.name}'),
       width: 20,
@@ -1091,23 +1163,8 @@ class _TimelineMarker extends StatelessWidget {
             color: OriginColors.bgDeep,
           ),
         ),
-        _TimelineItemState.current => DecoratedBox(
-          decoration: BoxDecoration(
-            color: OriginColors.signal.withValues(alpha: .14),
-            shape: BoxShape.circle,
-            border: Border.all(color: OriginColors.signal, width: 2),
-          ),
-          child: Center(
-            child: Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: OriginColors.signal,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ),
+        _TimelineItemState.current =>
+          pulse ? OrderMatchingTimelinePulseRing(child: currentDot) : currentDot,
         _TimelineItemState.upcoming => Center(
           child: Container(
             width: 12,
@@ -1125,11 +1182,13 @@ class _TimelineMarker extends StatelessWidget {
 }
 
 class _CurrentStepLabel extends StatelessWidget {
-  const _CurrentStepLabel();
+  const _CurrentStepLabel({this.glint = false});
+
+  final bool glint;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final badge = Container(
       key: const Key('order-progress-current-label'),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
@@ -1146,6 +1205,8 @@ class _CurrentStepLabel extends StatelessWidget {
         ),
       ),
     );
+    if (!glint) return badge;
+    return OrderMatchingGlintSurface(borderRadius: 5, child: badge);
   }
 }
 

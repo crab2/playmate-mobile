@@ -277,10 +277,14 @@ abstract final class OriginTheme {
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: OriginColors.surfaceRaised,
-        contentTextStyle: TextStyle(color: OriginColors.text),
+        contentTextStyle: TextStyle(
+          color: OriginColors.text,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
+          borderRadius: BorderRadius.all(Radius.circular(18)),
           side: BorderSide(color: OriginColors.borderStrong),
         ),
       ),

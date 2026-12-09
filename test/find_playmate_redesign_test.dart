@@ -91,7 +91,8 @@ void main() {
       const Offset(-320, 0),
     );
     await tester.pumpAndSettle();
-    expect(find.text('队友大厅'), findsOneWidget);
+    expect(find.text('陪玩大厅'), findsOneWidget);
+    expect(find.text('队友大厅'), findsNothing);
     expect(find.text('实时可约'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -194,13 +195,15 @@ void main() {
     expect(find.byType(SupportChatScreen), findsOneWidget);
     final initialField = tester.widget<TextField>(find.byType(TextField));
     expect(initialField.controller?.text, contains('上分搞物资'));
+    expect(initialField.controller?.text, contains('合适方案或陪玩'));
+    expect(initialField.controller?.text, isNot(contains('队友')));
 
     // 返回并点选场景与偏好，再测试「随机客服」分配在线客服
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('唠嗑娱乐'));
-    await tester.tap(find.text('王者荣耀'));
+    await tester.tap(find.byKey(const Key('support-scene-2')));
+    await tester.tap(find.byKey(const Key('support-pref-2')));
     await tester.pumpAndSettle();
     expect(find.text('已选 1 项'), findsOneWidget);
     expect(find.text('带着需求立即派单'), findsOneWidget);
@@ -214,7 +217,8 @@ void main() {
     expect(find.byType(SupportChatScreen), findsOneWidget);
     final customField = tester.widget<TextField>(find.byType(TextField));
     expect(customField.controller?.text, contains('唠嗑娱乐'));
-    expect(customField.controller?.text, contains('王者荣耀'));
+    expect(customField.controller?.text, contains('无畏契约'));
+    expect(customField.controller?.text, contains('合适方案或陪玩'));
     expect(tester.takeException(), isNull);
   });
 
@@ -567,6 +571,105 @@ void main() {
       companionsRefresh.accentColor.b,
       greaterThan(companionsRefresh.accentColor.g),
     );
+  });
+
+  testWidgets('陪玩、客服与服务（滑卡/清单）的下拉刷新黑洞动画均位于标题上方', (tester) async {
+    await pumpFindTab(tester);
+
+    Future<void> verifyStageAboveHeader({
+      required Key scrollKey,
+      required Finder headerFinder,
+    }) async {
+      final scrollCenter = tester.getCenter(find.byKey(scrollKey));
+      final gesture = await tester.startGesture(scrollCenter);
+      await gesture.moveBy(const Offset(0, 24));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 180));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final stageFinder = find.byKey(const Key('black-hole-refresh-stage'));
+      expect(stageFinder, findsOneWidget);
+      final stageRect = tester.getRect(stageFinder);
+      final headerRect = tester.getRect(headerFinder);
+      expect(stageRect.height, greaterThan(20.0));
+      expect(stageRect.bottom, lessThanOrEqualTo(headerRect.top + 0.5));
+
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(stageFinder, findsOneWidget);
+      expect(
+        tester.getRect(stageFinder).bottom,
+        lessThanOrEqualTo(tester.getRect(headerFinder).top + 0.5),
+      );
+      await tester.pumpAndSettle();
+      expect(stageFinder, findsNothing);
+    }
+
+    // 1. 服务默认滑卡模式：黑洞位于「选择适合你的服务」上方
+    await verifyStageAboveHeader(
+      scrollKey: const PageStorageKey('services-scroll'),
+      headerFinder: find.text('选择适合你的服务'),
+    );
+
+    // 2. 服务清单模式：黑洞同样位于「选择适合你的服务」上方
+    await tester.tap(find.byKey(const Key('services-view-toggle')));
+    await tester.pumpAndSettle();
+    await verifyStageAboveHeader(
+      scrollKey: const PageStorageKey('services-scroll'),
+      headerFinder: find.text('选择适合你的服务'),
+    );
+
+    // 3. 客服频道：黑洞位于「客服接待」上方
+    await tester.tap(find.byKey(const Key('find-support')));
+    await tester.pumpAndSettle();
+    await verifyStageAboveHeader(
+      scrollKey: const PageStorageKey('support-scroll'),
+      headerFinder: find.text('客服接待'),
+    );
+
+    // 4. 陪玩频道：黑洞位于「陪玩大厅」上方，与客服、服务一致
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+    final companionsHeader = find.descendant(
+      of: find.byType(CompanionsScreen),
+      matching: find.text('陪玩大厅'),
+    );
+    await verifyStageAboveHeader(
+      scrollKey: const PageStorageKey('companions-scroll'),
+      headerFinder: companionsHeader,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('找陪玩与首页文案已全面将队友替换为陪玩', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(OriginClubApp(key: UniqueKey()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 对 1 推荐陪玩 · 档期协调 · 需求定制'), findsOneWidget);
+    expect(find.textContaining('队友'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('tab-find')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('陪玩大厅'), findsOneWidget);
+    expect(find.textContaining('队友'), findsNothing);
+
+    // 筛选无结果时提示文案同样不含「队友」
+    await tester.enterText(find.byKey(const Key('companions-search')), '不存在的陪玩关键词');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('可以放宽状态或游戏限制查看全部在线陪玩'), findsOneWidget);
+    expect(find.textContaining('队友'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('服务默认展示 3D 滑卡且支持切换清单，陪玩仅展示清单并移除滑卡模式', (tester) async {
@@ -979,7 +1082,7 @@ void main() {
             'total': 8,
             'list': [
               for (var i = 1; i <= 8; i++)
-                companionDto(id: 'coach-$i', name: '陪玩队友 $i'),
+                companionDto(id: 'coach-$i', name: '优选陪玩 $i'),
             ],
           };
         case '/client/cs-profile/page':
@@ -1050,7 +1153,7 @@ void main() {
 
     final companionTitle = find.descendant(
       of: find.byType(CompanionsScreen),
-      matching: find.text('队友大厅'),
+      matching: find.text('陪玩大厅'),
     );
     final companionFilter = find.byKey(const Key('companions-filter-panel'));
     final firstCompanionCard = find.byKey(const Key('companion-coach-1'));

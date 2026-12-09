@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../core/voice_room_models.dart';
 import '../widgets/incoming_call_overlay.dart';
 import '../widgets/origin_ui.dart';
+import '../widgets/voice_room_floating_bubble.dart';
 import '../widgets/voice_room_mini_bar.dart';
 import 'companion_fulfillment_screen.dart';
 import 'companion_grab_screen.dart';
@@ -59,12 +60,17 @@ class _CompanionWorkspaceShellState extends State<CompanionWorkspaceShell> {
                   ),
                 ),
               ),
+              if (!VoiceRoomFloatingOverlay.hasHost(context) &&
+                  state.hasMinimizedVoiceBubble)
+                VoiceRoomFloatingBubbleLayer(
+                  onOpen: () => _openVoiceRoom(state),
+                ),
             ],
           ),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (state.hasMinimizedVoiceRoom)
+              if (state.hasMinimizedChatVoice)
                 VoiceRoomMiniBar(onOpen: () => _openVoiceRoom(state)),
               if (!state.isLive)
                 _CompanionNavigationBar(index: _index, onSelect: _select),

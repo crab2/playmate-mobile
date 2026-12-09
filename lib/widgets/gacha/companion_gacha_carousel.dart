@@ -23,6 +23,7 @@ class CompanionGachaSpotlightCarousel extends StatefulWidget {
     required this.disableAnimations,
     required this.onSelectCompanion,
     required this.onTapMystery,
+    this.onOrbitChanged,
   });
 
   final List<Companion> companions;
@@ -34,6 +35,7 @@ class CompanionGachaSpotlightCarousel extends StatefulWidget {
   final bool disableAnimations;
   final ValueChanged<Companion> onSelectCompanion;
   final VoidCallback onTapMystery;
+  final ValueChanged<double>? onOrbitChanged;
 
   @override
   State<CompanionGachaSpotlightCarousel> createState() =>
@@ -115,6 +117,13 @@ class _CompanionGachaSpotlightCarouselState
       _position = nextPos;
       _lastDetentSlot = nextSlot;
     });
+    _emitOrbit();
+  }
+
+  void _emitOrbit() {
+    final cb = widget.onOrbitChanged;
+    if (cb == null) return;
+    cb(math.sin((_position - _defaultFocusedIndex) * 1.25));
   }
 
   void _animateToPosition(
@@ -129,6 +138,7 @@ class _CompanionGachaSpotlightCarouselState
         _settleTo = targetPosition;
         _lastDetentSlot = _normalizeSlot(targetPosition, widget.slotCount);
       });
+      _emitOrbit();
       return;
     }
 
@@ -138,6 +148,7 @@ class _CompanionGachaSpotlightCarouselState
         _position = targetPosition;
         _lastDetentSlot = _normalizeSlot(targetPosition, widget.slotCount);
       });
+      _emitOrbit();
       return;
     }
 
@@ -185,6 +196,7 @@ class _CompanionGachaSpotlightCarouselState
     setState(() {
       _position = nextPos;
     });
+    _emitOrbit();
   }
 
   void _handleDragEnd(DragEndDetails details) {

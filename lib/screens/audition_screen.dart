@@ -7,8 +7,14 @@ import '../core/api/api_error.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../features/chat/chat_attachment_models.dart';
+import '../features/chat/chat_presets.dart';
+import '../features/chat/meme_sticker_repository.dart';
 import '../features/orders/audition_models.dart';
 import '../features/orders/room_models.dart';
+import '../widgets/chat/chat_composer_bar.dart';
+import '../widgets/chat/chat_image_source_sheet.dart';
+import '../widgets/chat/chat_message_content.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 
@@ -31,6 +37,8 @@ class _AuditionScreenState extends State<AuditionScreen> {
   bool sending = false;
   String? error;
   final message = TextEditingController();
+  final Set<String> _favoritedStickerIds = {};
+  String? _favoriteBusyMessageId;
 
   ClubOrder get order => state?.orderById(widget.order.id) ?? widget.order;
 
@@ -189,6 +197,85 @@ class _AuditionScreenState extends State<AuditionScreen> {
       }
     } finally {
       if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Future<void> _sendSticker(MemeSticker sticker) async {
+    if (state == null) return;
+    try {
+      await state!.sendActiveRoomSticker(sticker, roomId: order.auditionRoomId);
+    } catch (failure) {
+      if (mounted) {
+        showOriginMessage(context, _friendlyError(failure, '表情发送失败，请重试'));
+      }
+    }
+  }
+
+  Future<void> _pickAndSendImages() async {
+    if (state == null) return;
+    List<ChatPickedImage> picked;
+    try {
+      picked = await pickChatImages(context, state!.chatImagePicker);
+    } catch (_) {
+      if (mounted) showOriginMessage(context, '读取图片失败，请重试');
+      return;
+    }
+    if (!mounted || picked.isEmpty) return;
+    if (picked.length > chatMaxBatchImages) {
+      showOriginMessage(context, '每次最多选择 $chatMaxBatchImages 张图片');
+      return;
+    }
+    for (final image in picked) {
+      final invalid = validateChatImage(
+        bytes: image.bytes,
+        fileName: image.fileName,
+        mimeType: image.mimeType,
+      );
+      if (invalid != null) {
+        showOriginMessage(context, invalid);
+        return;
+      }
+    }
+    for (final image in picked) {
+      unawaited(
+        state!
+            .sendActiveRoomImage(image, roomId: order.auditionRoomId)
+            .catchError((failure) {
+              if (!mounted) return;
+              showOriginMessage(context, _friendlyError(failure, '图片发送失败，请重试'));
+            }),
+      );
+    }
+  }
+
+  void _retryActiveMessage(RoomChatMessage item) {
+    if (state == null) return;
+    unawaited(
+      state!.retryActiveRoomMessage(item.clientMessageId).catchError((failure) {
+        if (!mounted) return;
+        showOriginMessage(context, _friendlyError(failure, '发送失败，请重试'));
+      }),
+    );
+  }
+
+  Future<void> _favoriteBubbleSticker(
+    RoomChatMessage item,
+    String stickerId,
+  ) async {
+    final stickers = state?.memeStickers;
+    if (stickers == null || _favoriteBusyMessageId != null) return;
+    setState(() => _favoriteBusyMessageId = item.id);
+    try {
+      await stickers.setFavorite(stickerId, true);
+      if (!mounted) return;
+      setState(() => _favoritedStickerIds.add(stickerId));
+      showOriginMessage(context, '已收藏表情包');
+    } catch (failure) {
+      if (mounted) {
+        showOriginMessage(context, _friendlyError(failure, '收藏表情包失败，请稍后重试'));
+      }
+    } finally {
+      if (mounted) setState(() => _favoriteBusyMessageId = null);
     }
   }
 
@@ -857,6 +944,25 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                       itemBuilder: (_, i) {
                                         final item =
                                             messages[messages.length - 1 - i];
+                                        final bareMedia =
+                                            item.messageType == 4 ||
+                                            item.messageType == 9;
+                                        final content = ChatMessageContent(
+                                          message: item,
+                                          apiBaseUrl: club.apiBaseUrl,
+                                          favoritedStickerIds:
+                                              _favoritedStickerIds,
+                                          favoriteBusyMessageId:
+                                              _favoriteBusyMessageId,
+                                          onFavoriteSticker: club.isLive && canChat
+                                              ? _favoriteBubbleSticker
+                                              : null,
+                                          onCancelUpload: (msg) =>
+                                              club.cancelActiveRoomUpload(
+                                                msg.clientMessageId,
+                                              ),
+                                          onRetryMessage: _retryActiveMessage,
+                                        );
                                         return Padding(
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 5,
@@ -865,7 +971,7 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                             alignment: item.mine
                                                 ? Alignment.centerRight
                                                 : Alignment.centerLeft,
-                                            child: Container(
+                                            child: ConstrainedBox(
                                               constraints: BoxConstraints(
                                                 maxWidth:
                                                     MediaQuery.sizeOf(
@@ -873,64 +979,101 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                                     ).width *
                                                     0.78,
                                               ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 13,
-                                                    vertical: 9,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: item.mine
-                                                    ? TwitchDiscoveryColors
-                                                          .violet
-                                                          .withValues(
-                                                            alpha: .22,
-                                                          )
-                                                    : TwitchDiscoveryColors
-                                                          .cardBg,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                                border: Border.all(
-                                                  color: item.mine
-                                                      ? TwitchDiscoveryColors
-                                                            .violet
-                                                            .withValues(
-                                                              alpha: .6,
-                                                            )
-                                                      : TwitchDiscoveryColors
-                                                            .pillBorder,
-                                                ),
-                                              ),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  if (!item.mine &&
-                                                      item
-                                                          .senderName
-                                                          .isNotEmpty) ...[
-                                                    Text(
-                                                      item.senderName,
-                                                      style: const TextStyle(
-                                                        color:
-                                                            TwitchDiscoveryColors
-                                                                .violetText,
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w800,
+                                              child: bareMedia
+                                                  ? Column(
+                                                      crossAxisAlignment:
+                                                          item.mine
+                                                          ? CrossAxisAlignment
+                                                                .end
+                                                          : CrossAxisAlignment
+                                                                .start,
+                                                      children: [
+                                                        if (!item.mine &&
+                                                            item
+                                                                .senderName
+                                                                .isNotEmpty) ...[
+                                                          Padding(
+                                                            padding:
+                                                                const EdgeInsets.only(
+                                                                  left: 4,
+                                                                  bottom: 4,
+                                                                ),
+                                                            child: Text(
+                                                              item.senderName,
+                                                              style: const TextStyle(
+                                                                color:
+                                                                    TwitchDiscoveryColors
+                                                                        .violetText,
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                        content,
+                                                      ],
+                                                    )
+                                                  : Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 13,
+                                                            vertical: 9,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: item.mine
+                                                            ? TwitchDiscoveryColors
+                                                                  .violet
+                                                                  .withValues(
+                                                                    alpha: .22,
+                                                                  )
+                                                            : TwitchDiscoveryColors
+                                                                  .cardBg,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              12,
+                                                            ),
+                                                        border: Border.all(
+                                                          color: item.mine
+                                                              ? TwitchDiscoveryColors
+                                                                    .violet
+                                                                    .withValues(
+                                                                      alpha: .6,
+                                                                    )
+                                                              : TwitchDiscoveryColors
+                                                                    .pillBorder,
+                                                        ),
+                                                      ),
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          if (!item.mine &&
+                                                              item
+                                                                  .senderName
+                                                                  .isNotEmpty) ...[
+                                                            Text(
+                                                              item.senderName,
+                                                              style: const TextStyle(
+                                                                color:
+                                                                    TwitchDiscoveryColors
+                                                                        .violetText,
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                              height: 3,
+                                                            ),
+                                                          ],
+                                                          content,
+                                                        ],
                                                       ),
                                                     ),
-                                                    const SizedBox(height: 3),
-                                                  ],
-                                                  Text(
-                                                    item.displayContent,
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 14,
-                                                      height: 1.4,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
                                             ),
                                           ),
                                         );
@@ -938,61 +1081,22 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                     ),
                             ),
                             if (canChat)
-                              TwitchBottomActionBar(
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  8,
-                                  12,
-                                  10,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: message,
-                                        textInputAction: TextInputAction.send,
-                                        onSubmitted: (_) => _send(),
-                                        decoration: InputDecoration(
-                                          hintText: '发送消息…',
-                                          isDense: true,
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 14,
-                                                vertical: 12,
-                                              ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              22,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              22,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: TwitchDiscoveryColors
-                                                  .pillBorder,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    IconButton(
-                                      tooltip: '发送',
-                                      onPressed: sending ? null : _send,
-                                      icon: const Icon(
-                                        Icons.send_rounded,
-                                        size: 20,
-                                      ),
-                                      style: IconButton.styleFrom(
-                                        minimumSize: const Size(44, 44),
-                                        backgroundColor: OriginColors.signal,
-                                        foregroundColor: OriginColors.bgDeep,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              // 试音房属于多人群聊，按规则不提供送礼物入口，仅保留表情与图片发送。
+                              ChatComposerBar(
+                                controller: message,
+                                hintText: '发送消息…',
+                                onSend: _send,
+                                shortcuts: roomChatShortcuts,
+                                userId: club.currentUser?.id ?? '',
+                                stickerRepository: club.isLive
+                                    ? club.memeStickers
+                                    : null,
+                                onSelectSticker: club.isLive
+                                    ? _sendSticker
+                                    : null,
+                                onPickImages: _pickAndSendImages,
+                                sending: sending,
+                                compactSendIcon: true,
                               ),
                           ],
                         ),

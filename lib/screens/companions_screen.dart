@@ -357,7 +357,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
             const SizedBox(width: 8),
             const Flexible(
               child: Text(
-                '队友大厅',
+                '陪玩大厅',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -512,18 +512,18 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
       ],
     );
 
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: header,
-        ),
-        Expanded(
-          child: BlackHolePullToRefresh(
-            accentColor: BlackHoleRefreshTones.companionAccent,
-            secondaryColor: BlackHoleRefreshTones.companionSecondary,
-            onRefresh: _refresh,
+    final content = BlackHolePullToRefresh(
+      accentColor: BlackHoleRefreshTones.companionAccent,
+      secondaryColor: BlackHoleRefreshTones.companionSecondary,
+      onRefresh: _refresh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: header,
+          ),
+          Expanded(
             child: CustomScrollView(
               key: const PageStorageKey('companions-scroll'),
               controller: scrollController,
@@ -561,7 +561,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                         child: TwitchEmptyState(
                           icon: Icons.sports_esports_rounded,
                           title: '没有匹配的陪玩，换个条件试试',
-                          subtitle: filtered ? '可以放宽状态或游戏限制查看全部在线队友' : null,
+                          subtitle: filtered ? '可以放宽状态或游戏限制查看全部在线陪玩' : null,
                           accent: TwitchDiscoveryColors.companionViolet,
                           actionLabel: filtered ? '重置筛选' : null,
                           onAction: filtered ? _resetAll : null,
@@ -616,8 +616,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
     if (widget.embedded) return content;
     return AppBackdrop(

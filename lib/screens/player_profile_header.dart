@@ -4,6 +4,8 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../features/account/account_models.dart';
 import '../features/auth/auth_models.dart';
+import '../features/wallet/membership_models.dart';
+import '../widgets/member_level_widgets.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'profile_edit_screen.dart';
@@ -14,10 +16,12 @@ class PlayerProfileHeader extends StatelessWidget {
     super.key,
     required this.profile,
     required this.onRetry,
+    this.member,
   });
 
   final Future<AccountProfile> profile;
   final VoidCallback onRetry;
+  final Future<MemberBenefits>? member;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +31,8 @@ class PlayerProfileHeader extends StatelessWidget {
       builder: (context, snapshot) {
         final info = state.playerProfile;
         final name = state.playerDisplayName;
-        final avatar = info?.avatarUrl ?? state.currentUser?.avatarUrl ?? '';
+        final avatar = state.playerAvatarUrl;
+        final demoAvatarBytes = state.demoAvatarBytes;
         final id = info?.id ?? state.currentUser?.id ?? '';
         final mobile = maskAccountMobile(
           info != null && info.mobile.isNotEmpty
@@ -36,6 +41,18 @@ class PlayerProfileHeader extends StatelessWidget {
         );
         final verified = state.realNameVerified;
         final accent = Theme.of(context).colorScheme.primary;
+        final canEditProfile =
+            info != null && snapshot.connectionState == ConnectionState.done;
+        Future<void> openProfileEditor() async {
+          if (!canEditProfile) return;
+          final saved = await pushScreen<bool>(
+            context,
+            ProfileEditScreen(profile: info),
+          );
+          if (saved == true && context.mounted) {
+            showOriginMessage(context, '个人资料已保存');
+          }
+        }
         final metaParts = [
           verified ? '已实名' : '待实名',
           if (mobile.isNotEmpty) mobile,
@@ -72,21 +89,7 @@ class PlayerProfileHeader extends StatelessWidget {
                   icon: Icons.edit_outlined,
                   label: '编辑资料',
                   accent: OriginColors.signal,
-                  onTap:
-                      info == null ||
-                          snapshot.connectionState != ConnectionState.done
-                      ? null
-                      : () async {
-                          final saved = await pushScreen<bool>(
-                            context,
-                            ProfileEditScreen(profile: info),
-                          );
-                          if (saved == true && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('资料已保存')),
-                            );
-                          }
-                        },
+                  onTap: canEditProfile ? openProfileEditor : null,
                 ),
                 const SizedBox(width: 6),
                 _HeaderActionPill(
@@ -126,49 +129,92 @@ class PlayerProfileHeader extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: verified
-                                ? TwitchDiscoveryColors.violetText
-                                : OriginColors.borderStrong,
-                            width: 1.8,
-                          ),
-                          boxShadow: verified
-                              ? [
-                                  BoxShadow(
-                                    color: TwitchDiscoveryColors.violet
-                                        .withValues(alpha: .35),
-                                    blurRadius: 12,
+                      Semantics(
+                        button: canEditProfile,
+                        label: '编辑头像与个人资料',
+                        child: GestureDetector(
+                          onTap: canEditProfile ? openProfileEditor : null,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 56,
+                                height: 56,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: verified
+                                        ? TwitchDiscoveryColors.violetText
+                                        : OriginColors.borderStrong,
+                                    width: 1.8,
                                   ),
-                                ]
-                              : null,
-                        ),
-                        child: ClipOval(
-                          child: avatar.isNotEmpty
-                              ? OriginMedia(
-                                  url: avatar,
-                                  width: 52,
-                                  height: 52,
-                                  placeholderIcon: Icons.person_outline,
-                                  semanticLabel: '用户头像',
-                                )
-                              : Container(
-                                  alignment: Alignment.center,
-                                  color: accent.withValues(alpha: .16),
-                                  child: Text(
-                                    name.characters.first,
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      color: accent,
-                                      fontWeight: FontWeight.w900,
+                                  boxShadow: verified
+                                      ? [
+                                          BoxShadow(
+                                            color: TwitchDiscoveryColors.violet
+                                                .withValues(alpha: .35),
+                                            blurRadius: 12,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: ClipOval(
+                                  child: demoAvatarBytes != null
+                                      ? Image.memory(
+                                          demoAvatarBytes,
+                                          width: 52,
+                                          height: 52,
+                                          fit: BoxFit.cover,
+                                          gaplessPlayback: true,
+                                          semanticLabel: '用户头像',
+                                        )
+                                      : avatar.startsWith('http://') ||
+                                            avatar.startsWith('https://')
+                                      ? OriginMedia(
+                                          url: avatar,
+                                          width: 52,
+                                          height: 52,
+                                          placeholderIcon: Icons.person_outline,
+                                          semanticLabel: '用户头像',
+                                        )
+                                      : Container(
+                                          alignment: Alignment.center,
+                                          color: accent.withValues(alpha: .16),
+                                          child: Text(
+                                            name.characters.first,
+                                            style: TextStyle(
+                                              fontSize: 22,
+                                              color: accent,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                              if (canEditProfile)
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color: TwitchDiscoveryColors.cardBg,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: TwitchDiscoveryColors.pillBorder,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.photo_camera_outlined,
+                                      size: 11,
+                                      color: OriginColors.text,
                                     ),
                                   ),
                                 ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -255,6 +301,20 @@ class PlayerProfileHeader extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                if (member case final memberFuture?)
+                                  FutureBuilder<MemberBenefits>(
+                                    future: memberFuture,
+                                    builder: (context, memberSnap) {
+                                      final data = memberSnap.data;
+                                      if (data == null || data.levelCode <= 0) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return MemberBadge(
+                                        member: data.summaryIdentity,
+                                        iconSize: 20,
+                                      );
+                                    },
+                                  ),
                               ],
                             ),
                           ],

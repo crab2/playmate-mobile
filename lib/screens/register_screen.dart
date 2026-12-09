@@ -11,6 +11,7 @@ import '../features/auth/auth_fields.dart';
 import '../features/auth/auth_models.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
+import 'profile_edit_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -142,6 +143,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
       if (!mounted) return;
+      final savedProfile = await pushScreen<bool>(
+        context,
+        const ProfileEditScreen(mode: ProfileEditMode.onboarding),
+      );
+      if (!mounted) return;
+      showOriginMessage(
+        context,
+        savedProfile == true ? '个人资料已保存' : '之后可在“我的 → 编辑资料”继续编辑',
+      );
       Navigator.of(context).pop(true);
     } on ApiError catch (err) {
       if (!mounted) return;

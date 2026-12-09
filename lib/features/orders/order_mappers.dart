@@ -13,12 +13,13 @@ String mapOrderStatusLabel(int statusCode, String statusName) {
   if (statusName.isNotEmpty) {
     return switch (statusName) {
       '待付款' => '待支付',
-      '待派单' => '匹配中',
+      '待抢单' || '待派单' => '匹配中',
       _ => statusName,
     };
   }
   return switch (statusCode) {
-    30 => '匹配中',
+    10 => '审核中',
+    20 || 30 => '匹配中',
     40 => '待接单',
     50 => '待支付',
     60 => '待开始',
@@ -27,6 +28,7 @@ String mapOrderStatusLabel(int statusCode, String statusName) {
     90 => '已完成',
     100 => '售后中',
     110 => '已取消',
+    120 => '履约异常',
     _ => '处理中',
   };
 }
@@ -34,9 +36,9 @@ String mapOrderStatusLabel(int statusCode, String statusName) {
 OrderTone mapOrderTone(String status) {
   return switch (status) {
     '待支付' || '待验收' || '待接单' || '售后中' => OrderTone.warning,
-    '匹配中' || '审核中' || '处理中' => OrderTone.accent,
+    '匹配中' || '审核中' || '待客服确认' || '处理中' => OrderTone.accent,
     '服务中' || '待开始' || '已支付' => OrderTone.success,
-    '已取消' => OrderTone.danger,
+    '已取消' || '履约异常' => OrderTone.danger,
     _ => OrderTone.muted,
   };
 }
@@ -69,14 +71,15 @@ String mapOrderDescription(String status, {String matchingStatus = ''}) {
     return '陪玩已接单，请确认报价并支付。';
   }
   return switch (status) {
-    '匹配中' => '正按预约时间和偏好匹配陪玩。',
+    '匹配中' => '正按预约时间和规格条件推送给合适陪玩师。',
     '待接单' => '已指定陪玩，等待对方确认接单。',
     '待支付' => '报价已确认，请在有效期内完成支付。',
     '待开始' => '支付已确认，陪玩将在开始前与你确认服务安排。',
     '服务中' => '陪玩已开始服务，结束后进入验收。',
-    '待验收' => '服务已结束，请确认验收。',
+    '待验收' || '待完单资料' => '服务已结束，请确认验收。',
     '已完成' => '订单已完成。',
     '售后中' => '售后申请处理中，订单进度以客服结果为准。',
+    '履约异常' => '订单存在履约异常，处理进度以客服结果为准。',
     '已取消' => '订单已取消。',
     _ => '查看订单处理进度。',
   };
@@ -187,11 +190,33 @@ ClubOrder mapClientOrderDetail(Map<String, dynamic> dto) {
     ),
     auditionRoomId: asId(dto['auditionRoomId']),
     customerUserId: asId(dto['customerUserId']),
+    currentRoundId: asId(dto['currentRoundId']),
     startConfirmationStatus: asString(
       asJsonMap(dto['startConfirmation'])['status'],
       'NOT_REQUESTED',
     ).toUpperCase(),
+    fulfillments: _mapFulfillments(dto['fulfillments']),
   );
+}
+
+List<OrderFulfillmentProgress> _mapFulfillments(dynamic raw) {
+  if (raw is! List) return const [];
+  return raw
+      .whereType<Map>()
+      .map((item) {
+        final json = asJsonMap(item);
+        return OrderFulfillmentProgress(
+          id: asId(json['id']),
+          playmateName: asString(json['playmateName'], '陪玩师'),
+          statusCode: asInt(json['status']),
+          startConfirmationStatus: asString(
+            asJsonMap(json['startConfirmation'])['status'],
+            'NOT_REQUESTED',
+          ).toUpperCase(),
+        );
+      })
+      .where((item) => item.id.isNotEmpty)
+      .toList();
 }
 
 List<(String, String)> _mapTimeline(dynamic raw) {

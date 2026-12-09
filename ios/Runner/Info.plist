@@ -24,6 +24,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>用于拍摄并发送聊天图片。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于从相册选择聊天图片和个人头像。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>用于在俱乐部语音房间与队友通话。</string>
 	<key>UILaunchStoryboardName</key>

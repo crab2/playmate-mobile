@@ -4,7 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../features/discovery/home_swipe_hud_policy.dart';
+import 'home_swipe_hud.dart';
 import 'twitch_discovery_ui.dart';
+
+export 'home_swipe_hud.dart'
+    show
+        HomeEdgeDragPortalGlow,
+        HomeSwipeGestureHudOverlay,
+        computeSwipeUpHudOpacity,
+        computeSwipeUpHudPageOffset,
+        computeSwipeUpHudSlideY,
+        kHomeSwipeHudLiftDistance;
 
 /// 当前元素在双屏切换动画中的角色。
 enum HomeTransitionRole { idle, outgoing, incoming }
@@ -19,6 +30,7 @@ class HomeStageTransitionScope extends InheritedWidget {
     required this.viewportHeight,
     required this.dragRatio,
     required this.startDragRatio,
+    this.startExtraDy = 0.0,
     required super.child,
   });
 
@@ -36,6 +48,9 @@ class HomeStageTransitionScope extends InheritedWidget {
   /// 触发切换瞬间的拖拽张力，用于让离场动效从跟手位置无缝衔接。
   final double startDragRatio;
 
+  /// 触发切换瞬间由首屏引导动画保留的起始纵向微移量（避免中途上滑切屏时发生单帧跳变）。
+  final double startExtraDy;
+
   static HomeStageTransitionScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<HomeStageTransitionScope>();
 
@@ -46,7 +61,8 @@ class HomeStageTransitionScope extends InheritedWidget {
       oldWidget.slideDirection != slideDirection ||
       oldWidget.viewportHeight != viewportHeight ||
       oldWidget.dragRatio != dragRatio ||
-      oldWidget.startDragRatio != startDragRatio;
+      oldWidget.startDragRatio != startDragRatio ||
+      oldWidget.startExtraDy != startExtraDy;
 }
 
 /// 包装首页中的独立视觉行/模块：
@@ -92,7 +108,9 @@ class HomeCascadeSlideBlock extends StatelessWidget {
       const slideSpan = 0.48;
       final raw = ((scope.progress - delay) / slideSpan).clamp(0.0, 1.0);
       final slideT = Curves.easeInCubic.transform(raw);
-      final startDy = scope.startDragRatio * _leadFactorForOrder(leadOrder);
+      final startDy =
+          scope.startDragRatio * _leadFactorForOrder(leadOrder) +
+          scope.startExtraDy;
       final targetDy = scope.slideDirection * (scope.viewportHeight * 1.06);
       final dy = startDy + (targetDy - startDy) * slideT;
       final fadeRaw = ((raw - 0.56) / 0.44).clamp(0.0, 1.0);
@@ -137,7 +155,7 @@ double cascadeStageBackdropOpacity(BuildContext context) {
 /// 首页双屏舞台容器：
 /// - 支持上滑/下滑手势与顶部标签切换「精选大厅」与「心愿匹配」；
 /// - 切屏时页面元素沿纵向阶梯顺滑划出与划入，与横向卡片轮播零冲突；
-/// - 载入或切换至新页时在对应边缘浮现轻量手势箭头 HUD 提示，播放完毕自动淡出消失。
+/// - 载入或返回首屏时仅中间舞台向上平滑微移并停留约 1 秒，在底部浮现「上滑心愿匹配」引导，播完自然回落消失；次屏不再展示边缘手势 HUD。
 class HomeDualScreenDeck extends StatefulWidget {
   const HomeDualScreenDeck({
     super.key,
@@ -145,12 +163,18 @@ class HomeDualScreenDeck extends StatefulWidget {
     required this.onActiveIndexChanged,
     required this.primaryScreen,
     required this.secondaryScreen,
+    this.isActive = true,
+    this.hudPolicy,
+    this.onStageVisualChanged,
   });
 
   final int activeIndex;
   final ValueChanged<int> onActiveIndexChanged;
   final Widget primaryScreen;
   final Widget secondaryScreen;
+  final bool isActive;
+  final HomeSwipeHudPolicy? hudPolicy;
+  final void Function(double morph, double dragTension)? onStageVisualChanged;
 
   @override
   State<HomeDualScreenDeck> createState() => HomeDualScreenDeckState();
@@ -161,6 +185,7 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
   late final AnimationController _transitionController;
   late final AnimationController _snapBackController;
   late final AnimationController _hudController;
+  late final AnimationController _hudSettleController;
 
   int _displayedIndex = 0;
   int? _outgoingIndex;
@@ -168,11 +193,16 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
   double _dragOffset = 0;
   double _snapStartOffset = 0;
   double _transitionStartDragRatio = 0;
+  double _transitionStartExtraDy = 0;
   double _lastViewportHeight = 640.0;
   double _nestedOverscroll = 0;
 
   bool _hudVisible = false;
-  int _hudTargetPage = 0;
+  double _hudSettleStartOffset = 0;
+  bool _nextTransitionViaSwipeOrHud = false;
+  late final HomeSwipeHudPolicy _fallbackHudPolicy = HomeSwipeHudPolicy();
+
+  HomeSwipeHudPolicy get _hudPolicy => widget.hudPolicy ?? _fallbackHudPolicy;
 
   bool get isTransitioning =>
       _outgoingIndex != null && _transitionController.isAnimating;
@@ -186,18 +216,22 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
         AnimationController(
           vsync: this,
           duration: const Duration(milliseconds: 540),
-        )..addStatusListener((status) {
-          if (status == AnimationStatus.completed && mounted) {
-            setState(() {
-              _outgoingIndex = null;
-              _dragOffset = 0;
-              _transitionStartDragRatio = 0;
-              _nestedOverscroll = 0;
-            });
-            // 切屏完成后，在新页面对应边缘播放一次手势箭头 HUD 提示
-            _triggerSwipeHud(forPage: _displayedIndex);
-          }
-        });
+        )
+          ..addListener(_emitStageVisual)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed && mounted) {
+              setState(() {
+                _outgoingIndex = null;
+                _dragOffset = 0;
+                _transitionStartExtraDy = 0;
+                _transitionStartDragRatio = 0;
+                _nestedOverscroll = 0;
+              });
+              _emitStageVisual();
+              // 返回首屏时仍交由频控规则决定，已展示过或已进入过次屏时不会重复播放
+              _maybeTriggerSwipeHud(forPage: _displayedIndex);
+            }
+          });
 
     _snapBackController =
         AnimationController(
@@ -208,22 +242,33 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
           setState(() {
             _dragOffset = _snapStartOffset * (1.0 - t);
           });
+          _emitStageVisual();
         });
 
     _hudController =
         AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 2300),
+          duration: const Duration(milliseconds: 1850),
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed && mounted) {
             setState(() => _hudVisible = false);
           }
         });
 
-    // 首次载入首屏后展示一次底部上滑 HUD 提示，播完即消失
+    _hudSettleController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 180),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed) {
+            _hudSettleStartOffset = 0;
+          }
+        });
+
+    // 首次载入首屏后由频控策略决定是否展示底部「上滑心愿匹配」引导
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _triggerSwipeHud(forPage: _displayedIndex);
+        _maybeTriggerSwipeHud(forPage: _displayedIndex);
       }
     });
   }
@@ -233,6 +278,14 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
     super.didUpdateWidget(oldWidget);
     if (widget.activeIndex != _displayedIndex) {
       _startTransitionTo(widget.activeIndex);
+    } else if (!oldWidget.isActive && widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _maybeTriggerSwipeHud(forPage: _displayedIndex);
+        }
+      });
+    } else if (oldWidget.isActive && !widget.isActive) {
+      _dismissHudImmediately(smoothSettle: false);
     }
   }
 
@@ -241,28 +294,63 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
     _transitionController.dispose();
     _snapBackController.dispose();
     _hudController.dispose();
+    _hudSettleController.dispose();
     super.dispose();
   }
 
-  void _triggerSwipeHud({required int forPage}) {
+  double get _effectiveHudPageOffset {
+    if (_outgoingIndex != null) return 0.0;
+    if (_hudVisible && _displayedIndex == 0) {
+      return computeSwipeUpHudPageOffset(_hudController.value);
+    }
+    if (_hudSettleController.isAnimating && _hudSettleStartOffset != 0) {
+      final t = Curves.easeOutCubic.transform(_hudSettleController.value);
+      return _hudSettleStartOffset * (1.0 - t);
+    }
+    return 0.0;
+  }
+
+  void _maybeTriggerSwipeHud({required int forPage}) {
     if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final allowed =
+        _outgoingIndex == null &&
+        _hudPolicy.shouldAutoShow(
+          isHomeActive: widget.isActive,
+          pageIndex: forPage,
+          disableAnimations: disableAnimations,
+        );
+    if (!allowed) {
+      _hudController.stop();
+      _hudSettleController.stop();
+      _hudSettleStartOffset = 0;
       if (_hudVisible) {
         setState(() => _hudVisible = false);
       }
       return;
     }
-    setState(() {
-      _hudTargetPage = forPage;
-      _hudVisible = true;
-    });
+    _hudPolicy.markShown();
+    _hudSettleController.stop();
+    _hudSettleStartOffset = 0;
+    setState(() => _hudVisible = true);
     _hudController.forward(from: 0);
   }
 
-  void _dismissHudImmediately() {
+  void _dismissHudImmediately({bool smoothSettle = true}) {
     if (!_hudVisible) return;
+    _hudPolicy.suppressForSession();
+    final currentOffset = _effectiveHudPageOffset;
     _hudController.stop();
     setState(() => _hudVisible = false);
+    final disableAnimations =
+        !mounted || MediaQuery.disableAnimationsOf(context);
+    if (smoothSettle && !disableAnimations && currentOffset.abs() > 0.2) {
+      _hudSettleStartOffset = currentOffset;
+      _hudSettleController.forward(from: 0);
+    } else {
+      _hudSettleController.stop();
+      _hudSettleStartOffset = 0;
+    }
   }
 
   double _dragRatioFor(double offset, double viewportHeight) {
@@ -270,15 +358,50 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
     return (offset / (viewportHeight * 0.34)).clamp(-1.0, 1.0);
   }
 
+  void _emitStageVisual() {
+    final listener = widget.onStageVisualChanged;
+    if (listener == null) return;
+    if (_outgoingIndex != null) {
+      final t = Curves.easeInOutCubic.transform(_transitionController.value);
+      final from = _outgoingIndex!.toDouble();
+      final to = _displayedIndex.toDouble();
+      final morph = (from + (to - from) * t).clamp(0.0, 1.0);
+      listener(morph, 0.0);
+      return;
+    }
+    final dragRatio = _dragRatioFor(_dragOffset, _lastViewportHeight);
+    final double morph;
+    if (_displayedIndex == 0) {
+      morph = (-dragRatio * 0.28).clamp(0.0, 0.32);
+    } else {
+      morph = (1.0 - dragRatio * 0.28).clamp(0.68, 1.0);
+    }
+    listener(morph, dragRatio);
+  }
+
+  void _requestScreenSwitch(int targetIndex, {bool viaSwipeOrHud = false}) {
+    _nextTransitionViaSwipeOrHud = viaSwipeOrHud && targetIndex == 1;
+    widget.onActiveIndexChanged(targetIndex);
+  }
+
   void _startTransitionTo(int targetIndex) {
     final clamped = targetIndex.clamp(0, 1);
+    final viaSwipeOrHud = _nextTransitionViaSwipeOrHud;
+    _nextTransitionViaSwipeOrHud = false;
     if (clamped == _displayedIndex) return;
+
+    if (clamped == 1) {
+      _hudPolicy.markWishMatchEntered(viaSwipeOrHud: viaSwipeOrHud);
+    }
 
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final dir = clamped > _displayedIndex ? -1 : 1;
     final startDragRatio = _dragRatioFor(_dragOffset, _lastViewportHeight);
+    final currentHudOffset = _displayedIndex == 0
+        ? _effectiveHudPageOffset
+        : 0.0;
     _snapBackController.stop();
-    _dismissHudImmediately();
+    _dismissHudImmediately(smoothSettle: false);
 
     if (disableAnimations) {
       _transitionController.stop();
@@ -288,8 +411,10 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
         _slideDirection = dir;
         _dragOffset = 0;
         _transitionStartDragRatio = 0;
+        _transitionStartExtraDy = 0;
         _nestedOverscroll = 0;
       });
+      _emitStageVisual();
       return;
     }
 
@@ -299,14 +424,17 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
       _displayedIndex = clamped;
       _slideDirection = dir;
       _transitionStartDragRatio = startDragRatio;
+      _transitionStartExtraDy = currentHudOffset;
       _dragOffset = 0;
       _nestedOverscroll = 0;
     });
     _transitionController.forward(from: 0);
+    _emitStageVisual();
   }
 
   void _handleDragStart(DragStartDetails details) {
     if (isTransitioning) return;
+    _nextTransitionViaSwipeOrHud = false;
     _snapBackController.stop();
     _dismissHudImmediately();
   }
@@ -324,6 +452,7 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
       damped = next.clamp(-maxPull, maxPull);
     }
     setState(() => _dragOffset = damped);
+    _emitStageVisual();
   }
 
   void _handleDragUpdate(DragUpdateDetails details, double height) {
@@ -336,11 +465,11 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
     final velocity = details.primaryVelocity ?? 0;
 
     if (_displayedIndex == 0 && (_dragOffset < -44 || velocity < -260)) {
-      widget.onActiveIndexChanged(1);
+      _requestScreenSwitch(1, viaSwipeOrHud: true);
       return;
     }
     if (_displayedIndex == 1 && (_dragOffset > 44 || velocity > 260)) {
-      widget.onActiveIndexChanged(0);
+      _requestScreenSwitch(0);
       return;
     }
 
@@ -357,6 +486,7 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
       _snapBackController.forward(from: 0);
     } else if (_dragOffset != 0) {
       setState(() => _dragOffset = 0);
+      _emitStageVisual();
     }
   }
 
@@ -387,9 +517,9 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
       final accumulated = _nestedOverscroll;
       _nestedOverscroll = 0;
       if (_displayedIndex == 0 && accumulated < -44) {
-        widget.onActiveIndexChanged(1);
+        _requestScreenSwitch(1, viaSwipeOrHud: true);
       } else if (_displayedIndex == 1 && accumulated > 44) {
-        widget.onActiveIndexChanged(0);
+        _requestScreenSwitch(0);
       } else {
         _snapBackOrReset();
       }
@@ -401,6 +531,7 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
     required int index,
     required Widget child,
     required double viewportHeight,
+    required double hudOffsetY,
   }) {
     final isOutgoing = _outgoingIndex == index;
     final isCurrent = _displayedIndex == index;
@@ -419,21 +550,49 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
         ? _dragRatioFor(_dragOffset, viewportHeight)
         : 0.0;
 
+    Widget slotContent = Transform.translate(
+      key: index == 0 ? const Key('home-hud-page-nudge') : null,
+      offset: Offset(0, index == 0 ? hudOffsetY : 0.0),
+      child: HomeStageTransitionScope(
+        role: role,
+        progress: _transitionController.value,
+        slideDirection: _slideDirection,
+        viewportHeight: viewportHeight,
+        dragRatio: dragRatio,
+        startDragRatio: isOutgoing ? _transitionStartDragRatio : 0.0,
+        startExtraDy: isOutgoing ? _transitionStartExtraDy : 0.0,
+        child: child,
+      ),
+    );
+
+    // 仅在首屏中间部分上移时于顶边做极浅柔和渐隐，避免内容直接顶入或生硬截断固定顶栏
+    if (index == 0 && _outgoingIndex == null && hudOffsetY < -0.5) {
+      final liftRatio =
+          (-hudOffsetY / kHomeSwipeHudLiftDistance).clamp(0.0, 1.0);
+      final fadeStop =
+          ((14.0 * liftRatio) / math.max(120.0, viewportHeight)).clamp(
+        0.004,
+        0.08,
+      );
+      slotContent = ShaderMask(
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Colors.transparent, Colors.white, Colors.white],
+          stops: [0.0, fadeStop, 1.0],
+        ).createShader(bounds),
+        blendMode: BlendMode.dstIn,
+        child: slotContent,
+      );
+    }
+
     return Offstage(
       offstage: !isVisible,
       child: TickerMode(
         enabled: isVisible,
         child: IgnorePointer(
           ignoring: !isCurrent || _outgoingIndex != null,
-          child: HomeStageTransitionScope(
-            role: role,
-            progress: _transitionController.value,
-            slideDirection: _slideDirection,
-            viewportHeight: viewportHeight,
-            dragRatio: dragRatio,
-            startDragRatio: isOutgoing ? _transitionStartDragRatio : 0.0,
-            child: child,
-          ),
+          child: slotContent,
         ),
       ),
     );
@@ -463,12 +622,14 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
               animation: Listenable.merge([
                 _transitionController,
                 _hudController,
+                _hudSettleController,
               ]),
               builder: (context, _) {
                 final pullIntensity =
                     (_dragOffset.abs() / (height * 0.22)).clamp(0.0, 1.0);
                 final isPullingUp = _displayedIndex == 0 && _dragOffset < -2;
                 final isPullingDown = _displayedIndex == 1 && _dragOffset > 2;
+                final hudOffsetY = _effectiveHudPageOffset;
 
                 return ClipRect(
                   child: Stack(
@@ -478,32 +639,33 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
                         index: 0,
                         child: widget.primaryScreen,
                         viewportHeight: height,
+                        hudOffsetY: hudOffsetY,
                       ),
                       _buildScreenSlot(
                         index: 1,
                         child: widget.secondaryScreen,
                         viewportHeight: height,
+                        hudOffsetY: 0.0,
                       ),
                       // 仅在用户主动竖拖时显现的边缘柔光提示
                       if (_outgoingIndex == null &&
                           (isPullingUp || isPullingDown))
-                        _EdgeDragPortalGlow(
+                        HomeEdgeDragPortalGlow(
                           onBottomEdge: _displayedIndex == 0,
                           accentColor: _displayedIndex == 0
                               ? TwitchDiscoveryColors.companionViolet
                               : OriginColors.signal,
                           pullIntensity: pullIntensity,
                         ),
-                      // 屏幕底部/顶部手势箭头 HUD 提示：载入或滑入新页时展示，播完即自动消失
-                      if (_hudVisible && _outgoingIndex == null)
-                        _SwipeGestureHudOverlay(
-                          key: Key(
-                            _hudTargetPage == 0
-                                ? 'home-swipe-hud-up'
-                                : 'home-swipe-hud-down',
-                          ),
-                          isUpSwipe: _hudTargetPage == 0,
+                      // 仅在首屏满足展示频控规则时于底部留白区展示「上滑心愿匹配」引导 HUD，播完自动消失
+                      if (_hudVisible &&
+                          _outgoingIndex == null &&
+                          _displayedIndex == 0)
+                        HomeSwipeGestureHudOverlay(
+                          key: const Key('home-swipe-hud-up'),
                           progress: _hudController.value,
+                          onTap: () =>
+                              _requestScreenSwitch(1, viaSwipeOrHud: true),
                         ),
                     ],
                   ),
@@ -513,255 +675,6 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
           ),
         );
       },
-    );
-  }
-}
-
-/// 屏幕底部/顶部边缘弱化手势引导 HUD：
-/// - 无圆角矩形外框，紧贴屏幕底部或顶部边缘，采用低矮修长的横向构图，减少对主内容视觉干扰；
-/// - 首屏底部弱提示「上滑切换」，次屏顶部弱提示「下滑返回」；
-/// - 动画包含柔和渐入、两轮纤细矢量箭头微幅滑行脉冲，最后自动渐隐消失。
-class _SwipeGestureHudOverlay extends StatelessWidget {
-  const _SwipeGestureHudOverlay({
-    super.key,
-    required this.isUpSwipe,
-    required this.progress,
-  });
-
-  final bool isUpSwipe;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final double envelope;
-    if (progress < 0.16) {
-      envelope = Curves.easeOut.transform(progress / 0.16);
-    } else if (progress > 0.78) {
-      envelope = (1.0 - Curves.easeIn.transform((progress - 0.78) / 0.22))
-          .clamp(0.0, 1.0);
-    } else {
-      envelope = 1.0;
-    }
-
-    // 整体透明度上限弱化，避免抢夺主页面焦点
-    final opacity = envelope * 0.64;
-    if (opacity <= 0.005) return const SizedBox.shrink();
-
-    final activeSpan = ((progress - 0.12) / 0.70).clamp(0.0, 1.0);
-    final cycle = (activeSpan * 2.0) % 1.0;
-    final glideT = Curves.easeInOutSine.transform(cycle);
-
-    final accent = isUpSwipe
-        ? TwitchDiscoveryColors.companionViolet
-        : OriginColors.signal;
-    final glyphColor = Color.lerp(Colors.white, accent, 0.34)!;
-    final labelText = isUpSwipe ? '上滑切换' : '下滑返回';
-
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Align(
-          alignment: isUpSwipe
-              ? Alignment.bottomCenter
-              : Alignment.topCenter,
-          child: Opacity(
-            opacity: opacity,
-            child: SizedBox(
-              width: 184,
-              height: 44,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _EdgeWhisperRailPainter(
-                        isUpSwipe: isUpSwipe,
-                        accent: accent,
-                        glyphColor: glyphColor,
-                        glideT: glideT,
-                        cycle: cycle,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: isUpSwipe ? null : 5,
-                    bottom: isUpSwipe ? 5 : null,
-                    left: 0,
-                    right: 0,
-                    child: Text(
-                      labelText,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: glyphColor.withValues(alpha: 0.62),
-                        fontSize: 10,
-                        height: 1.1,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 绘制无框、低矮修长、弱化的底部/顶部边缘手势引导矢量：
-/// - 紧贴边缘的横向淡入淡出微光细线；
-/// - 轻雾状单向边缘彩晕（无任何矩形边界）；
-/// - 舒展纤细的双层级联尖角箭头，随滑动周期轻盈纵向位移。
-class _EdgeWhisperRailPainter extends CustomPainter {
-  const _EdgeWhisperRailPainter({
-    required this.isUpSwipe,
-    required this.accent,
-    required this.glyphColor,
-    required this.glideT,
-    required this.cycle,
-  });
-
-  final bool isUpSwipe;
-  final Color accent;
-  final Color glyphColor;
-  final double glideT;
-  final double cycle;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final outerY = isUpSwipe ? h : 0.0;
-
-    // 1. 极柔边缘呼吸光雾（左右两端淡出为 0，向页面内迅速淡出为 0，无任何框线感）
-    final hazeCenter = Offset(w * 0.5, outerY);
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    canvas.drawOval(
-      Rect.fromCenter(center: hazeCenter, width: w * 0.96, height: h * 1.85),
-      Paint()
-        ..shader = RadialGradient(
-          center: isUpSwipe ? Alignment.bottomCenter : Alignment.topCenter,
-          radius: 1.0,
-          colors: [
-            accent.withValues(alpha: 0.13),
-            accent.withValues(alpha: 0.04),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.45, 1.0],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.restore();
-
-    // 2. 紧贴边缘的修长微光引导细线（1.2px，左右两端完全渐隐）
-    final railY = isUpSwipe ? h - 1.2 : 1.2;
-    canvas.drawLine(
-      Offset(w * 0.12, railY),
-      Offset(w * 0.88, railY),
-      Paint()
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round
-        ..shader = LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Colors.transparent,
-            accent.withValues(alpha: 0.34),
-            glyphColor.withValues(alpha: 0.42),
-            accent.withValues(alpha: 0.28),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.25, 0.50, 0.78, 1.0],
-        ).createShader(Offset.zero & size),
-    );
-
-    // 3. 舒展、纤细的纵向方向箭头 + 柔和级联尾迹
-    final dir = isUpSwipe ? -1.0 : 1.0;
-    final travel = dir * (glideT * 4.4 - 2.2);
-    final centerX = w * 0.5;
-    const chevronHalfW = 19.0;
-    const chevronSpanY = 5.5;
-    final baseTipY = isUpSwipe ? 11.0 : h - 11.0;
-
-    for (var i = 0; i < 2; i++) {
-      final phase = (math.sin((cycle * math.pi * 2) - i * 1.15) + 1) * 0.5;
-      final trailOffset = -dir * i * 5.0;
-      final tipY = (baseTipY + travel + trailOffset).clamp(4.0, h - 4.0);
-      final tailY = tipY - dir * chevronSpanY;
-      final halfW = chevronHalfW * (i == 0 ? 1.0 : 0.76);
-      final alpha = i == 0
-          ? (0.44 + phase * 0.42)
-          : (0.16 + phase * 0.26);
-
-      final path = Path()
-        ..moveTo(centerX - halfW, tailY)
-        ..lineTo(centerX, tipY)
-        ..lineTo(centerX + halfW, tailY);
-
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = Color.lerp(
-            accent,
-            glyphColor,
-            i == 0 ? 0.65 : 0.35,
-          )!.withValues(alpha: alpha)
-          ..strokeWidth = i == 0 ? 1.65 : 1.15
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..style = PaintingStyle.stroke,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _EdgeWhisperRailPainter oldDelegate) {
-    return oldDelegate.isUpSwipe != isUpSwipe ||
-        oldDelegate.accent != accent ||
-        oldDelegate.glyphColor != glyphColor ||
-        oldDelegate.glideT != glideT ||
-        oldDelegate.cycle != cycle;
-  }
-}
-
-/// 仅在用户主动竖拖时显现的边缘能量光晕。
-class _EdgeDragPortalGlow extends StatelessWidget {
-  const _EdgeDragPortalGlow({
-    required this.onBottomEdge,
-    required this.accentColor,
-    required this.pullIntensity,
-  });
-
-  final bool onBottomEdge;
-  final Color accentColor;
-  final double pullIntensity;
-
-  @override
-  Widget build(BuildContext context) {
-    final stripHeight = 10.0 + pullIntensity * 16.0;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: onBottomEdge ? 0 : null,
-      top: onBottomEdge ? null : 0,
-      height: stripHeight,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: onBottomEdge
-                  ? Alignment.bottomCenter
-                  : Alignment.topCenter,
-              end: onBottomEdge ? Alignment.topCenter : Alignment.bottomCenter,
-              colors: [
-                accentColor.withValues(alpha: 0.32 * pullIntensity),
-                Colors.transparent,
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

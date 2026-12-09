@@ -35,7 +35,8 @@ void main() {
 
     // 切换至首页次屏校验心愿匹配头部精简与全部陪玩入口
     await tester.tap(find.byKey(const Key('home-screen-tab-1')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
     expect(find.text('心愿匹配'), findsOneWidget);
     expect(find.text('在线队友'), findsNothing);
     expect(find.byKey(const Key('home-all-companions-action')), findsOneWidget);

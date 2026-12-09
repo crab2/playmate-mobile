@@ -115,6 +115,19 @@ class RoomRepository {
     required String chatRoomId,
     required String content,
     String? clientMessageId,
+  }) => sendTypedMessage(
+    chatRoomId: chatRoomId,
+    messageType: 1,
+    content: content,
+    clientMessageId: clientMessageId,
+  );
+
+  Future<RoomChatMessage> sendTypedMessage({
+    required String chatRoomId,
+    required int messageType,
+    required String content,
+    String? clientMessageId,
+    bool preserveReadPosition = true,
   }) async {
     final dto = await _api.post<dynamic>(
       '/client/customer-service/messages/messages/send',
@@ -123,8 +136,9 @@ class RoomRepository {
         'roomId': chatRoomId,
         'receptionRequestVersion': receptionProtocolVersion,
         'clientMessageId': clientMessageId ?? const Uuid().v4(),
-        'messageType': 1,
+        'messageType': messageType,
         'content': content,
+        if (preserveReadPosition) 'preserveReadPosition': true,
       },
     );
     return mapRoomChatMessage(asJsonMap(dto));

@@ -6,6 +6,19 @@ import 'package:origin_club/core/models.dart';
 import 'package:origin_club/main.dart';
 
 void main() {
+  Future<void> settleHome(
+    WidgetTester tester, {
+    Duration total = const Duration(milliseconds: 1100),
+  }) async {
+    await tester.pump();
+    const step = Duration(milliseconds: 100);
+    var elapsed = Duration.zero;
+    while (elapsed < total) {
+      await tester.pump(step);
+      elapsed += step;
+    }
+  }
+
   Future<void> pumpApp(
     WidgetTester tester, {
     ClubState? state,
@@ -20,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('首页首屏载入展示底部上滑手势 HUD 并自动消失，无底部诱导栏，上滑切换至次屏「心愿匹配」并提示下滑返回', (
+  testWidgets('首页首屏载入仅中间区域平滑上移停留 1 秒并在底部显示「上滑心愿匹配」，顶部栏固定，次屏移除「下滑返回」HUD', (
     tester,
   ) async {
     final state = ClubState()
@@ -51,17 +64,91 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(OriginClubApp(state: state));
+    final initialBrandTop = tester.getTopLeft(find.text('起源电竞')).dy;
+    final initialTabTop = tester
+        .getTopLeft(find.byKey(const Key('home-screen-tab-0')))
+        .dy;
+    final initialBannerTop = tester
+        .getTopLeft(find.byKey(const Key('home-promo-banner-module')))
+        .dy;
+    final initialSupportTop = tester
+        .getTopLeft(find.byKey(const Key('home-support-entry-card')))
+        .dy;
+
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 360));
 
-    // 载入首屏后底部手势 HUD 出现，播完后自动消失，且不再有底部诱导栏
+    // 1) 载入首屏后顶部栏不动，仅中间区域平滑上移并在底部留白区显示新设计的「上滑心愿匹配」HUD
     expect(find.byKey(const Key('home-swipe-hud-up')), findsOneWidget);
-    expect(find.text('上滑切换'), findsOneWidget);
+    expect(find.byKey(const Key('home-swipe-hud-pill')), findsOneWidget);
+    expect(find.text('上滑心愿匹配'), findsOneWidget);
+    expect(find.text('上滑切换'), findsNothing);
     expect(find.byKey(const Key('home-swipe-to-gacha')), findsNothing);
     expect(find.text('盲盒抽卡'), findsNothing);
 
+    final liftedBrandDelta =
+        initialBrandTop - tester.getTopLeft(find.text('起源电竞')).dy;
+    final liftedTabDelta =
+        initialTabTop -
+        tester.getTopLeft(find.byKey(const Key('home-screen-tab-0'))).dy;
+    final liftedBannerDelta =
+        initialBannerTop -
+        tester
+            .getTopLeft(find.byKey(const Key('home-promo-banner-module')))
+            .dy;
+    final liftedSupportDelta =
+        initialSupportTop -
+        tester
+            .getTopLeft(find.byKey(const Key('home-support-entry-card')))
+            .dy;
+
+    expect(liftedBrandDelta.abs(), lessThan(0.01));
+    expect(liftedTabDelta.abs(), lessThan(0.01));
+    expect(liftedBannerDelta, closeTo(36.0, 0.2));
+    expect(liftedSupportDelta, closeTo(36.0, 0.2));
+
+    // 重新设计的「上滑心愿匹配」胶囊位于上移后的底部客服卡片下方，不互相遮挡
+    final liftedSupportRect = tester.getRect(
+      find.byKey(const Key('home-support-entry-card')),
+    );
+    final hudPillRect = tester.getRect(
+      find.byKey(const Key('home-swipe-hud-pill')),
+    );
+    expect(hudPillRect.top, greaterThanOrEqualTo(liftedSupportRect.bottom));
+
+    // 2) 中间区域稳定停留在上移位置约 1 秒（不弹跳两次）
+    for (final stepMs in const [480, 460]) {
+      await tester.pump(Duration(milliseconds: stepMs));
+      expect(
+        (tester.getTopLeft(find.text('起源电竞')).dy - initialBrandTop).abs(),
+        lessThan(0.01),
+      );
+      expect(
+        initialBannerTop -
+            tester
+                .getTopLeft(find.byKey(const Key('home-promo-banner-module')))
+                .dy,
+        closeTo(36.0, 0.05),
+      );
+      expect(find.text('上滑心愿匹配'), findsOneWidget);
+    }
+
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-swipe-hud-up')), findsNothing);
+    expect(
+      (tester.getTopLeft(find.text('起源电竞')).dy - initialBrandTop).abs(),
+      lessThan(0.01),
+    );
+    expect(
+      (tester
+                  .getTopLeft(
+                    find.byKey(const Key('home-support-entry-card')),
+                  )
+                  .dy -
+              initialSupportTop)
+          .abs(),
+      lessThan(0.01),
+    );
 
     // 1. 首屏（A 屏）按方案 B 排布：Banner → 异形双榜 → 推荐服务层叠轮播 → 底部找陪玩客服入口
     final bannerFinder = find.byKey(const Key('home-promo-banner-module'));
@@ -140,16 +227,17 @@ void main() {
     expect(midBannerUpDelta, greaterThan(midCarouselUpDelta));
     expect(midCarouselUpDelta, greaterThan(midSupportUpDelta));
 
-    // 等待切屏完成（540ms）并进入 HUD 播放中段，次屏顶部应弹出下滑返回手势 HUD 提示
+    // 等待切屏完成（540ms）后，次屏不再展示「下滑返回」手势 HUD
     await tester.pump(const Duration(milliseconds: 440));
     await tester.pump(const Duration(milliseconds: 360));
-    expect(find.byKey(const Key('home-swipe-hud-down')), findsOneWidget);
-    expect(find.text('下滑返回'), findsOneWidget);
+    expect(find.byKey(const Key('home-swipe-hud-down')), findsNothing);
+    expect(find.text('下滑返回'), findsNothing);
+    expect(find.byKey(const Key('home-swipe-hud-up')), findsNothing);
     expect(find.byKey(const Key('home-swipe-to-overview')), findsNothing);
 
-    // HUD 展示完毕后自动消失
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 600));
     expect(find.byKey(const Key('home-swipe-hud-down')), findsNothing);
+    expect(find.text('下滑返回'), findsNothing);
 
     final gachaFinder = find.byKey(const Key('home-companion-gacha-module'));
     expect(find.text('心愿匹配'), findsWidgets);
@@ -183,10 +271,63 @@ void main() {
         tester.getTopLeft(find.byKey(const Key('gacha-prompt-chip-0'))).dy -
         beforeTopChipTop;
     expect(midBottomBtnDownDelta, greaterThan(midTopChipDownDelta));
+
+    // 返回首屏后遵循展示频控规则：同一会话已展示并完成上滑后，不再频繁重复弹出 HUD 或上移页面
+    await tester.pump(const Duration(milliseconds: 440));
+    await tester.pump(const Duration(milliseconds: 360));
+    expect(find.byKey(const Key('home-swipe-hud-up')), findsNothing);
+    expect(find.text('上滑心愿匹配'), findsNothing);
+    expect(
+      (tester.getTopLeft(find.text('起源电竞')).dy - initialBrandTop).abs(),
+      lessThan(0.01),
+    );
+    expect(
+      (tester
+                  .getTopLeft(
+                    find.byKey(const Key('home-promo-banner-module')),
+                  )
+                  .dy -
+              initialBannerTop)
+          .abs(),
+      lessThan(0.01),
+    );
+
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('home-promo-banner-module')), findsOneWidget);
     expect(find.byKey(const Key('home-swipe-hud-up')), findsNothing);
+    expect(state.homeSwipeHud.record.mastered, isTrue);
+    expect(state.homeSwipeHud.record.showCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('点击底部浮现的「上滑心愿匹配」胶囊可直接切换至心愿匹配，且掌握后再次冷启动不再频繁展示', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = ClubState();
+    await tester.pumpWidget(OriginClubApp(state: state));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 420));
+
+    final hudPill = find.byKey(const Key('home-swipe-hud-pill'));
+    expect(hudPill, findsOneWidget);
+    await tester.tap(hudPill);
+    await settleHome(tester, total: const Duration(milliseconds: 700));
+
+    expect(find.byKey(const Key('home-companion-gacha-module')), findsOneWidget);
+    expect(find.byKey(const Key('home-swipe-hud-down')), findsNothing);
+    expect(find.text('下滑返回'), findsNothing);
+    expect(state.homeSwipeHud.record.mastered, isTrue);
+
+    // 切回首屏不再触发引导
+    await tester.tap(find.byKey(const Key('home-screen-tab-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.byKey(const Key('home-swipe-hud-up')), findsNothing);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -210,7 +351,7 @@ void main() {
 
     // 点击顶部「心愿匹配」标签进入次屏
     await tester.tap(find.byKey(const Key('home-screen-tab-1')));
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 700));
     haptics.clear();
 
     // 初始化即已载入默认心愿「美女陪玩」并直接展示 3 位陪玩用户卡片（无冗余状态条）
@@ -228,7 +369,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 500));
 
     // 触发了多次递进式微震动交互
     expect(haptics.length, greaterThanOrEqualTo(3));
@@ -242,14 +383,14 @@ void main() {
     expect(find.byKey(const Key('gacha-revealed-card-1')), findsOneWidget);
     expect(find.byKey(const Key('gacha-revealed-card-2')), findsOneWidget);
     await tester.tap(find.byKey(const Key('gacha-stage-dot-0')));
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('gacha-stage-dot-1')));
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 500));
 
     // 点击「重新匹配」再次翻牌不报错
     await tester.ensureVisible(find.byKey(const Key('gacha-redraw-button')));
     await tester.tap(find.byKey(const Key('gacha-redraw-button')));
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 1100));
     expect(find.byKey(const Key('gacha-revealed-card-0')), findsOneWidget);
 
     // 点击陪玩卡可进入陪玩详情页
@@ -343,7 +484,7 @@ void main() {
 
       // 切换至次屏「心愿匹配」，验证初始已显示 3 张陪玩卡并切换心愿无溢出
       await tester.tap(find.byKey(const Key('home-screen-tab-1')));
-      await tester.pumpAndSettle();
+      await settleHome(tester, total: const Duration(milliseconds: 700));
       expect(find.byKey(const Key('gacha-revealed-card-0')), findsOneWidget);
       expect(find.byKey(const Key('gacha-revealed-card-1')), findsOneWidget);
       expect(find.byKey(const Key('gacha-revealed-card-2')), findsOneWidget);
@@ -352,7 +493,7 @@ void main() {
       final promptChip = find.byKey(const Key('gacha-prompt-chip-1'));
       await tester.ensureVisible(promptChip);
       await tester.tap(promptChip);
-      await tester.pumpAndSettle();
+      await settleHome(tester, total: const Duration(milliseconds: 1100));
       expect(find.byKey(const Key('gacha-revealed-card-0')), findsOneWidget);
       expect(find.byKey(const Key('gacha-revealed-card-1')), findsOneWidget);
       expect(find.byKey(const Key('gacha-revealed-card-2')), findsOneWidget);
@@ -461,7 +602,7 @@ void main() {
 
     // 切换至心愿匹配页
     await tester.tap(find.byKey(const Key('home-screen-tab-1')));
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 700));
 
     final carouselFinder = find.byKey(const Key('gacha-card-carousel-gesture'));
     expect(carouselFinder, findsOneWidget);
@@ -523,7 +664,7 @@ void main() {
       // 验证滑动过渡动画过程中卡片坐标已发生平滑变化，且无卡片光影特效
       expect((midCenterX - beforeCenterX).abs(), greaterThan(2));
       expectNoCardLightOrShadowEffects();
-      await tester.pumpAndSettle();
+      await settleHome(tester, total: const Duration(milliseconds: 600));
 
       expect(centeredSlotIndex(), expectedSlot);
       expectNoCardLightOrShadowEffects();
@@ -535,13 +676,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 420));
     expectNoCardLightOrShadowEffects();
-    await tester.pumpAndSettle();
+    await settleHome(tester, total: const Duration(milliseconds: 800));
     expectNoCardLightOrShadowEffects();
 
     // 连续右滑 3 次完成逆向循环：1 -> 0 -> 2 -> 1，且右滑卡片不会误返回大厅
     for (final expectedSlot in const [0, 2, 1]) {
       await tester.fling(carouselFinder, const Offset(160, 0), 750);
-      await tester.pumpAndSettle();
+      await settleHome(tester, total: const Duration(milliseconds: 600));
       expect(centeredSlotIndex(), expectedSlot);
       expectNoCardLightOrShadowEffects();
       expect(find.byKey(const Key('home-companion-gacha-module')), findsOneWidget);

@@ -70,7 +70,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 160));
     expect(homePainter.motion.impulse, greaterThan(0));
     expect(homePainter.motion.phaseProgress, greaterThan(0));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
     expect(homePainter.motion.impulse, 0);
     expect(homePainter.motion.phaseProgress, closeTo(1.0, 0.01));
 

@@ -185,7 +185,11 @@ void main() {
     await tester.ensureVisible(note);
     await tester.enterText(note, '语音报点');
     await tester.pump();
-    await visibleTap(tester, find.byKey(const Key('published-submit')));
+    await tester.ensureVisible(find.byKey(const Key('published-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('published-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     final body = transport.calls
         .singleWhere((r) => r.path == '/client/order/create')
         .body;
@@ -196,6 +200,8 @@ void main() {
     expect(body['requirementSchemaVersion'], 341);
     expect(body['requirementValues'], {'dispatchRequirements': '语音报点'});
     expect(find.byType(OrderDetailScreen), findsOneWidget);
+    expect(find.byKey(const Key('order-matching-hero-card')), findsOneWidget);
+    expect(find.text('订单已完成'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

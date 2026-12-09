@@ -60,7 +60,7 @@ abstract final class MockData {
       id: 'svc-hok-co-play',
       name: '王者荣耀组队协作陪玩',
       shortDescription: '玩家本人与朋友参与组队，练习报点、阵容配合与游戏礼仪。',
-      description: '面向希望与朋友改善队内沟通的玩家。陪玩以组队队友身份参与，协助报点和复盘，不代替玩家操作，不设置排位成果目标。',
+      description: '面向希望与朋友改善队内沟通的玩家。服务者以组队陪玩身份参与，协助报点和复盘，不代替玩家操作，不设置排位成果目标。',
       coverAsset: 'assets/services/service-honor-of-kings.jpg',
       game: '王者荣耀',
       category: '组队陪玩',

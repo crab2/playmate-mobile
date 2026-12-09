@@ -531,7 +531,7 @@ class _SupportLobbyState extends State<_SupportLobby> {
             TwitchEmptyState(
               icon: Icons.headset_off_rounded,
               title: '暂无客服在线',
-              subtitle: '可先浏览服务项目或陪玩大厅挑选心仪队友',
+              subtitle: '可先浏览服务项目或陪玩大厅挑选心仪陪玩',
               accent: TwitchDiscoveryColors.supportMint,
               actionLabel: widget.onBrowseServices != null ? '去逛逛服务' : null,
               onAction: widget.onBrowseServices,

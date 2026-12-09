@@ -228,11 +228,13 @@ class OrderRepository {
   }
 
   _PendingCreate? _pendingCreate;
+  final Map<String, String> _pendingOrderCommands = <String, String>{};
   bool _creating = false;
   int _scope = 0;
   void clearCheckoutSession() {
     _scope++;
     _pendingCreate = null;
+    _pendingOrderCommands.clear();
     _creating = false;
   }
 
@@ -492,22 +494,54 @@ class OrderRepository {
     return mapClientOrderDetail(asJsonMap(dto));
   }
 
-  Future<ClubOrder> confirmStart(ClubOrder order) async {
+  Future<ClubOrder> _postIdempotentOrderCommand(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final key = jsonEncode([path, body]);
+    final scope = _scope;
+    final requestNo = _pendingOrderCommands.putIfAbsent(key, _requestNo);
+    try {
+      final dto = await _api.post<dynamic>(
+        path,
+        body: {...body, 'requestNo': requestNo},
+      );
+      if (scope == _scope) _pendingOrderCommands.remove(key);
+      return mapClientOrderDetail(asJsonMap(dto));
+    } on ApiError catch (error) {
+      if (scope == _scope && error.kind == ApiErrorKind.business) {
+        _pendingOrderCommands.remove(key);
+      }
+      rethrow;
+    }
+  }
+
+  Future<ClubOrder> requestStart(ClubOrder order) async {
     if (order.version <= 0) {
       throw const ApiError('订单版本缺失，请刷新后重试', kind: ApiErrorKind.business);
     }
-    if (!order.awaitingStartConfirmation) {
-      throw const ApiError('开始服务申请已变化，请刷新后重试', kind: ApiErrorKind.business);
+    if (!order.needsPlayerStartRequest) {
+      throw const ApiError('开始服务状态已变化，请刷新后重试', kind: ApiErrorKind.business);
     }
-    final dto = await _api.post<dynamic>(
-      '/client/order/start/confirm',
-      body: {
-        'orderId': order.id,
-        'expectedVersion': order.version,
-        'requestNo': _requestNo(),
-      },
-    );
-    return mapClientOrderDetail(asJsonMap(dto));
+    return _postIdempotentOrderCommand('/client/order/start/request', {
+      'orderId': order.id,
+      if (order.currentRoundId.isNotEmpty) 'roundId': order.currentRoundId,
+      'expectedVersion': order.version,
+    });
+  }
+
+  Future<ClubOrder> cancelStartRequest(ClubOrder order) async {
+    if (order.version <= 0) {
+      throw const ApiError('订单版本缺失，请刷新后重试', kind: ApiErrorKind.business);
+    }
+    if (!order.awaitingPlaymatesStartConfirmation) {
+      throw const ApiError('开始通知状态已变化，请刷新后重试', kind: ApiErrorKind.business);
+    }
+    return _postIdempotentOrderCommand('/client/order/start/cancel', {
+      'orderId': order.id,
+      if (order.currentRoundId.isNotEmpty) 'roundId': order.currentRoundId,
+      'expectedVersion': order.version,
+    });
   }
 
   Future<ClubOrder> rematch(

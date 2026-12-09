@@ -137,5 +137,5 @@ class ClubBrand {
   bool get disabled => status == 1;
 
   String get displayName =>
-      tenantShortName.isNotEmpty ? tenantShortName : tenantName;
+      tenantName.isNotEmpty ? tenantName : tenantShortName;
 }

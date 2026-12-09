@@ -165,7 +165,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('demand-agree')));
     await tester.tap(find.byKey(const Key('demand-submit')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     final create = transport.calls.singleWhere(
       (e) => e.path == '/client/order/create',
     );
@@ -176,6 +177,8 @@ void main() {
     });
     expect(find.byType(OrderDetailScreen), findsOneWidget);
     expect(find.text('ORDER202609070001'), findsOneWidget);
+    expect(find.text('正在匹配中'), findsOneWidget);
+    expect(find.text('订单已完成'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -234,7 +237,8 @@ void main() {
     await tester.tap(find.byKey(const Key('demand-submit')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('demand-submit')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     final creates = transport.calls
         .where((e) => e.path == '/client/order/create')
         .toList();

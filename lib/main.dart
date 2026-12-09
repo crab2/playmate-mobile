@@ -7,6 +7,7 @@ import 'core/theme.dart';
 import 'screens/main_shell.dart';
 import 'widgets/origin_brand_mark.dart';
 import 'widgets/origin_ui.dart';
+import 'widgets/voice_room_floating_bubble.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -242,6 +243,7 @@ class _AppBootstrapErrorView extends StatelessWidget {
 }
 
 class _OriginClubAppState extends State<OriginClubApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final ClubState _state;
   late final bool _ownsState;
   late final AppLifecycleListener _lifecycle;
@@ -269,9 +271,14 @@ class _OriginClubAppState extends State<OriginClubApp> {
     return ClubScope(
       notifier: _state,
       child: MaterialApp(
+        navigatorKey: _navigatorKey,
         title: '起源电竞',
         debugShowCheckedModeBanner: false,
         theme: OriginTheme.dark(),
+        builder: (context, child) => VoiceRoomFloatingOverlay(
+          navigatorKey: _navigatorKey,
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: const MainShell(),
       ),
     );

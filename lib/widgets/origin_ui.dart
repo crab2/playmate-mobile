@@ -5,6 +5,13 @@ import '../core/theme.dart';
 import 'game_backdrop.dart';
 
 export 'game_backdrop.dart' show BackdropScene, GameVectorBackdrop;
+export 'origin_top_message.dart'
+    show
+        OriginMessageTone,
+        hideOriginMessage,
+        inferOriginMessageTone,
+        originTopMessageKey,
+        showOriginMessage;
 
 const pagePadding = EdgeInsets.fromLTRB(16, 12, 16, 32);
 const defaultMediaAsset = 'assets/icons/account.png';
@@ -48,6 +55,7 @@ class AppBackdrop extends StatelessWidget {
     this.initialChannel = 0,
     this.phaseIndex = 0,
     this.isActive = true,
+    this.homeController,
   });
 
   final Widget child;
@@ -57,6 +65,7 @@ class AppBackdrop extends StatelessWidget {
   final int initialChannel;
   final int phaseIndex;
   final bool isActive;
+  final HomeBackdropController? homeController;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +76,7 @@ class AppBackdrop extends StatelessWidget {
       initialChannel: initialChannel,
       phaseIndex: phaseIndex,
       isActive: isActive,
+      homeController: homeController,
       child: child,
     );
   }
@@ -798,12 +808,6 @@ class DetailScaffold extends StatelessWidget {
       ),
     );
   }
-}
-
-void showOriginMessage(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
 }
 
 Future<T?> pushScreen<T>(BuildContext context, Widget screen) {

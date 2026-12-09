@@ -41,18 +41,18 @@ class DiscoveryDeckViewportShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!fullScreenDeck) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: header,
-          ),
-          Expanded(
-            child: BlackHolePullToRefresh(
-              accentColor: refreshAccentColor,
-              secondaryColor: refreshSecondaryColor,
-              onRefresh: onRefresh,
+      return BlackHolePullToRefresh(
+        accentColor: refreshAccentColor,
+        secondaryColor: refreshSecondaryColor,
+        onRefresh: onRefresh,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: header,
+            ),
+            Expanded(
               child: CustomScrollView(
                 key: scrollKey,
                 controller: scrollController,
@@ -62,8 +62,8 @@ class DiscoveryDeckViewportShell extends StatelessWidget {
                 slivers: bodySlivers,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
 

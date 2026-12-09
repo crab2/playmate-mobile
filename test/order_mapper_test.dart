@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:origin_club/core/models.dart';
 import 'package:origin_club/features/orders/booking_slot.dart';
 import 'package:origin_club/features/orders/order_mappers.dart';
 
@@ -36,9 +37,37 @@ void main() {
       'availableActions': ['CANCEL_MATCH'],
     });
     expect(order.status, '匹配中');
+    expect(order.tone, OrderTone.accent);
     expect(order.canCancel, isTrue);
     expect(order.canPay, isFalse);
     expect(order.appointment, '立即开始');
+  });
+
+  test('待抢单订单（状态码 20）归一映射为匹配中', () {
+    final withName = mapClientOrderDetail({
+      'id': '2001',
+      'orderNo': 'ORD-CJZQ-20261209-000013',
+      'status': 20,
+      'statusName': '待抢单',
+      'guideFundAmount': 10,
+      'startMode': 'IMMEDIATE',
+      'availableActions': ['CANCEL_MATCH'],
+    });
+    expect(withName.status, '匹配中');
+    expect(withName.tone, OrderTone.accent);
+    expect(withName.description, '正按预约时间和规格条件推送给合适陪玩师。');
+    expect(withName.canCancel, isTrue);
+
+    final codeOnly = mapClientOrderDetail({
+      'id': '2002',
+      'orderNo': 'ORD-CJZQ-20261209-000014',
+      'status': 20,
+      'guideFundAmount': 10,
+      'startMode': 'IMMEDIATE',
+      'availableActions': ['CANCEL_MATCH'],
+    });
+    expect(codeOnly.status, '匹配中');
+    expect(codeOnly.tone, OrderTone.accent);
   });
 
   test('指定档期显示为月-日 时:分', () {

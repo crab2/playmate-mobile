@@ -2,16 +2,19 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'backdrop/backdrop_gyro_service.dart';
 import 'backdrop/game_backdrop_motion.dart';
 import 'backdrop/game_backdrop_painter.dart';
+import 'backdrop/home_backdrop_controller.dart';
 
 export 'backdrop/game_backdrop_motion.dart' show BackdropScene;
+export 'backdrop/home_backdrop_controller.dart' show HomeBackdropController;
 
-/// Interactive vector dot-matrix & mesh backdrop that responds subtly to
-/// device gyroscope wave motion, scroll, channel/filter switches, and pointer
-/// interactions without impacting foreground readability.
+/// Interactive vector dot-matrix & aurora backdrop that responds subtly to
+/// device gyroscope wave motion, scroll, channel/filter switches, home screen
+/// interactions, and pointer gestures without impacting foreground readability.
 class GameVectorBackdrop extends StatefulWidget {
   const GameVectorBackdrop({
     super.key,
@@ -22,6 +25,7 @@ class GameVectorBackdrop extends StatefulWidget {
     this.initialChannel = 0,
     this.phaseIndex = 0,
     this.isActive = true,
+    this.homeController,
   });
 
   final Widget child;
@@ -31,6 +35,7 @@ class GameVectorBackdrop extends StatefulWidget {
   final int initialChannel;
   final int phaseIndex;
   final bool isActive;
+  final HomeBackdropController? homeController;
 
   @override
   State<GameVectorBackdrop> createState() => _GameVectorBackdropState();
@@ -38,18 +43,32 @@ class GameVectorBackdrop extends StatefulWidget {
 
 class _GameVectorBackdropState extends State<GameVectorBackdrop>
     with TickerProviderStateMixin, WidgetsBindingObserver {
+  static const _homeAmbientPeriodMs = 16000.0;
+  static const _homeRestPhase = 0.18;
+
   final _motion = GameBackdropMotion();
   late final AnimationController _impulseController;
   late final AnimationController _phaseController;
   late final AnimationController _entranceController;
   late final AnimationController _gyroWaveController;
+  late final AnimationController _homeThemeController;
+  late final AnimationController _wishBloomController;
+  late final Ticker _homeAmbientTicker;
 
   StreamSubscription<BackdropGyroSample>? _gyroSub;
+  Duration? _lastAmbientElapsed;
   bool _appResumed = true;
   double _impulsePeak = 0;
   double _phaseFrom = 0;
   double _phaseTo = 0;
   bool _disableAnimations = false;
+  bool _tickerEnabled = true;
+
+  Color _wishPrimaryFrom = const Color(0xFFFF5C9A);
+  Color _wishPrimaryTo = const Color(0xFFFF5C9A);
+  Color _wishSecondaryFrom = const Color(0xFF9146FF);
+  Color _wishSecondaryTo = const Color(0xFF9146FF);
+  int _lastWishPulseToken = 0;
 
   Offset _currentGyroTilt = Offset.zero;
   Offset _targetGyroTilt = Offset.zero;
@@ -67,6 +86,8 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
     _phaseFrom = widget.phaseIndex.toDouble();
     _phaseTo = widget.phaseIndex.toDouble();
 
+    _homeAmbientTicker = createTicker(_handleHomeAmbientTick);
+
     _impulseController =
         AnimationController(
           vsync: this,
@@ -83,10 +104,16 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
         AnimationController(
           vsync: this,
           duration: const Duration(milliseconds: 360),
-        )..addListener(() {
-          final t = Curves.easeOutCubic.transform(_phaseController.value);
-          _motion.setPhaseProgress(_phaseFrom + (_phaseTo - _phaseFrom) * t);
-        });
+        )
+          ..addListener(() {
+            final t = Curves.easeOutCubic.transform(_phaseController.value);
+            _motion.setPhaseProgress(_phaseFrom + (_phaseTo - _phaseFrom) * t);
+          })
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed && mounted) {
+              _syncHomeAmbientTicker();
+            }
+          });
 
     _entranceController =
         AnimationController(
@@ -105,8 +132,29 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
           duration: const Duration(milliseconds: 900),
         )..addListener(_stepGyroWave);
 
+    _homeThemeController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 620),
+          value: 1.0,
+        )..addListener(_applyHomeThemeStep);
+
+    _wishBloomController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 760),
+        )..addListener(() {
+          final t = _wishBloomController.value;
+          final bloom = t >= 0.999
+              ? 0.0
+              : math.sin(math.pi * t) * (1.0 - t * 0.16);
+          _motion.setHomeChromaticState(wishBloom: bloom);
+        });
+
     widget.pageProgress?.addListener(_syncPageProgress);
+    widget.homeController?.addListener(_syncHomeController);
     _syncPageProgress();
+    _syncHomeController(immediate: true);
     _syncGyroSubscription();
   }
 
@@ -116,25 +164,35 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
     if (resumed == _appResumed) return;
     _appResumed = resumed;
     _syncGyroSubscription();
+    _syncHomeAmbientTicker();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _tickerEnabled = TickerMode.of(context);
     if (_disableAnimations) {
       _impulseController.stop();
       _phaseController.stop();
       _gyroWaveController.stop();
+      _homeThemeController.stop();
+      _wishBloomController.stop();
       _entranceController.value = 1.0;
       _motion.setImpulse(strength: 0, phase: 0);
       _motion.setEntrance(1.0);
+      _motion.setHomeChromaticState(
+        wishPrimary: _wishPrimaryTo,
+        wishSecondary: _wishSecondaryTo,
+        wishBloom: 0.0,
+      );
       _currentGyroTilt = Offset.zero;
       _targetGyroTilt = Offset.zero;
       _waveEnergy = 0;
       _motion.resetGyro();
     }
     _syncGyroSubscription();
+    _syncHomeAmbientTicker();
   }
 
   @override
@@ -149,15 +207,23 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
       _motion.setChannelProgress(widget.initialChannel.toDouble());
     }
 
-    if (oldWidget.phaseIndex != widget.phaseIndex) {
-      _animatePhaseTo(widget.phaseIndex.toDouble());
+    if (oldWidget.homeController != widget.homeController) {
+      oldWidget.homeController?.removeListener(_syncHomeController);
+      widget.homeController?.addListener(_syncHomeController);
+      _syncHomeController(immediate: true);
     }
 
-    if (oldWidget.isActive != widget.isActive) {
+    if (oldWidget.phaseIndex != widget.phaseIndex) {
+      _animatePhaseTo(widget.phaseIndex.toDouble());
+      _syncHomeAmbientTicker();
+    }
+
+    if (oldWidget.isActive != widget.isActive || oldWidget.scene != widget.scene) {
       if (!oldWidget.isActive && widget.isActive) {
         _triggerEntrance();
       }
       _syncGyroSubscription();
+      _syncHomeAmbientTicker();
     }
   }
 
@@ -167,12 +233,106 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
     _gyroSub?.cancel();
     _gyroSub = null;
     widget.pageProgress?.removeListener(_syncPageProgress);
+    widget.homeController?.removeListener(_syncHomeController);
+    _homeAmbientTicker.dispose();
     _impulseController.dispose();
     _phaseController.dispose();
     _entranceController.dispose();
     _gyroWaveController.dispose();
+    _homeThemeController.dispose();
+    _wishBloomController.dispose();
     _motion.dispose();
     super.dispose();
+  }
+
+  void _handleHomeAmbientTick(Duration elapsed) {
+    final previous = _lastAmbientElapsed;
+    _lastAmbientElapsed = elapsed;
+    if (previous == null) return;
+    final dtMs = (elapsed - previous).inMicroseconds / 1000.0;
+    if (dtMs <= 0) return;
+    _motion.setAmbientPhase(_motion.ambientPhase + dtMs / _homeAmbientPeriodMs);
+  }
+
+  bool get _isHomeWishAuroraActive =>
+      widget.scene == BackdropScene.home &&
+      (widget.phaseIndex == 1 || _motion.effectiveHomeMorph > 0.005);
+
+  void _syncHomeAmbientTicker() {
+    final shouldRun =
+        _isHomeWishAuroraActive &&
+        widget.isActive &&
+        !_disableAnimations &&
+        _tickerEnabled &&
+        _appResumed;
+    if (shouldRun) {
+      if (!_homeAmbientTicker.isActive) {
+        _lastAmbientElapsed = null;
+        _homeAmbientTicker.start();
+      }
+    } else {
+      if (_homeAmbientTicker.isActive) {
+        _homeAmbientTicker.stop(canceled: false);
+        _lastAmbientElapsed = null;
+      }
+      if (_disableAnimations && widget.scene == BackdropScene.home) {
+        _motion.setAmbientPhase(_homeRestPhase);
+      }
+    }
+  }
+
+  void _applyHomeThemeStep() {
+    final t = Curves.easeInOutCubic.transform(_homeThemeController.value);
+    _motion.setHomeChromaticState(
+      wishPrimary: Color.lerp(_wishPrimaryFrom, _wishPrimaryTo, t),
+      wishSecondary: Color.lerp(_wishSecondaryFrom, _wishSecondaryTo, t),
+    );
+  }
+
+  void _syncHomeController({bool immediate = false}) {
+    final ctrl = widget.homeController;
+    if (ctrl == null) return;
+
+    if (ctrl.hasLiveStage) {
+      _motion.setHomeStageState(
+        morph: ctrl.stageMorph,
+        dragTension: ctrl.verticalDragTension,
+        live: true,
+      );
+      _syncHomeAmbientTicker();
+    }
+
+    _motion.setCarouselDrift(ctrl.wishCarouselDrift);
+
+    final themeChanged =
+        ctrl.wishPrimaryColor != _wishPrimaryTo ||
+        ctrl.wishSecondaryColor != _wishSecondaryTo;
+    if (themeChanged) {
+      if (immediate || _disableAnimations) {
+        _wishPrimaryFrom = ctrl.wishPrimaryColor;
+        _wishPrimaryTo = ctrl.wishPrimaryColor;
+        _wishSecondaryFrom = ctrl.wishSecondaryColor;
+        _wishSecondaryTo = ctrl.wishSecondaryColor;
+        _homeThemeController.value = 1.0;
+        _motion.setHomeChromaticState(
+          wishPrimary: _wishPrimaryTo,
+          wishSecondary: _wishSecondaryTo,
+        );
+      } else {
+        _wishPrimaryFrom = _motion.wishPrimaryColor;
+        _wishPrimaryTo = ctrl.wishPrimaryColor;
+        _wishSecondaryFrom = _motion.wishSecondaryColor;
+        _wishSecondaryTo = ctrl.wishSecondaryColor;
+        _homeThemeController.forward(from: 0.0);
+      }
+    }
+
+    if (ctrl.wishPulseToken != _lastWishPulseToken) {
+      _lastWishPulseToken = ctrl.wishPulseToken;
+      if (!_disableAnimations && !immediate) {
+        _wishBloomController.forward(from: 0.0);
+      }
+    }
   }
 
   void _syncGyroSubscription() {

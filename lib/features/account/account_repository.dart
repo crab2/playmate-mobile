@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
+import '../../core/api/http_transport.dart';
 import '../../core/api/json_codec.dart';
 import 'account_models.dart';
 
@@ -11,15 +14,108 @@ class AccountRepository {
   Future<AccountProfile> me() async =>
       _profile(await _api.get<dynamic>('/client/account/user/me'));
 
-  Future<AccountProfile> updateProfile(Map<String, dynamic> changes) async =>
-      _profile(
-        await _api.put<dynamic>('/client/account/user/update', body: changes),
+  Future<AccountProfile> updateProfile(Map<String, dynamic> changes) async {
+    final avatar = changes['avatar'];
+    if (avatar is String &&
+        (avatar.startsWith('data:') || avatar.startsWith('blob:'))) {
+      throw const ApiError(
+        '头像尚未上传完成，请重新选择图片后再保存',
+        kind: ApiErrorKind.business,
       );
+    }
+    final raw = await _api.put<dynamic>(
+      '/client/account/user/update',
+      body: changes,
+    );
+    final json = asJsonMap(raw);
+    if (changes.containsKey('birthday')) {
+      if (!json.containsKey('birthday')) {
+        throw const ApiError(
+          '当前服务未返回生日保存结果，请稍后重试',
+          kind: ApiErrorKind.configuration,
+          code: 'BIRTHDAY_RECEIPT_MISSING',
+        );
+      }
+      final expected = changes['birthday'];
+      final returned = json['birthday']?.toString().trim();
+      if (returned != expected) {
+        throw const ApiError(
+          '生日保存结果与提交内容不一致，请核对资料',
+          kind: ApiErrorKind.protocol,
+          code: 'BIRTHDAY_RECEIPT_MISMATCH',
+        );
+      }
+    }
+    return _profile(json);
+  }
+
+  Future<List<FavoriteGameOption>> listFavoriteGameOptions() async {
+    final raw = await _api.get<dynamic>(
+      '/client/account/user/favorite-game-options',
+    );
+    if (raw is! List) return const [];
+    final options = <FavoriteGameOption>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final json = asJsonMap(item);
+      final code = asString(json['code']);
+      final name = asString(json['name'], code);
+      if (code.isNotEmpty && name.isNotEmpty) {
+        options.add(FavoriteGameOption(code: code, name: name));
+      }
+    }
+    return options;
+  }
+
+  Future<String> uploadAvatar({
+    required Uint8List bytes,
+    required String fileName,
+    String mimeType = 'image/png',
+  }) async {
+    final resolvedFileName = fileName.trim().isEmpty
+        ? 'avatar.png'
+        : fileName.trim();
+    final dto = asJsonMap(
+      await _api.upload<dynamic>(
+        '/client/infra/file/upload',
+        MultipartFileUpload(
+          fieldName: 'file',
+          fileName: resolvedFileName,
+          mimeType: mimeType.trim().isEmpty ? 'image/png' : mimeType.trim(),
+          bytes: bytes,
+          fields: {
+            'fileName': resolvedFileName,
+            'subBucket': 'account-avatar',
+          },
+        ),
+      ),
+    );
+    final previewUrl = asString(dto['previewUrl']);
+    if (previewUrl.isEmpty) {
+      throw const ApiError(
+        '暂未取得头像上传结果，请重新上传',
+        kind: ApiErrorKind.protocol,
+      );
+    }
+    return previewUrl;
+  }
 
   AccountProfile _profile(dynamic value) {
     final json = asJsonMap(value);
     if (asId(json['id']).isEmpty) {
       throw const ApiError('未取得本人资料，请重新读取', kind: ApiErrorKind.protocol);
+    }
+    final favoriteGameCodes = <String>[];
+    final favoriteGames = <String>[];
+    if (json['favoriteGames'] case final List games) {
+      for (final game in games) {
+        if (game is! Map) continue;
+        final map = asJsonMap(game);
+        final code = asString(map['code']);
+        final name = asString(map['name'], code);
+        if (code.isNotEmpty) favoriteGameCodes.add(code);
+        if (name.isNotEmpty) favoriteGames.add(name);
+      }
     }
     return AccountProfile(
       id: asId(json['id']),
@@ -34,12 +130,9 @@ class AccountRepository {
         _ => 0,
       },
       birthday: asString(json['birthday']),
-      favoriteGames: [
-        if (json['favoriteGames'] case final List games)
-          for (final game in games.whereType<Map>())
-            if (asString(game['name'], asString(game['code'])).isNotEmpty)
-              asString(game['name'], asString(game['code'])),
-      ],
+      birthdayKnown: json.containsKey('birthday'),
+      favoriteGames: favoriteGames,
+      favoriteGameCodes: favoriteGameCodes,
       bio: asString(json['bio']),
       city: asString(json['city']),
     );

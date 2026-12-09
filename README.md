@@ -42,6 +42,10 @@ App 从首页、「我的 → 账户余额」及订单余额支付页进入充�
 | `android-release` | 配置 Android 签名后生成正式签名的 APK 与 AAB。 |
 | `playmate-ios-signed.ipa` | 配置 Apple 签名后直接下载的 IPA，使用与描述文件匹配的方式分发。 |
 
+### 从 GitLab 工作目录发布
+
+在 VS Code 提交到 `main` 后，打开命令面板，选择 **Tasks: Run Task → 推送 GitLab 和 GitHub**。任务把本地提交推到 GitLab 的 `main`，再把本次提交的公开 App 文件发布到 GitHub 的 `main`。公开文件没有变化时，可以在 Actions 页面手动重新构建。
+
 ### 配置签名
 
 在仓库 **Settings → Secrets and variables → Actions** 中添加对应平台的 Secrets。Base64 值使用单行编码。

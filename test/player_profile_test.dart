@@ -31,6 +31,10 @@ const card = {
 };
 Object baseResponse(RecordedRequest r) => switch (r.path) {
   '/client/account/user/me' => profile,
+  '/client/account/user/favorite-game-options' => [
+    {'code': 'GO', 'name': '围棋'},
+    {'code': 'VALORANT', 'name': 'VALORANT'},
+  ],
   '/client/membership/summary' => {
     'summary': {'name': '黄金会员', 'growthExactFen': '7750.50'},
     'nextLevel': {'name': '铂金会员', 'thresholdExactFen': '100000'},
@@ -74,7 +78,7 @@ void main() {
       expect(r.method, 'PUT');
       expect(r.body, {'nickname': '白露', 'bio': ''});
       if (++writes == 1) {
-        throw const ApiError('保存失败，请重试', kind: ApiErrorKind.network);
+        throw const ApiError('保存失败，请重试', kind: ApiErrorKind.business);
       }
       return {...profile, ...r.body, 'city': '苏州'};
     });

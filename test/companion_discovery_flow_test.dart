@@ -262,7 +262,7 @@ void main() {
       };
     });
     final gifts = CompanionGifts(ApiClient(t));
-    const gift = (id: 'rose', name: '玫瑰', price: 10);
+    const gift = CompanionGift(id: 'rose', name: '玫瑰', icon: '🌹', price: 10);
     Future<int?> send() => gifts.send(
       sender: 'player',
       receiver: 'member-b',

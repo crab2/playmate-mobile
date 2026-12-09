@@ -11,7 +11,11 @@ import 'config/tenant_config.dart';
 import '../features/account/account_repository.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/club_brand_repository.dart';
+import '../features/chat/chat_attachment_repository.dart';
+import '../features/chat/chat_image_picker.dart';
+import '../features/chat/meme_sticker_repository.dart';
 import '../features/discovery/home_repository.dart';
+import '../features/discovery/home_swipe_hud_policy.dart';
 import '../features/discovery/playmate_catalog_repository.dart';
 import '../features/discovery/service_catalog_repository.dart';
 import '../features/notices/notice_repository.dart';
@@ -41,7 +45,11 @@ class AppContainer {
     required this.rooms,
     required this.realtime,
     VoiceEngine? voice,
-  }) : voice = voice ?? NoopVoiceEngine();
+    HomeSwipeHudPolicy? homeSwipeHud,
+    ChatImagePicker? chatImagePicker,
+  }) : voice = voice ?? NoopVoiceEngine(),
+       homeSwipeHud = homeSwipeHud ?? HomeSwipeHudPolicy(),
+       chatImagePicker = chatImagePicker ?? DeviceChatImagePicker();
 
   final AppConfig config;
   TenantConfig tenant;
@@ -53,6 +61,8 @@ class AppContainer {
   final WalletRepository wallet;
   late final recharges = RechargeRepository(api, config);
   late final gifts = CompanionGifts(api);
+  late final chatAttachments = ChatAttachmentRepository(api);
+  late final memeStickers = MemeStickerRepository(api);
   late final notices = NoticeRepository(api);
   final HomeRepository home;
   final ServiceCatalogRepository services;
@@ -62,12 +72,17 @@ class AppContainer {
   late final reception = ReceptionRepository(api, config.tenantCode);
   final RealtimeSocket realtime;
   final VoiceEngine voice;
+  final HomeSwipeHudPolicy homeSwipeHud;
+  final ChatImagePicker chatImagePicker;
 
   static Future<AppContainer> bootstrap() async {
     final config = AppConfig.current;
     final session = SessionStore();
+    final homeSwipeHud = HomeSwipeHudPolicy(
+      storage: const SharedPrefsHomeSwipeHudStorage(),
+    );
     debugPrint('[bootstrap] session.load');
-    await session.load();
+    await Future.wait([session.load(), homeSwipeHud.load()]);
     final api = ApiClient(DioHttpTransport(config: config, session: session));
     debugPrint('[bootstrap] container ready ${config.tenantCode}');
     return AppContainer(
@@ -86,6 +101,7 @@ class AppContainer {
       rooms: RoomRepository(api),
       realtime: createClientRealtimeSocket(config: config, session: session),
       voice: createVoiceEngine(),
+      homeSwipeHud: homeSwipeHud,
     );
   }
 

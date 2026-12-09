@@ -56,6 +56,23 @@ class ApiClient {
     );
   }
 
+  Future<T> upload<T>(
+    String path,
+    MultipartFileUpload upload, {
+    Map<String, dynamic>? query,
+    HttpRequestOptions options = const HttpRequestOptions(
+      timeout: Duration(seconds: 120),
+    ),
+  }) {
+    return request<T>(
+      method: 'POST',
+      path: path,
+      query: query,
+      body: upload,
+      options: options,
+    );
+  }
+
   Future<T> request<T>({
     required String method,
     required String path,

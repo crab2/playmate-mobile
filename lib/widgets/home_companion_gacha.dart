@@ -25,6 +25,8 @@ class HomeCompanionGachaModule extends StatefulWidget {
     this.onReturnToHall,
     this.random,
     this.expandedStage = false,
+    this.onWishThemeChanged,
+    this.onOrbitChanged,
   });
 
   final List<Companion> companions;
@@ -32,6 +34,9 @@ class HomeCompanionGachaModule extends StatefulWidget {
   final VoidCallback? onReturnToHall;
   final math.Random? random;
   final bool expandedStage;
+  final void Function(Color primary, Color secondary, {bool pulse})?
+  onWishThemeChanged;
+  final ValueChanged<double>? onOrbitChanged;
 
   @override
   State<HomeCompanionGachaModule> createState() =>
@@ -83,6 +88,16 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
         _drawController.value = 1.0;
       }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final prompt = _themePrompt;
+      widget.onWishThemeChanged?.call(
+        prompt.accentColor,
+        prompt.secondaryColor,
+        pulse: false,
+      );
+    });
   }
 
   @override
@@ -171,6 +186,11 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
       _drawController.forward(from: 0);
       _shuffleSpinController.forward(from: 0);
     }
+    widget.onWishThemeChanged?.call(
+      prompt.accentColor,
+      prompt.secondaryColor,
+      pulse: true,
+    );
   }
 
   void _handleRedrawCurrent() {
@@ -198,6 +218,11 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
     } else {
       _drawController.forward(from: 0);
     }
+    widget.onWishThemeChanged?.call(
+      targetPrompt.accentColor,
+      targetPrompt.secondaryColor,
+      pulse: true,
+    );
   }
 
   void _handleManualRotatePrompts() {
@@ -288,19 +313,20 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
       key: const Key('home-companion-gacha-module'),
       clipBehavior: Clip.none,
       children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: backdropOpacity,
-              child: CustomPaint(
-                painter: GachaStageBackdropPainter(
-                  accentColor: themePrompt.accentColor,
-                  secondaryColor: themePrompt.secondaryColor,
+        if (!widget.expandedStage)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: backdropOpacity,
+                child: CustomPaint(
+                  painter: GachaStageBackdropPainter(
+                    accentColor: themePrompt.accentColor,
+                    secondaryColor: themePrompt.secondaryColor,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         content,
       ],
     );
@@ -430,6 +456,7 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
       disableAnimations: disableAnimations,
       onSelectCompanion: widget.onSelectCompanion,
       onTapMystery: _handleTapMysteryDeck,
+      onOrbitChanged: widget.onOrbitChanged,
     );
   }
 

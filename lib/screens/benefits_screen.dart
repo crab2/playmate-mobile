@@ -4,6 +4,8 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../features/auth/auth_models.dart';
 import '../features/wallet/wallet_repository.dart';
+import '../widgets/member_level_detail_widgets.dart';
+import '../widgets/member_level_widgets.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/profile_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
@@ -14,6 +16,7 @@ class BenefitsScreen extends StatelessWidget {
   const BenefitsScreen({super.key, this.initial, this.owner});
   final Future<MemberBenefits>? initial;
   final CurrentAccount? owner;
+
   @override
   Widget build(BuildContext context) {
     final state = ClubScope.of(context);
@@ -66,13 +69,23 @@ class _MembershipPanel extends StatefulWidget {
   const _MembershipPanel({super.key, required this.wallet, this.initial});
   final Future<MemberBenefits>? initial;
   final WalletRepository? wallet;
+
   @override
   State<_MembershipPanel> createState() => _MembershipPanelState();
 }
 
 class _MembershipPanelState extends State<_MembershipPanel> {
-  static const _gold = Color(0xFFE9C781);
   late Future<MemberBenefits> future = widget.initial ?? _read();
+
+  @override
+  void didUpdateWidget(covariant _MembershipPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initial != oldWidget.initial ||
+        widget.wallet != oldWidget.wallet) {
+      future = widget.initial ?? _read();
+    }
+  }
+
   Future<MemberBenefits> _read() =>
       widget.wallet?.memberBenefits() ?? Future.value(MemberBenefits.demo);
 
@@ -100,186 +113,82 @@ class _MembershipPanelState extends State<_MembershipPanel> {
           );
         }
         final member = snapshot.requireData;
+        final nextLevel = member.nextLevelDetail;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xDC2B241A), Color(0xDC151922)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                border: Border.all(color: const Color(0xFF6B5A3E)),
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x28E9C781),
-                    blurRadius: 20,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            MemberMilestoneCard(member: member),
+            const SizedBox(height: 12),
+            if (nextLevel != null)
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth >= 520) {
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: CurrentLevelChamberCard(member: member),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: NextLevelChamberCard(
+                              current: member,
+                              nextLevel: nextLevel,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(
-                        Icons.workspace_premium_rounded,
-                        color: _gold,
-                        size: 20,
+                      CurrentLevelChamberCard(member: member),
+                      const SizedBox(height: 12),
+                      NextLevelChamberCard(
+                        current: member,
+                        nextLevel: nextLevel,
                       ),
-                      const SizedBox(width: 7),
-                      const Text(
-                        '会员等级',
-                        style: TextStyle(
-                          color: _gold,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (member.badge.isNotEmpty &&
-                          member.badge != member.level)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _gold.withValues(alpha: .15),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: _gold.withValues(alpha: .48),
-                            ),
-                          ),
-                          child: Text(
-                            member.badge,
-                            style: const TextStyle(
-                              color: _gold,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    member.level.isEmpty ? '暂无等级名称' : member.level,
-                    style: const TextStyle(
-                      color: _gold,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  if (member.growthFen.isNotEmpty ||
-                      member.nextLevel.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        if (member.growthFen.isNotEmpty)
-                          Text(
-                            '成长值 ${MemberBenefits.points(member.growthFen)}${member.thresholdFen.isEmpty ? '' : ' / ${MemberBenefits.points(member.thresholdFen)}'}',
-                            style: const TextStyle(
-                              color: OriginColors.secondary,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        if (member.nextLevel.isNotEmpty)
-                          Text(
-                            '下一等级 · ${member.nextLevel}',
-                            style: const TextStyle(
-                              color: _gold,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                  if (member.progress case final progress?) ...[
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 6,
-                      color: _gold,
-                      backgroundColor: const Color(0xFF473E30),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            TwitchSectionHeader(
-              title: '当前权益',
-              accent: _gold,
-              badgeText: '${member.perks.length} 项',
-            ),
-            if (member.perks.isEmpty)
-              const TwitchEmptyState(
-                icon: Icons.auto_awesome_outlined,
-                title: '暂无折扣或游戏权益',
-                subtitle: '提升会员等级后将自动解锁专属折扣与优先派单权益。',
-                accent: _gold,
+                  );
+                },
               )
             else
-              TwitchCard(
-                backgroundColor: TwitchDiscoveryColors.cardGlass,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < member.perks.length; i++)
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: i < member.perks.length - 1
-                            ? const BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(color: Color(0xFF202B38)),
-                                ),
-                              )
-                            : null,
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                color: _gold.withValues(alpha: .14),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: _gold.withValues(alpha: .42),
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.auto_awesome_rounded,
-                                color: _gold,
-                                size: 16,
-                              ),
-                            ),
-                            const SizedBox(width: 11),
-                            Expanded(
-                              child: Text(
-                                member.perks[i],
-                                style: const TextStyle(
-                                  color: OriginColors.text,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+              CurrentLevelChamberCard(member: member),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: MemberLevelColors.surfaceBase.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: OriginColors.border),
               ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.info_outline_rounded,
+                      size: 14,
+                      color: MemberLevelColors.gold,
+                    ),
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '订单完成或赠礼后自动累计成长值，每消费 1 元本金计 1 点',
+                      style: TextStyle(
+                        color: OriginColors.muted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         );
       },

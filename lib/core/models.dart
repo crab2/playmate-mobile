@@ -194,6 +194,25 @@ class Companion {
 
 enum OrderTone { warning, accent, success, muted, danger }
 
+class OrderFulfillmentProgress {
+  const OrderFulfillmentProgress({
+    required this.id,
+    required this.playmateName,
+    this.statusCode = 0,
+    this.startConfirmationStatus = 'NOT_REQUESTED',
+  });
+
+  final String id;
+  final String playmateName;
+  final int statusCode;
+  final String startConfirmationStatus;
+
+  bool get isStartReady =>
+      startConfirmationStatus == 'READY' ||
+      startConfirmationStatus == 'CONFIRMED' ||
+      statusCode == 70;
+}
+
 class ClubOrder {
   const ClubOrder({
     required this.id,
@@ -242,7 +261,9 @@ class ClubOrder {
     this.orderRoomId = '',
     this.auditionRoomId = '',
     this.customerUserId = '',
+    this.currentRoundId = '',
     this.startConfirmationStatus = 'NOT_REQUESTED',
+    this.fulfillments = const [],
   });
 
   final String id;
@@ -296,10 +317,39 @@ class ClubOrder {
   final String orderRoomId;
   final String auditionRoomId;
   final String customerUserId;
+  final String currentRoundId;
   final String startConfirmationStatus;
+  final List<OrderFulfillmentProgress> fulfillments;
 
-  bool get awaitingStartConfirmation =>
-      status == '待开始' && startConfirmationStatus == 'AWAITING_PLAYER';
+  bool get needsPlayerStartRequest {
+    if (status == '待开始') {
+      return startConfirmationStatus == 'NOT_REQUESTED' ||
+          startConfirmationStatus.isEmpty;
+    }
+    if (status == '服务中') {
+      return availableActions.contains('REQUEST_START_SERVICE') &&
+          startConfirmationStatus != 'AWAITING_PLAYMATES';
+    }
+    return false;
+  }
+
+  bool get awaitingPlaymatesStartConfirmation {
+    if (status != '待开始' && status != '服务中') return false;
+    if (startConfirmationStatus == 'AWAITING_PLAYMATES') return true;
+    return availableActions.contains('CANCEL_START_SERVICE_REQUEST');
+  }
+
+  int get pendingStartFulfillmentTotal {
+    final pending = fulfillments.where((item) => item.statusCode == 60);
+    if (pending.isNotEmpty) return pending.length;
+    return fulfillments.length;
+  }
+
+  int get pendingStartFulfillmentReady {
+    final pending = fulfillments.where((item) => item.statusCode == 60);
+    final scope = pending.isNotEmpty ? pending : fulfillments;
+    return scope.where((item) => item.isStartReady).length;
+  }
 
   bool get isAudition => purchaseMode.toUpperCase() == 'AUDITION';
   bool get isPaid =>

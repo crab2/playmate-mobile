@@ -49,7 +49,12 @@ class VoiceRoomSession {
   final bool supportChat;
 
   bool get canMinimize =>
-      kind == VoiceRoomKind.preSale || kind == VoiceRoomKind.chat;
+      kind == VoiceRoomKind.preSale ||
+      kind == VoiceRoomKind.order ||
+      kind == VoiceRoomKind.chat;
+
+  bool get usesFloatingBubble =>
+      kind == VoiceRoomKind.order || kind == VoiceRoomKind.preSale;
 
   String get title => switch (kind) {
     VoiceRoomKind.preSale => '售前语音室',

@@ -1674,6 +1674,7 @@ class TwitchInfoRow extends StatelessWidget {
     this.icon,
     this.iconColor = TwitchDiscoveryColors.supportMint,
     this.valueColor,
+    this.valueLeading,
     this.showDivider = false,
   });
 
@@ -1682,10 +1683,21 @@ class TwitchInfoRow extends StatelessWidget {
   final IconData? icon;
   final Color iconColor;
   final Color? valueColor;
+  final Widget? valueLeading;
   final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
+    final valueText = Text(
+      value,
+      textAlign: TextAlign.right,
+      style: TextStyle(
+        color: valueColor ?? OriginColors.text,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w800,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: showDivider
@@ -1725,16 +1737,17 @@ class TwitchInfoRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(top: icon != null ? 3 : 0),
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: valueColor ?? OriginColors.text,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              child: valueLeading == null
+                  ? valueText
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        valueLeading!,
+                        const SizedBox(width: 5),
+                        Flexible(child: valueText),
+                      ],
+                    ),
             ),
           ),
         ],

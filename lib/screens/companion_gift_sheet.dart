@@ -7,6 +7,7 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/auth/auth_models.dart';
 import '../features/wallet/companion_gifts.dart';
+import '../widgets/gift_sku_grid.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 
@@ -240,22 +241,17 @@ class _GiftSheetState extends State<_GiftSheet> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final g in gifts)
-                      _GiftOptionTile(
-                        gift: g,
-                        currency: currency,
-                        selected: selected == g,
-                        enabled: !locked,
-                        onTap: () => setState(() {
-                          selected = g;
-                          confirmed = false;
-                        }),
-                      ),
-                  ],
+                GiftSkuGrid(
+                  gifts: gifts,
+                  selected: selected,
+                  quantity: qty,
+                  currency: currency,
+                  apiBaseUrl: state.apiBaseUrl,
+                  enabled: !locked,
+                  onSelect: (gift) => setState(() {
+                    selected = gift;
+                    confirmed = false;
+                  }),
                 ),
                 const SizedBox(height: 14),
                 TwitchCard(
@@ -428,73 +424,6 @@ class _GiftSheetState extends State<_GiftSheet> {
                   onPressed: !confirmed || sending || qty < 1 ? null : _send,
                 ),
               ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GiftOptionTile extends StatelessWidget {
-  const _GiftOptionTile({
-    required this.gift,
-    required this.currency,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final CompanionGift gift;
-  final String currency;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(11),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? TwitchDiscoveryColors.violet.withValues(alpha: .18)
-                : TwitchDiscoveryColors.pillBg,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: selected
-                  ? TwitchDiscoveryColors.violet
-                  : TwitchDiscoveryColors.pillBorder,
-              width: selected ? 1.4 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                gift.name,
-                style: TextStyle(
-                  color: selected ? Colors.white : OriginColors.text,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '${gift.price} $currency',
-                style: TextStyle(
-                  color: selected ? OriginColors.signal : OriginColors.secondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
             ],
           ),
         ),

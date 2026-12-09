@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
+import '../chat/chat_attachment_models.dart';
+import '../chat/chat_gift_policy.dart';
 
 class OrderRoomMember {
   const OrderRoomMember({
@@ -176,6 +180,11 @@ class RoomChatMessage {
     this.clientMessageId = '',
     this.messageSeq = '',
     this.roomId = '',
+    this.localStatus = 'sent',
+    this.uploadProgress,
+    this.errorMessage,
+    this.localImageBytes,
+    this.localPreviewAttachment,
   });
 
   final String id;
@@ -184,6 +193,30 @@ class RoomChatMessage {
   final bool mine;
   final bool system;
   final int messageType;
+  final String sendTime;
+  final String clientMessageId;
+  final String messageSeq;
+  final String roomId;
+  final String localStatus;
+  final int? uploadProgress;
+  final String? errorMessage;
+  final Uint8List? localImageBytes;
+  final ChatAttachmentContent? localPreviewAttachment;
+
+  bool get isSending => localStatus == 'sending';
+  bool get isFailed => localStatus == 'failed';
+
+  ChatAttachmentContent? get attachmentContent {
+    if (messageType != 4 && messageType != 5 && messageType != 6) return null;
+    return parseChatAttachmentContent(content) ?? localPreviewAttachment;
+  }
+
+  bool get isStickerMessage =>
+      messageType == 4 && (attachmentContent?.isSticker == true);
+
+  RoomGiftReceipt? get giftReceipt =>
+      messageType == 9 ? parseRoomGiftReceipt(content) : null;
+
   ({String id, String name, String skuId})? get serviceRecommendation {
     if (messageType != 2) return null;
     try {
@@ -207,15 +240,61 @@ class RoomChatMessage {
     10 => '客服下单卡',
     11 => '咨询卡',
     3 => '语音介绍',
-    4 => '图片',
-    5 => '文件',
-    6 => '视频',
+    4 => isStickerMessage ? '[表情]' : '[图片]',
+    5 => attachmentContent != null
+        ? '[文件] ${attachmentContent!.fileName}'
+        : '[文件]',
+    6 => '[视频]',
     8 => '评价邀请',
-    9 => '礼物',
+    9 => giftReceipt != null ? '[礼物] ${giftReceipt!.giftName}' : '[礼物]',
     _ => '暂不支持的消息类型',
   };
-  final String sendTime;
-  final String clientMessageId;
-  final String messageSeq;
-  final String roomId;
+
+  RoomChatMessage copyWith({
+    String? id,
+    String? content,
+    String? senderName,
+    bool? mine,
+    bool? system,
+    int? messageType,
+    String? sendTime,
+    String? clientMessageId,
+    String? messageSeq,
+    String? roomId,
+    String? localStatus,
+    int? uploadProgress,
+    bool clearUploadProgress = false,
+    String? errorMessage,
+    bool clearErrorMessage = false,
+    Uint8List? localImageBytes,
+    bool clearLocalImageBytes = false,
+    ChatAttachmentContent? localPreviewAttachment,
+    bool clearLocalPreviewAttachment = false,
+  }) {
+    return RoomChatMessage(
+      id: id ?? this.id,
+      content: content ?? this.content,
+      senderName: senderName ?? this.senderName,
+      mine: mine ?? this.mine,
+      system: system ?? this.system,
+      messageType: messageType ?? this.messageType,
+      sendTime: sendTime ?? this.sendTime,
+      clientMessageId: clientMessageId ?? this.clientMessageId,
+      messageSeq: messageSeq ?? this.messageSeq,
+      roomId: roomId ?? this.roomId,
+      localStatus: localStatus ?? this.localStatus,
+      uploadProgress: clearUploadProgress
+          ? null
+          : (uploadProgress ?? this.uploadProgress),
+      errorMessage: clearErrorMessage
+          ? null
+          : (errorMessage ?? this.errorMessage),
+      localImageBytes: clearLocalImageBytes
+          ? null
+          : (localImageBytes ?? this.localImageBytes),
+      localPreviewAttachment: clearLocalPreviewAttachment
+          ? null
+          : (localPreviewAttachment ?? this.localPreviewAttachment),
+    );
+  }
 }

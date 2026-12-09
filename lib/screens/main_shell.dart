@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../core/voice_room_models.dart';
 import '../widgets/incoming_call_overlay.dart';
 import '../widgets/origin_ui.dart';
+import '../widgets/voice_room_floating_bubble.dart';
 import '../widgets/voice_room_mini_bar.dart';
 import 'companion_workspace_shell.dart';
 import 'find_playmate_screen.dart';
@@ -103,12 +104,17 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
             ),
+            if (!VoiceRoomFloatingOverlay.hasHost(context) &&
+                state.hasMinimizedVoiceBubble)
+              VoiceRoomFloatingBubbleLayer(
+                onOpen: () => _openVoiceRoom(state),
+              ),
           ],
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (state.hasMinimizedVoiceRoom)
+            if (state.hasMinimizedChatVoice)
               VoiceRoomMiniBar(onOpen: () => _openVoiceRoom(state)),
             _ClubNavigationBar(tab: _tab, onSelect: _select),
           ],

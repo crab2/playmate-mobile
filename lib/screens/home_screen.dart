@@ -4,6 +4,7 @@ import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/ranking/ranking_models.dart';
+import '../widgets/game_backdrop.dart';
 import '../widgets/home_art_modules.dart';
 import '../widgets/home_companion_gacha.dart';
 import '../widgets/home_dual_screen_deck.dart';
@@ -38,7 +39,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final HomeBackdropController _backdropController = HomeBackdropController();
   int _activeScreen = 0;
+
+  @override
+  void dispose() {
+    _backdropController.dispose();
+    super.dispose();
+  }
 
   void _setActiveScreen(int index) {
     final next = index.clamp(0, 1);
@@ -69,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
       scene: BackdropScene.home,
       phaseIndex: _activeScreen,
       isActive: widget.isActive,
+      homeController: _backdropController,
       child: Column(
         children: [
           Padding(
@@ -107,7 +116,14 @@ class _HomeScreenState extends State<HomeScreen> {
             child: HomeDualScreenDeck(
               key: const Key('home-dual-screen-deck'),
               activeIndex: _activeScreen,
+              isActive: widget.isActive,
+              hudPolicy: state.homeSwipeHud,
               onActiveIndexChanged: _setActiveScreen,
+              onStageVisualChanged: (morph, dragTension) =>
+                  _backdropController.updateStageTransition(
+                    morph: morph,
+                    dragTension: dragTension,
+                  ),
               primaryScreen: _buildPrimaryOverviewScreen(
                 context: context,
                 state: state,
@@ -293,6 +309,13 @@ class _HomeScreenState extends State<HomeScreen> {
               companions: companions,
               expandedStage: true,
               onReturnToHall: () => _setActiveScreen(0),
+              onWishThemeChanged: (primary, secondary, {bool pulse = false}) =>
+                  _backdropController.updateWishTheme(
+                    primary: primary,
+                    secondary: secondary,
+                    pulse: pulse,
+                  ),
+              onOrbitChanged: _backdropController.updateWishCarouselDrift,
               onSelectCompanion: (companion) => pushScreen(
                 context,
                 CompanionDetailScreen(companion: companion),

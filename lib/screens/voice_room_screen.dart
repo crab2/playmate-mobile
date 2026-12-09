@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/api/api_error.dart';
 import '../core/app_state.dart';
@@ -8,14 +9,21 @@ import '../core/mock_data.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../core/voice_room_models.dart';
+import '../features/chat/chat_attachment_models.dart';
+import '../features/chat/chat_presets.dart';
+import '../features/chat/meme_sticker_repository.dart';
 import '../features/orders/room_models.dart';
+import '../widgets/chat/chat_composer_bar.dart';
+import '../widgets/chat/chat_image_source_sheet.dart';
+import '../widgets/chat/chat_message_content.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
+import '../widgets/voice_room_aurora_backdrop.dart';
+import '../widgets/voice_room_exit_dialog.dart';
+import '../widgets/voice_room_start_card.dart';
 import 'service_detail_screen.dart';
 
 abstract final class _RoomTone {
-  static const bgTop = Color(0xFF1E1438);
-  static const bgMid = Color(0xFF101522);
   static const bgBottom = OriginColors.bgDeep;
   static const glass = TwitchDiscoveryColors.cardGlass;
   static const glassStrong = TwitchDiscoveryColors.pillBg;
@@ -37,15 +45,27 @@ class VoiceRoomScreen extends StatefulWidget {
 
 class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   final _messageController = TextEditingController();
-  final List<String> _messages = [];
+  final List<RoomChatMessage> _messages = [];
+  final Set<String> _favoritedStickerIds = {};
+  String? _favoriteBusyMessageId;
   Timer? _ticker;
   String? _selectedCompanionId;
   bool _handledPop = false;
   bool _confirmStartOpen = false;
+  bool _exitDialogOpen = false;
+  String? _observedStartOrderId;
+  VoiceRoomStartStage? _observedStartStage;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = ClubScope.maybeOf(context);
+      if (state != null && state.voiceRoomMinimized) {
+        state.expandVoiceRoom();
+      }
+    });
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -73,19 +93,24 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     final liveRoom = session.live;
     final seats = _seatsFor(state, session, liveRoom);
     final speakingCount = seats.where((seat) => seat.speaking).length;
+    final activeSpeakers = speakingCount > 0
+        ? speakingCount
+        : state.speakingRtcUserIds.length;
     final statusLine = _statusLine(state, session, isPreSale, liveRoom);
-    final pendingStartOrder = state.pendingVoiceRoomStartOrder;
+    final activeOrder = state.activeVoiceRoomOrder;
+    final startStage = state.voiceRoomStartStage;
+    final startOrder = state.voiceRoomStartOrder;
+    _observeServiceStartTransition(activeOrder, startStage);
+    final compactStartCard =
+        MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        MediaQuery.sizeOf(context).height < 620;
 
     return PopScope<void>(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop || _handledPop) return;
         _handledPop = true;
-        if (isPreSale) {
-          state.minimizeVoiceRoom();
-        } else {
-          state.endVoiceRoom();
-        }
+        state.minimizeVoiceRoom();
       },
       child: AppFrame(
         child: Scaffold(
@@ -94,7 +119,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           body: Stack(
             fit: StackFit.expand,
             children: [
-              const _RoomBackdrop(),
+              VoiceRoomAuroraBackdrop(
+                voiceOnline: state.isVoiceOnline,
+                speakingCount: activeSpeakers,
+              ),
               SafeArea(
                 child: Column(
                   children: [
@@ -103,8 +131,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       isPreSale: isPreSale,
                       gameLabel: _gameLabel(state, session),
                       timer: _formatElapsed(session.startedAt),
-                      onClose: isPreSale ? _minimize : _endRoom,
-                      onEnd: _endRoom,
+                      onClose: _minimize,
+                      onEnd: _confirmExitRoom,
                       onMembers: () => _showMembers(seats),
                       onRules: () => _showRoomRules(context, isPreSale),
                       onPickCompanion: isPreSale
@@ -115,6 +143,24 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     _MicRow(seats: seats),
                     const SizedBox(height: 12),
                     _SpeakingBadge(count: speakingCount),
+                    if (startOrder != null &&
+                        startStage != VoiceRoomStartStage.none)
+                      VoiceRoomStartCard(
+                        stage: startStage,
+                        order: startOrder,
+                        companionName: startOrder.playmateName.isNotEmpty
+                            ? startOrder.playmateName
+                            : session.companionName,
+                        canRequest: state.canRequestVoiceRoomStart,
+                        canCancel: state.canCancelVoiceRoomStartRequest,
+                        busy: state.orderBusy,
+                        dialogOpen: _confirmStartOpen,
+                        compact: compactStartCard,
+                        onRequestStart: () =>
+                            _requestStart(state, startOrder, session),
+                        onCancelStart: () =>
+                            _cancelStartRequest(state, startOrder),
+                      ),
                     const SizedBox(height: 8),
                     Expanded(
                       child: _ChatPane(
@@ -124,6 +170,20 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         companionJoined: session.companionJoined,
                         liveMessages: liveRoom ? state.roomMessages : const [],
                         localMessages: liveRoom ? const [] : _messages,
+                        apiBaseUrl: state.apiBaseUrl,
+                        favoritedStickerIds: _favoritedStickerIds,
+                        favoriteBusyMessageId: _favoriteBusyMessageId,
+                        onFavoriteSticker: liveRoom && state.isLive
+                            ? _favoriteBubbleSticker
+                            : null,
+                        onCancelUpload: liveRoom
+                            ? (msg) => state.cancelActiveRoomUpload(
+                                msg.clientMessageId,
+                              )
+                            : null,
+                        onRetryMessage: liveRoom
+                            ? (msg) => _retryActiveMessage(msg)
+                            : null,
                         failed: liveRoom && state.voicePhase == 'failed',
                         voiceOnline: state.isVoiceOnline,
                         microphoneMuted: state.voiceMicrophoneMuted,
@@ -132,51 +192,50 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     ),
                     if (isPreSale)
                       _BookBar(onPressed: () => _selectAndBook(session)),
-                    if (pendingStartOrder != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                        child: Tooltip(
-                          message: state.canConfirmVoiceRoomStart
-                              ? '确认开始服务'
-                              : '服务端尚未开放玩家确认动作',
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: 44,
-                            child: FilledButton.icon(
-                              key: const Key('confirm-start-service-button'),
-                              onPressed:
-                                  state.canConfirmVoiceRoomStart &&
-                                      !state.orderBusy &&
-                                      !_confirmStartOpen
-                                  ? () =>
-                                        _confirmStart(state, pendingStartOrder)
-                                  : null,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: _RoomTone.gold,
-                                foregroundColor: _RoomTone.goldText,
-                                disabledBackgroundColor: _RoomTone.glassStrong,
-                                disabledForegroundColor: _RoomTone.muted,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              icon: const Icon(
-                                Icons.check_circle_outline_rounded,
-                                size: 20,
-                              ),
-                              label: const Text('确认开始服务'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    _Composer(
+                    // 语音订单房属于多人群聊，按规则不提供送礼物入口，仅保留表情与图片发送。
+                    ChatComposerBar(
                       controller: _messageController,
-                      muted: state.voiceMicrophoneMuted || !state.isVoiceOnline,
-                      voiceOnline: state.isVoiceOnline,
-                      speakerOn: state.voiceSpeakerEnabled,
+                      hintText: '说点什么...',
                       onSend: _sendMessage,
-                      onMute: _toggleMicrophone,
-                      onSpeaker: state.toggleVoiceSpeaker,
+                      shortcuts: roomChatShortcuts,
+                      userId: state.currentUser?.id ?? '',
+                      stickerRepository:
+                          liveRoom && state.isLive ? state.memeStickers : null,
+                      onSelectSticker: liveRoom && state.isLive
+                          ? _sendSticker
+                          : null,
+                      onPickImages: _pickAndSendImages,
+                      fieldKey: const Key('voice-message-field'),
+                      sendButtonKey: const Key('voice-send-button'),
+                      compactSendIcon: true,
+                      backgroundColor: _RoomTone.glassStrong,
+                      trailingActions: [
+                        _CircleBtn(
+                          icon: state.voiceSpeakerEnabled
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_off_rounded,
+                          tooltip: state.voiceSpeakerEnabled ? '扬声器' : '听筒',
+                          active: state.voiceSpeakerEnabled,
+                          onPressed: state.toggleVoiceSpeaker,
+                        ),
+                        _CircleBtn(
+                          key: const Key('voice-mute-button'),
+                          icon:
+                              (state.voiceMicrophoneMuted ||
+                                  !state.isVoiceOnline)
+                              ? Icons.mic_off_rounded
+                              : Icons.mic_rounded,
+                          tooltip: !state.isVoiceOnline
+                              ? '开启语音'
+                              : state.voiceMicrophoneMuted
+                              ? '开启麦克风'
+                              : '关闭麦克风',
+                          danger:
+                              state.voiceMicrophoneMuted ||
+                              !state.isVoiceOnline,
+                          onPressed: _toggleMicrophone,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -274,6 +333,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   }
 
   String _gameLabel(ClubState state, VoiceRoomSession session) {
+    if (session.orderId.isNotEmpty) {
+      final orderGame = state.orderById(session.orderId)?.gameName.trim() ?? '';
+      if (orderGame.isNotEmpty) return orderGame;
+    }
     for (final item in state.companions) {
       if (item.id == session.companionId && item.games.isNotEmpty) {
         return item.games.first;
@@ -299,17 +362,68 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     }
   }
 
-  Future<void> _confirmStart(ClubState state, ClubOrder order) async {
+  void _observeServiceStartTransition(
+    ClubOrder? activeOrder,
+    VoiceRoomStartStage stage,
+  ) {
+    final orderId = activeOrder?.id;
+    final transitionedToInService =
+        orderId != null &&
+        _observedStartOrderId == orderId &&
+        _observedStartStage != null &&
+        _observedStartStage != VoiceRoomStartStage.none &&
+        stage == VoiceRoomStartStage.none &&
+        activeOrder?.status == '服务中';
+    _observedStartOrderId = orderId;
+    _observedStartStage = stage;
+    if (transitionedToInService) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          showOriginMessage(context, '陪玩已确认开始，订单已正式进入服务中');
+        }
+      });
+    }
+  }
+
+  Future<void> _requestStart(
+    ClubState state,
+    ClubOrder order,
+    VoiceRoomSession session,
+  ) async {
     if (_confirmStartOpen || state.orderBusy) return;
     setState(() => _confirmStartOpen = true);
     try {
+      final companionName = order.playmateName.isNotEmpty
+          ? order.playmateName
+          : session.companionName;
       final confirmed = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _ConfirmStartDialog(state: state, order: order),
+        builder: (_) => VoiceRoomStartConfirmDialog(
+          state: state,
+          order: order,
+          companionName: companionName,
+        ),
       );
       if (confirmed == true && mounted) {
-        showOriginMessage(context, '已确认开始服务，订单正式进入履约中');
+        showOriginMessage(context, '已通知陪玩开始服务，等待对方确认');
+      }
+    } finally {
+      if (mounted) setState(() => _confirmStartOpen = false);
+    }
+  }
+
+  Future<void> _cancelStartRequest(ClubState state, ClubOrder order) async {
+    if (_confirmStartOpen || state.orderBusy) return;
+    setState(() => _confirmStartOpen = true);
+    try {
+      final cancelled = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => VoiceRoomCancelStartDialog(state: state, order: order),
+      );
+      if (cancelled == true && mounted) {
+        showOriginMessage(context, '已取消开始通知，可随时重新确认');
       }
     } finally {
       if (mounted) setState(() => _confirmStartOpen = false);
@@ -329,20 +443,156 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       });
       return;
     }
-    setState(() => _messages.add(message));
+    setState(
+      () => _messages.add(
+        RoomChatMessage(
+          id: const Uuid().v4(),
+          content: message,
+          senderName: '我',
+          mine: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sendSticker(MemeSticker sticker) async {
+    final state = ClubScope.of(context);
+    try {
+      await state.sendActiveRoomSticker(sticker);
+    } catch (error) {
+      if (!mounted) return;
+      final text = error is ApiError ? error.message : '表情发送失败，请重试';
+      showOriginMessage(context, text);
+    }
+  }
+
+  Future<void> _pickAndSendImages() async {
+    final state = ClubScope.of(context);
+    List<ChatPickedImage> picked;
+    try {
+      picked = await pickChatImages(context, state.chatImagePicker);
+    } catch (_) {
+      if (mounted) showOriginMessage(context, '读取图片失败，请重试');
+      return;
+    }
+    if (!mounted || picked.isEmpty) return;
+    if (picked.length > chatMaxBatchImages) {
+      showOriginMessage(context, '每次最多选择 $chatMaxBatchImages 张图片');
+      return;
+    }
+    for (final image in picked) {
+      final invalid = validateChatImage(
+        bytes: image.bytes,
+        fileName: image.fileName,
+        mimeType: image.mimeType,
+      );
+      if (invalid != null) {
+        showOriginMessage(context, invalid);
+        return;
+      }
+    }
+    if (state.activeVoiceRoom?.live == true) {
+      for (final image in picked) {
+        unawaited(
+          state.sendActiveRoomImage(image).catchError((error) {
+            if (!mounted) return;
+            final text = error is ApiError ? error.message : '图片发送失败，请重试';
+            showOriginMessage(context, text);
+          }),
+        );
+      }
+      return;
+    }
+    setState(() {
+      for (final image in picked) {
+        _messages.add(
+          RoomChatMessage(
+            id: const Uuid().v4(),
+            content: '',
+            senderName: '我',
+            mine: true,
+            messageType: 4,
+            localImageBytes: image.bytes,
+          ),
+        );
+      }
+    });
+  }
+
+  void _retryActiveMessage(RoomChatMessage message) {
+    final state = ClubScope.of(context);
+    unawaited(
+      state.retryActiveRoomMessage(message.clientMessageId).catchError((error) {
+        if (!mounted) return;
+        final text = error is ApiError ? error.message : '发送失败，请重试';
+        showOriginMessage(context, text);
+      }),
+    );
+  }
+
+  Future<void> _favoriteBubbleSticker(
+    RoomChatMessage message,
+    String stickerId,
+  ) async {
+    final stickers = ClubScope.of(context).memeStickers;
+    if (stickers == null || _favoriteBusyMessageId != null) return;
+    setState(() => _favoriteBusyMessageId = message.id);
+    try {
+      await stickers.setFavorite(stickerId, true);
+      if (!mounted) return;
+      setState(() => _favoritedStickerIds.add(stickerId));
+      showOriginMessage(context, '已收藏表情包');
+    } catch (error) {
+      if (mounted) {
+        showOriginMessage(
+          context,
+          error is ApiError ? error.message : '收藏表情包失败，请稍后重试',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _favoriteBusyMessageId = null);
+    }
   }
 
   void _minimize() {
     final state = ClubScope.of(context);
     if (!state.minimizeVoiceRoom()) return;
     _handledPop = true;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
+  }
+
+  Future<void> _confirmExitRoom() async {
+    if (_exitDialogOpen) return;
+    final session = ClubScope.of(context).activeVoiceRoom;
+    if (session == null) return;
+    setState(() => _exitDialogOpen = true);
+    try {
+      final action = await showVoiceRoomExitDialog(
+        context,
+        isPreSale: session.kind == VoiceRoomKind.preSale,
+      );
+      if (!mounted || action == null) return;
+      switch (action) {
+        case VoiceRoomExitAction.minimize:
+          _minimize();
+        case VoiceRoomExitAction.leave:
+          _endRoom();
+      }
+    } finally {
+      if (mounted) setState(() => _exitDialogOpen = false);
+    }
   }
 
   void _endRoom() {
     _handledPop = true;
     ClubScope.of(context).endVoiceRoom();
-    Navigator.pop(context);
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
   }
 
   void _selectAndBook(VoiceRoomSession session) {
@@ -394,8 +644,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               const SizedBox(height: 10),
               Text(
                 isPreSale
-                    ? '售前语音仅用于确认沟通方式与服务意向，双方都可收起房间继续浏览。'
-                    : '订单语音用于当前履约。离开即退出房间并返回订单页面，不能收起为后台通话。',
+                    ? '售前语音仅用于确认沟通方式与服务意向，双方都可最小化房间继续浏览。'
+                    : '订单语音用于当前履约。可点击右上角最小化保持后台通话，退出房间后可从订单页面再次进入。',
                 style: const TextStyle(color: _RoomTone.muted, height: 1.5),
               ),
             ],
@@ -501,64 +751,6 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   }
 }
 
-class _RoomBackdrop extends StatelessWidget {
-  const _RoomBackdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_RoomTone.bgTop, _RoomTone.bgMid, _RoomTone.bgBottom],
-          stops: [0, 0.42, 1],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -80,
-            right: -40,
-            width: 260,
-            height: 260,
-            child: Opacity(
-              opacity: 0.45,
-              child: Image.asset(
-                'assets/decor/blob-magenta.png',
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 120,
-            left: -60,
-            width: 220,
-            height: 220,
-            child: Opacity(
-              opacity: 0.22,
-              child: Image.asset(
-                'assets/decor/blob-cyan.png',
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.18,
-              child: Image.asset(
-                'assets/decor/smoke-soft.png',
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _RoomHeader extends StatelessWidget {
   const _RoomHeader({
     required this.session,
@@ -639,13 +831,11 @@ class _RoomHeader extends StatelessWidget {
                 ),
               ),
               IconButton(
-                key: Key(isPreSale ? 'minimize-voice-room' : 'exit-voice-room'),
-                tooltip: isPreSale ? '收起语音房' : '退出语音房',
+                key: const Key('minimize-voice-room'),
+                tooltip: '最小化语音房',
                 onPressed: onClose,
-                icon: Icon(
-                  isPreSale
-                      ? Icons.keyboard_arrow_down_rounded
-                      : Icons.close_rounded,
+                icon: const Icon(
+                  Icons.close_rounded,
                   color: Colors.white,
                 ),
               ),
@@ -966,18 +1156,31 @@ class _ChatPane extends StatelessWidget {
     required this.companionJoined,
     required this.liveMessages,
     required this.localMessages,
+    required this.apiBaseUrl,
+    required this.favoritedStickerIds,
+    required this.favoriteBusyMessageId,
     required this.failed,
     required this.voiceOnline,
     required this.microphoneMuted,
     required this.onRetry,
+    this.onFavoriteSticker,
+    this.onCancelUpload,
+    this.onRetryMessage,
   });
 
   final bool isPreSale;
   final String statusLine;
   final String companionName;
   final bool companionJoined;
-  final List<dynamic> liveMessages;
-  final List<String> localMessages;
+  final List<RoomChatMessage> liveMessages;
+  final List<RoomChatMessage> localMessages;
+  final String apiBaseUrl;
+  final Set<String> favoritedStickerIds;
+  final String? favoriteBusyMessageId;
+  final Future<void> Function(RoomChatMessage message, String stickerId)?
+  onFavoriteSticker;
+  final ValueChanged<RoomChatMessage>? onCancelUpload;
+  final ValueChanged<RoomChatMessage>? onRetryMessage;
   final bool failed;
   final bool voiceOnline;
   final bool microphoneMuted;
@@ -987,7 +1190,7 @@ class _ChatPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final rules = isPreSale
         ? '进入语音室表示同意生成本单相关的 AI 摘要；售前沟通不会自动生成订单。'
-        : '订单语音仅用于当前履约。退出后回到订单页面，可再次手动进入。';
+        : '订单语音仅用于当前履约。可最小化保持通话，退出后回到订单页面可再次手动进入。';
 
     final children = <Widget>[];
     if (failed) {
@@ -1006,21 +1209,55 @@ class _ChatPane extends StatelessWidget {
         ),
       );
     }
-    for (final message in liveMessages) {
-      children.add(
-        _UserChatLine(
-          name: message.system
-              ? '系统'
-              : message.mine
-              ? '我'
-              : message.senderName,
-          mine: message.mine as bool,
-          text: message.content as String,
-        ),
-      );
-    }
-    for (final message in localMessages) {
-      children.add(_UserChatLine(name: '我', mine: true, text: message));
+    for (final message in [...liveMessages, ...localMessages]) {
+      final senderLabel = message.system
+          ? '系统'
+          : message.mine
+          ? '我'
+          : message.senderName;
+      if (message.messageType == 4 ||
+          message.messageType == 9 ||
+          message.messageType == 5 ||
+          message.messageType == 6) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  senderLabel,
+                  style: TextStyle(
+                    color: message.mine
+                        ? const Color(0xFF7EE7FF)
+                        : _RoomTone.nameGold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ChatMessageContent(
+                  message: message,
+                  apiBaseUrl: apiBaseUrl,
+                  favoritedStickerIds: favoritedStickerIds,
+                  favoriteBusyMessageId: favoriteBusyMessageId,
+                  onFavoriteSticker: onFavoriteSticker,
+                  onCancelUpload: onCancelUpload,
+                  onRetryMessage: onRetryMessage,
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        children.add(
+          _UserChatLine(
+            name: senderLabel,
+            mine: message.mine,
+            text: message.displayContent,
+          ),
+        );
+      }
     }
     if (companionJoined) {
       children.add(
@@ -1179,91 +1416,6 @@ class _UserChatLine extends StatelessWidget {
   }
 }
 
-class _ConfirmStartDialog extends StatefulWidget {
-  const _ConfirmStartDialog({required this.state, required this.order});
-
-  final ClubState state;
-  final ClubOrder order;
-
-  @override
-  State<_ConfirmStartDialog> createState() => _ConfirmStartDialogState();
-}
-
-class _ConfirmStartDialogState extends State<_ConfirmStartDialog> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _submit() async {
-    if (_busy || widget.state.orderBusy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.state.confirmOrderStart(widget.order);
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (error) {
-      if (mounted) {
-        setState(
-          () => _error = error is ApiError ? error.message : '确认开始服务失败，请重试',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
-        final canSubmit =
-            widget.state.canConfirmVoiceRoomStart &&
-            widget.state.pendingVoiceRoomStartOrder?.id == widget.order.id;
-        return PopScope(
-          canPop: !_busy,
-          child: AlertDialog(
-            backgroundColor: const Color(0xFF1A1038),
-            title: const Text('确认开始服务？'),
-            content: _error != null || (!canSubmit && !_busy)
-                ? Text(
-                    _error ?? '开始服务申请已变化，请返回房间查看最新状态',
-                    style: const TextStyle(color: _RoomTone.muted),
-                  )
-                : null,
-            actions: [
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => Navigator.of(context).pop(false),
-                child: const Text('取消'),
-              ),
-              FilledButton.icon(
-                key: const Key('submit-start-service-button'),
-                onPressed: _busy || widget.state.orderBusy || !canSubmit
-                    ? null
-                    : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: _RoomTone.gold,
-                  foregroundColor: _RoomTone.goldText,
-                ),
-                icon: _busy
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check_circle_outline_rounded, size: 18),
-                label: Text(_busy ? '正在确认…' : '开始服务'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
 class _BookBar extends StatelessWidget {
   const _BookBar({required this.onPressed});
 
@@ -1285,104 +1437,6 @@ class _BookBar extends StatelessWidget {
           ),
           child: const Text('指定并下单'),
         ),
-      ),
-    );
-  }
-}
-
-class _Composer extends StatelessWidget {
-  const _Composer({
-    required this.controller,
-    required this.muted,
-    required this.voiceOnline,
-    required this.speakerOn,
-    required this.onSend,
-    required this.onMute,
-    required this.onSpeaker,
-  });
-
-  final TextEditingController controller;
-  final bool muted;
-  final bool voiceOnline;
-  final bool speakerOn;
-  final VoidCallback onSend;
-  final VoidCallback onMute;
-  final VoidCallback onSpeaker;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              key: const Key('voice-message-field'),
-              controller: controller,
-              minLines: 1,
-              maxLines: 1,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: '说点什么...',
-                hintStyle: const TextStyle(
-                  color: _RoomTone.muted,
-                  fontSize: 14,
-                ),
-                filled: true,
-                fillColor: _RoomTone.glassStrong,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.2),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _CircleBtn(
-            key: const Key('voice-send-button'),
-            icon: Icons.send_rounded,
-            tooltip: '发送',
-            onPressed: onSend,
-          ),
-          const SizedBox(width: 8),
-          _CircleBtn(
-            icon: speakerOn
-                ? Icons.volume_up_rounded
-                : Icons.volume_off_rounded,
-            tooltip: speakerOn ? '扬声器' : '听筒',
-            active: speakerOn,
-            onPressed: onSpeaker,
-          ),
-          const SizedBox(width: 8),
-          _CircleBtn(
-            key: const Key('voice-mute-button'),
-            icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-            tooltip: !voiceOnline
-                ? '开启语音'
-                : muted
-                ? '开启麦克风'
-                : '关闭麦克风',
-            danger: muted,
-            onPressed: onMute,
-          ),
-        ],
       ),
     );
   }
@@ -1425,9 +1479,9 @@ class _CircleBtn extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, color: fg, size: 20),
+            width: 36,
+            height: 36,
+            child: Icon(icon, color: fg, size: 18),
           ),
         ),
       ),

@@ -24,7 +24,7 @@ class HomeSupportEntryCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '找陪玩 · 专属客服，在线接待，1 对 1 推荐队友、档期协调、需求定制，点击去咨询',
+      label: '找陪玩 · 专属客服，在线接待，1 对 1 推荐陪玩、档期协调、需求定制，点击去咨询',
       child: Material(
         color: Colors.transparent,
         child: Ink(
@@ -118,7 +118,7 @@ class HomeSupportEntryCard extends StatelessWidget {
                         ),
                         SizedBox(height: compact ? 2.5 : 3.5),
                         Text(
-                          '1 对 1 推荐队友 · 档期协调 · 需求定制',
+                          '1 对 1 推荐陪玩 · 档期协调 · 需求定制',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

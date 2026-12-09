@@ -22,6 +22,16 @@ class GameBackdropMotion extends ChangeNotifier {
   double _waveEnergy = 0;
   Offset _waveDirection = const Offset(0.86, -0.51);
 
+  // 首页「心愿匹配」流光背景专属动态遥测（精选大厅 ↔ 心愿匹配无缝溶合）
+  double _ambientPhase = 0.18;
+  bool _hasLiveStageMorph = false;
+  double _stageMorph = 0.0;
+  double _verticalDragTension = 0.0;
+  double _carouselDrift = 0.0;
+  Color _wishPrimaryColor = const Color(0xFFFF5C9A);
+  Color _wishSecondaryColor = const Color(0xFF9146FF);
+  double _wishBloom = 0.0;
+
   double get verticalScroll => _verticalScroll;
   double get horizontalScroll => _horizontalScroll;
   double get channelProgress => _channelProgress;
@@ -34,6 +44,15 @@ class GameBackdropMotion extends ChangeNotifier {
   double get wavePhase => _wavePhase;
   double get waveEnergy => _waveEnergy;
   Offset get waveDirection => _waveDirection;
+
+  double get ambientPhase => _ambientPhase;
+  double get effectiveHomeMorph =>
+      (_hasLiveStageMorph ? _stageMorph : _phaseProgress).clamp(0.0, 1.0);
+  double get verticalDragTension => _verticalDragTension;
+  double get carouselDrift => _carouselDrift;
+  Color get wishPrimaryColor => _wishPrimaryColor;
+  Color get wishSecondaryColor => _wishSecondaryColor;
+  double get wishBloom => _wishBloom;
 
   /// Accumulates bounded scroll delta so switching sub-views never jumps.
   void addScrollDelta({double vertical = 0, double horizontal = 0}) {
@@ -111,6 +130,63 @@ class GameBackdropMotion extends ChangeNotifier {
     if (_gyroTilt == Offset.zero && _waveEnergy == 0) return;
     _gyroTilt = Offset.zero;
     _waveEnergy = 0;
+    notifyListeners();
+  }
+
+  /// 更新首页流光的连续呼吸相位（`0.0 ~ 1.0` 无缝循环）。
+  void setAmbientPhase(double value) {
+    final normalized = value % 1.0;
+    final clamped = normalized < 0 ? normalized + 1.0 : normalized;
+    if ((clamped - _ambientPhase).abs() < 0.0001) return;
+    _ambientPhase = clamped;
+    notifyListeners();
+  }
+
+  /// 同步首页双屏切换进度与实时拖拽张力（`0.0` 精选大厅 ↔ `1.0` 心愿匹配）。
+  void setHomeStageState({
+    required double morph,
+    required double dragTension,
+    bool live = true,
+  }) {
+    final nextMorph = morph.clamp(0.0, 1.0);
+    final nextTension = dragTension.clamp(-1.0, 1.0);
+    if (_hasLiveStageMorph == live &&
+        (nextMorph - _stageMorph).abs() < 0.0005 &&
+        (nextTension - _verticalDragTension).abs() < 0.0005) {
+      return;
+    }
+    _hasLiveStageMorph = live;
+    _stageMorph = nextMorph;
+    _verticalDragTension = nextTension;
+    notifyListeners();
+  }
+
+  /// 同步首页横向卡片轮播（服务轮播 / 3D 心愿卡）带来的流光侧向漂移。
+  void setCarouselDrift(double value) {
+    final clamped = value.clamp(-1.8, 1.8);
+    if ((clamped - _carouselDrift).abs() < 0.0008) return;
+    _carouselDrift = clamped;
+    notifyListeners();
+  }
+
+  /// 同步心愿匹配动态主题色板与柔光呼吸光涌。
+  void setHomeChromaticState({
+    Color? wishPrimary,
+    Color? wishSecondary,
+    double? wishBloom,
+  }) {
+    final nextWishPrimary = wishPrimary ?? _wishPrimaryColor;
+    final nextWishSecondary = wishSecondary ?? _wishSecondaryColor;
+    final nextBloom = (wishBloom ?? _wishBloom).clamp(0.0, 1.0);
+
+    if (nextWishPrimary == _wishPrimaryColor &&
+        nextWishSecondary == _wishSecondaryColor &&
+        (nextBloom - _wishBloom).abs() < 0.0008) {
+      return;
+    }
+    _wishPrimaryColor = nextWishPrimary;
+    _wishSecondaryColor = nextWishSecondary;
+    _wishBloom = nextBloom;
     notifyListeners();
   }
 

@@ -45,7 +45,8 @@ void main() {
     await tester.pumpWidget(const OriginClubApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-screen-tab-1')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
     await tester.tap(find.byKey(const Key('home-all-companions-action')));
     await tester.pumpAndSettle();
 
@@ -67,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('find-companions')));
     await tester.pumpAndSettle();
-    expect(find.text('队友大厅'), findsOneWidget);
+    expect(find.text('陪玩大厅'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('tab-orders')));
     await tester.pumpAndSettle();
@@ -404,7 +405,8 @@ void main() {
     expect(find.byKey(const Key('booking-slot-0')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('presale-voice-button')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('售前语音室'), findsOneWidget);
     expect(find.byKey(const Key('minimize-voice-room')), findsOneWidget);
     expect(
@@ -413,18 +415,29 @@ void main() {
     );
 
     await tester.tap(find.byKey(const Key('minimize-voice-room')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(state.voiceRoomMinimized, isTrue);
-    expect(find.byKey(const Key('voice-room-mini-bar')), findsOneWidget);
+    expect(find.byKey(const Key('voice-room-floating-bubble')), findsOneWidget);
+
+    Navigator.of(tester.element(find.byKey(const Key('presale-voice-button'))))
+        .pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('voice-room-floating-bubble')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('tab-profile')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('身份'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('switch-to-companion')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('companion-tab-0')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     final inviteCard = find.byKey(
       const Key('interview-card-player-interview-1'),
@@ -433,7 +446,8 @@ void main() {
     await tester.tap(
       find.descendant(of: inviteCard, matching: find.text('接受并进语音')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(state.activeVoiceRoom?.companionJoined, isTrue);
     expect(find.text('陪玩已加入，正在沟通'), findsOneWidget);
   });
@@ -472,12 +486,13 @@ void main() {
     expect(find.byKey(const Key('enter-order-room-button')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('enter-order-room-button')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(state.activeVoiceRoom?.kind, VoiceRoomKind.order);
     expect(find.text('订单语音室'), findsOneWidget);
   });
 
-  testWidgets('进行中订单语音只能退出并返回订单详情', (tester) async {
+  testWidgets('进行中订单语音右上角 X 最小化为圆形浮球，退出房间弹出确认弹框', (tester) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -497,21 +512,42 @@ void main() {
     await tester.tap(find.text('OY202607240008'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('进入订单语音室'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(state.activeVoiceRoom?.kind, VoiceRoomKind.order);
-    expect(state.minimizeVoiceRoom(), isFalse);
-    expect(find.byKey(const Key('minimize-voice-room')), findsNothing);
-    expect(find.byKey(const Key('exit-voice-room')), findsOneWidget);
+    expect(find.byKey(const Key('minimize-voice-room')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('exit-voice-room')));
+    await tester.tap(find.byKey(const Key('minimize-voice-room')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(state.activeVoiceRoom, isNotNull);
+    expect(state.voiceRoomMinimized, isTrue);
+    expect(find.text('订单详情'), findsOneWidget);
+    expect(find.byKey(const Key('voice-room-floating-bubble')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice-room-floating-bubble')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(state.voiceRoomMinimized, isFalse);
+    expect(find.text('订单语音室'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice-end-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('voice-exit-dialog')), findsOneWidget);
+    expect(find.text('最小化房间'), findsOneWidget);
+    expect(find.byKey(const Key('voice-exit-dialog-leave')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice-exit-dialog-leave')));
     await tester.pumpAndSettle();
     expect(state.activeVoiceRoom, isNull);
+    expect(find.byKey(const Key('voice-room-floating-bubble')), findsNothing);
     expect(find.text('订单详情'), findsOneWidget);
     expect(find.text('进入订单语音室'), findsOneWidget);
   });
 
-  test('订单语音在状态层禁止收起', () {
+  test('订单语音在状态层支持最小化并保持激活会话', () {
     final state = ClubState();
     final order = MockData.orders.firstWhere(
       (item) => item.id == 'ord-in-service',
@@ -519,7 +555,10 @@ void main() {
     state.startPlayerOrderVoice(order);
 
     expect(state.activeVoiceRoom?.kind, VoiceRoomKind.order);
-    expect(state.minimizeVoiceRoom(), isFalse);
-    expect(state.voiceRoomMinimized, isFalse);
+    expect(state.minimizeVoiceRoom(), isTrue);
+    expect(state.voiceRoomMinimized, isTrue);
+    expect(state.hasMinimizedVoiceBubble, isTrue);
+    expect(state.hasMinimizedChatVoice, isFalse);
+    expect(state.activeVoiceRoom, isNotNull);
   });
 }

@@ -49,7 +49,7 @@ class SupportGuidedMatcher extends StatelessWidget {
     final prefPart = selectedPrefs.isEmpty
         ? ''
         : '，偏爱「${selectedPrefs.join(' · ')}」';
-    return '你好，我想$selectedScene$prefPart，麻烦帮我推荐合适方案或队友。';
+    return '你好，我想$selectedScene$prefPart，麻烦帮我推荐合适方案或陪玩。';
   }
 
   @override

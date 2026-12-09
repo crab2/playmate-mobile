@@ -13,6 +13,7 @@ import 'package:origin_club/features/account/account_repository.dart';
 import 'package:origin_club/features/auth/auth_models.dart';
 import 'package:origin_club/features/auth/auth_repository.dart';
 import 'package:origin_club/features/auth/club_brand_repository.dart';
+import 'package:origin_club/features/chat/chat_image_picker.dart';
 import 'package:origin_club/features/discovery/home_repository.dart';
 import 'package:origin_club/features/discovery/playmate_catalog_repository.dart';
 import 'package:origin_club/features/discovery/service_catalog_repository.dart';
@@ -26,10 +27,12 @@ class RecordedRequest {
     this.path,
     this.query,
     this.body, {
+    this.rawBody,
     this.auth = true,
   });
   final String method, path;
   final Map<String, dynamic> query, body;
+  final Object? rawBody;
   final bool auth;
 }
 
@@ -50,6 +53,7 @@ class CheckoutTransport implements HttpTransport {
       path,
       query ?? {},
       body is Map<String, dynamic> ? body : {},
+      rawBody: body,
       auth: options.auth,
     );
     calls.add(call);
@@ -60,7 +64,11 @@ class CheckoutTransport implements HttpTransport {
   }
 }
 
-ClubState checkoutState(CheckoutTransport transport, {RealtimeSocket? socket}) {
+ClubState checkoutState(
+  CheckoutTransport transport, {
+  RealtimeSocket? socket,
+  ChatImagePicker? chatImagePicker,
+}) {
   final api = ApiClient(transport);
   final session = SessionStore();
   final state = ClubState(
@@ -79,6 +87,7 @@ ClubState checkoutState(CheckoutTransport transport, {RealtimeSocket? socket}) {
       orders: OrderRepository(api),
       rooms: RoomRepository(api),
       realtime: socket ?? NoopRealtimeSocket(),
+      chatImagePicker: chatImagePicker,
     ),
   );
   state.currentUser = const CurrentAccount(

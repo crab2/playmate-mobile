@@ -17,7 +17,7 @@ const _blankCompanion = Companion(
 );
 
 void main() {
-  testWidgets('无头像陪玩铺满默认队友画像', (tester) async {
+  testWidgets('无头像陪玩铺满默认陪玩画像', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: OriginTheme.dark(),

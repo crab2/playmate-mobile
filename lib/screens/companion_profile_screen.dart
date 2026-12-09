@@ -37,7 +37,7 @@ class CompanionProfileScreen extends StatelessWidget {
             ProfileIdentityCard(
               avatar: OriginMedia(
                 asset: state.isLive ? '' : 'assets/companions/ajie.jpg',
-                url: state.currentUser?.avatarUrl ?? '',
+                url: state.playerAvatarUrl,
                 width: 52,
                 height: 52,
                 fit: BoxFit.cover,

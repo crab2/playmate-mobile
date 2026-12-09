@@ -10,6 +10,52 @@ import 'api_error.dart';
 import 'http_client_setup.dart';
 import 'session_store.dart';
 
+class UploadCancelToken {
+  bool _cancelled = false;
+  final List<void Function()> _listeners = [];
+
+  bool get isCancelled => _cancelled;
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    final callbacks = List<void Function()>.of(_listeners);
+    _listeners.clear();
+    for (final callback in callbacks) {
+      callback();
+    }
+  }
+
+  void Function() addListener(void Function() listener) {
+    if (_cancelled) {
+      listener();
+      return () {};
+    }
+    _listeners.add(listener);
+    return () => _listeners.remove(listener);
+  }
+}
+
+class MultipartFileUpload {
+  const MultipartFileUpload({
+    required this.fieldName,
+    required this.fileName,
+    required this.mimeType,
+    required this.bytes,
+    this.fields = const {},
+    this.onProgress,
+    this.cancelToken,
+  });
+
+  final String fieldName;
+  final String fileName;
+  final String mimeType;
+  final Uint8List bytes;
+  final Map<String, String> fields;
+  final void Function(int percent)? onProgress;
+  final UploadCancelToken? cancelToken;
+}
+
 class HttpResponse {
   const HttpResponse({
     required this.status,
@@ -27,11 +73,13 @@ class HttpRequestOptions {
     this.auth = true,
     this.captureSession = false,
     this.receptionRequestVersion,
+    this.timeout,
   });
 
   final bool auth;
   final bool captureSession;
   final int? receptionRequestVersion;
+  final Duration? timeout;
 }
 
 const receptionProtocolVersion = 1;
@@ -183,7 +231,27 @@ class DioHttpTransport implements HttpTransport {
     }
 
     Object? encodedBody;
-    if (body != null) {
+    MultipartFileUpload? multipart;
+    if (body is MultipartFileUpload) {
+      multipart = body;
+      if (multipart.cancelToken?.isCancelled == true) {
+        throw ApiError(
+          '已取消上传',
+          kind: ApiErrorKind.business,
+          code: 'UPLOAD_CANCELLED',
+          requestId: requestId,
+        );
+      }
+      final mediaType = _parseMediaType(multipart.mimeType);
+      encodedBody = FormData.fromMap({
+        ...multipart.fields,
+        multipart.fieldName: MultipartFile.fromBytes(
+          multipart.bytes,
+          filename: multipart.fileName,
+          contentType: mediaType,
+        ),
+      });
+    } else if (body != null) {
       headers['content-type'] = 'application/json';
       final endpoint = path.split('?').first;
       final payload = _authContextBodyPaths.contains(endpoint) && body is Map
@@ -197,6 +265,22 @@ class DioHttpTransport implements HttpTransport {
       encodedBody = jsonEncode(payload);
     }
 
+    final timeout =
+        options.timeout ??
+        (multipart != null
+            ? const Duration(seconds: 120)
+            : _config.requestTimeout);
+    CancelToken? dioCancelToken;
+    void Function()? removeCancelListener;
+    if (multipart?.cancelToken case final uploadCancel?) {
+      dioCancelToken = CancelToken();
+      removeCancelListener = uploadCancel.addListener(() {
+        if (!dioCancelToken!.isCancelled) {
+          dioCancelToken.cancel('upload_cancelled');
+        }
+      });
+    }
+
     final logUri = path == '/client/auth/refresh-token'
         ? '${uri.origin}${uri.path}'
         : uri.toString();
@@ -207,9 +291,23 @@ class DioHttpTransport implements HttpTransport {
           .request<String>(
             uri.toString(),
             data: encodedBody,
-            options: Options(method: method, headers: headers),
+            cancelToken: dioCancelToken,
+            onSendProgress: multipart?.onProgress == null
+                ? null
+                : (sent, total) {
+                    if (total > 0) {
+                      final percent = ((sent * 100) ~/ total).clamp(0, 99);
+                      multipart!.onProgress!(percent);
+                    }
+                  },
+            options: Options(
+              method: method,
+              headers: headers,
+              sendTimeout: timeout,
+              receiveTimeout: timeout,
+            ),
           )
-          .timeout(_config.requestTimeout);
+          .timeout(timeout);
       debugPrint(
         '[http] ${response.statusCode} $logUri '
         '${DateTime.now().difference(started).inMilliseconds}ms',
@@ -222,7 +320,7 @@ class DioHttpTransport implements HttpTransport {
     } on TimeoutException {
       debugPrint('[http] TIMEOUT $logUri');
       throw ApiError(
-        '网络请求超时',
+        multipart != null ? '附件上传超时' : '网络请求超时',
         kind: ApiErrorKind.timeout,
         code: 'TIMEOUT',
         requestId: requestId,
@@ -230,11 +328,19 @@ class DioHttpTransport implements HttpTransport {
       );
     } on DioException catch (error) {
       debugPrint('[http] FAIL $logUri ${error.type}');
+      if (error.type == DioExceptionType.cancel) {
+        throw ApiError(
+          '已取消上传',
+          kind: ApiErrorKind.business,
+          code: 'UPLOAD_CANCELLED',
+          requestId: requestId,
+        );
+      }
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.receiveTimeout) {
         throw ApiError(
-          '网络请求超时',
+          multipart != null ? '附件上传超时' : '网络请求超时',
           kind: ApiErrorKind.timeout,
           code: 'TIMEOUT',
           requestId: requestId,
@@ -242,12 +348,24 @@ class DioHttpTransport implements HttpTransport {
         );
       }
       throw ApiError(
-        _networkMessage,
+        multipart != null ? '附件上传失败，请检查网络' : _networkMessage,
         kind: ApiErrorKind.network,
         code: 'NETWORK_ERROR',
         requestId: requestId,
         retryable: true,
       );
+    } finally {
+      removeCancelListener?.call();
+    }
+  }
+
+  DioMediaType? _parseMediaType(String mimeType) {
+    final trimmed = mimeType.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      return DioMediaType.parse(trimmed);
+    } catch (_) {
+      return null;
     }
   }
 

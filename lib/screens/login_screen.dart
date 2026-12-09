@@ -6,7 +6,6 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../features/auth/auth_fields.dart';
 import '../features/auth/auth_models.dart';
-import '../features/auth/remembered_account_store.dart';
 import '../widgets/origin_brand_mark.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
@@ -24,15 +23,11 @@ class _LoginScreenState extends State<LoginScreen> {
   final mobileController = TextEditingController();
   final passwordController = TextEditingController();
   bool obscure = true;
-  bool remember = true;
   bool submitting = false;
   bool brandLoading = true;
   String error = '';
   ClubBrand? brand;
   String? brandError;
-
-  RememberedAccountStore get _remembered =>
-      RememberedAccountStore(ClubScope.of(context).tenantCode);
 
   bool get _brandDisabled => brand?.disabled == true;
 
@@ -42,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _bootstrap();
+      if (mounted) _loadBrand();
     });
   }
 
@@ -51,14 +46,6 @@ class _LoginScreenState extends State<LoginScreen> {
     mobileController.dispose();
     passwordController.dispose();
     super.dispose();
-  }
-
-  Future<void> _bootstrap() async {
-    final remembered = await _remembered.read();
-    if (mounted && remembered.isNotEmpty) {
-      mobileController.text = remembered;
-    }
-    await _loadBrand();
   }
 
   Future<void> _loadBrand() async {
@@ -72,7 +59,6 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         brand = result;
         brandLoading = false;
-        brandError = result.disabled ? '当前俱乐部已关闭，暂不可登录' : null;
       });
     } on ApiError catch (err) {
       if (!mounted) return;
@@ -114,11 +100,6 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await ClubScope.of(context).login(mobile: mobile, password: password);
-      if (remember) {
-        await _remembered.write(mobile);
-      } else {
-        await _remembered.clear();
-      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiError catch (err) {
@@ -143,17 +124,14 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ClubScope.of(context);
-    final title = brand?.displayName.isNotEmpty == true
-        ? brand!.displayName
-        : state.isLive
-        ? '俱乐部'
-        : '起源电竞';
-    final hasBrandFailure = brandError != null || _brandDisabled;
+    final name = brand?.displayName ?? '';
+    final slogan = brand?.brandSlogan ?? '';
+    final brandSubtitle = slogan.isEmpty ? '使用已注册手机号登录俱乐部账号' : slogan;
+    final statusMessage = _brandDisabled ? '当前俱乐部已关闭，暂不可登录' : brandError;
+    final hasBrandFailure = statusMessage != null;
     final subtitle = brandLoading
         ? '正在同步店铺品牌信息…'
-        : hasBrandFailure
-        ? (brandError ?? '当前俱乐部已关闭，暂不可登录')
-        : '使用已注册手机号登录俱乐部账号';
+        : statusMessage ?? brandSubtitle;
 
     return DetailScaffold(
       title: '登录',
@@ -204,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const OriginBrandMark(size: 58),
                 const SizedBox(height: 12),
                 Text(
-                  brandLoading ? '正在加载…' : title,
+                  brandLoading ? '正在加载…' : (name.isEmpty ? '俱乐部' : name),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
@@ -251,10 +229,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ),
-          const TwitchSectionHeader(
-            title: '账号登录',
-            accent: OriginColors.signal,
-          ),
+          const TwitchSectionHeader(title: '账号登录', accent: OriginColors.signal),
           TwitchCard(
             backgroundColor: TwitchDiscoveryColors.cardGlass,
             child: Column(
@@ -265,7 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   enabled: !_loginBlocked && !submitting,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.username],
+                  autofillHints: null,
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(11),
@@ -318,23 +293,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                CheckboxListTile(
-                  value: remember,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text(
-                    '记住当前账号',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: const Text(
-                    '仅保存手机号，不保存密码',
-                    style: TextStyle(fontSize: 11.5, color: OriginColors.muted),
-                  ),
-                  onChanged: _loginBlocked
-                      ? null
-                      : (value) => setState(() => remember = value ?? true),
                 ),
                 if (error.isNotEmpty) ...[
                   const SizedBox(height: 6),

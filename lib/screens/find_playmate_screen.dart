@@ -100,7 +100,7 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
         value: FindMethod.companions,
         buttonKey: const Key('find-companions'),
         label: '陪玩',
-        subtitle: onlineCount > 0 ? '$onlineCount 人可约' : '队友大厅',
+        subtitle: onlineCount > 0 ? '$onlineCount 人可约' : '陪玩大厅',
         icon: Icons.sports_esports_rounded,
         accent: TwitchDiscoveryColors.companionViolet,
         showLiveDot: onlineCount > 0,

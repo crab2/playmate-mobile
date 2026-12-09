@@ -1,5 +1,6 @@
 import '../features/discovery/service_catalog_repository.dart';
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
@@ -8,6 +9,12 @@ import 'package:uuid/uuid.dart';
 
 import '../features/auth/auth_models.dart';
 import '../features/account/account_models.dart';
+import '../features/account/profile_text.dart';
+import '../features/chat/chat_attachment_models.dart';
+import '../features/chat/chat_attachment_repository.dart';
+import '../features/chat/chat_image_picker.dart';
+import '../features/chat/chat_presets.dart';
+import '../features/chat/meme_sticker_repository.dart';
 import '../features/notices/notice_repository.dart';
 import '../features/orders/order_realtime.dart';
 import '../features/orders/order_repository.dart';
@@ -18,7 +25,8 @@ import '../features/orders/room_repository.dart';
 import '../features/orders/voice_call_state.dart';
 import '../features/voice/voice_engine.dart';
 import 'api/json_codec.dart';
-import 'api/http_transport.dart' show receptionProtocolVersion;
+import 'api/http_transport.dart'
+    show UploadCancelToken, receptionProtocolVersion;
 import 'api/realtime_socket.dart';
 import 'api/api_error.dart';
 import '../features/reception/reception_repository.dart';
@@ -26,6 +34,8 @@ import '../features/wallet/recharge_repository.dart';
 import '../features/wallet/wallet_repository.dart';
 import '../features/wallet/companion_gifts.dart';
 import 'app_container.dart';
+import 'config/app_config.dart';
+import '../features/discovery/home_swipe_hud_policy.dart';
 import '../features/discovery/playmate_catalog_repository.dart';
 import 'companion_workspace_data.dart';
 import 'companion_workspace_models.dart';
@@ -35,12 +45,16 @@ import 'voice_room_models.dart';
 
 typedef NoticeSession = ({CurrentAccount account, int generation});
 
+enum VoiceRoomStartStage { none, needsPlayerRequest, awaitingPlaymates }
+
 class ClubState extends ChangeNotifier {
   ClubState({
     CompanionApplicationStatus companionApplicationStatus =
         CompanionApplicationStatus.approved,
     AppContainer? container,
+    HomeSwipeHudPolicy? homeSwipeHud,
   }) : _container = container,
+       _demoHomeSwipeHud = homeSwipeHud ?? HomeSwipeHudPolicy(),
        isLive = container != null,
        companionApplicationStatus = container != null
            ? CompanionApplicationStatus.notApplied
@@ -60,7 +74,12 @@ class ClubState extends ChangeNotifier {
   }
 
   final AppContainer? _container;
+  final HomeSwipeHudPolicy _demoHomeSwipeHud;
+  late final ChatImagePicker _demoImagePicker = DeviceChatImagePicker();
   final bool isLive;
+
+  HomeSwipeHudPolicy get homeSwipeHud =>
+      _container?.homeSwipeHud ?? _demoHomeSwipeHud;
   OrderRealtimeCoordinator? _orderRealtime;
   NoticeSession? _unreadSession;
   Future<void>? _unreadRequest;
@@ -74,6 +93,8 @@ class ClubState extends ChangeNotifier {
   List<HomeBanner> banners = const [];
   CurrentAccount? currentUser;
   AccountProfile? _playerProfile;
+  List<FavoriteGameOption>? _favoriteGameOptions;
+  Uint8List? _demoAvatarBytes;
   WalletSummary? _playerWallet;
   Future<WalletSummary>? _walletRequest;
   bool catalogLoading = false;
@@ -89,6 +110,12 @@ class ClubState extends ChangeNotifier {
   RealtimeSocket? get chatSocket => _container?.realtime;
   RoomRepository? get rooms => _container?.rooms;
   CompanionGifts? get gifts => _container?.gifts;
+  ChatAttachmentRepository? get chatAttachments => _container?.chatAttachments;
+  MemeStickerRepository? get memeStickers => _container?.memeStickers;
+  ChatImagePicker get chatImagePicker =>
+      _container?.chatImagePicker ?? _demoImagePicker;
+  bool get rechargeEnabled => _container?.tenant.rechargeEnabled ?? true;
+  Future<void> refreshWalletBalanceQuietly() => _refreshWalletQuietly();
   Future<void> sendCompanionGift(
     Companion receiver,
     CompanionGift gift,
@@ -134,6 +161,8 @@ class ClubState extends ChangeNotifier {
       _container?.tenant.playerRegisterEnabled ?? true;
 
   String get tenantCode => _container?.config.tenantCode ?? 'CJZQ';
+  String get apiBaseUrl =>
+      _container?.config.apiBaseUrl ?? AppConfig.current.apiBaseUrl;
 
   List<ClubService> get services =>
       isLive ? _services : List.unmodifiable(_services);
@@ -153,8 +182,30 @@ class ClubState extends ChangeNotifier {
     playmate: true,
   );
 
+  static const demoFavoriteGameOptions = <FavoriteGameOption>[
+    FavoriteGameOption(code: 'PEACE_ELITE', name: '和平精英'),
+    FavoriteGameOption(code: 'VALORANT', name: 'VALORANT'),
+    FavoriteGameOption(code: 'NSH_MOBILE', name: '逆水寒手游'),
+    FavoriteGameOption(code: 'HONOR_OF_KINGS', name: '王者荣耀'),
+    FavoriteGameOption(code: 'LOL', name: '英雄联盟'),
+    FavoriteGameOption(code: 'GOLDEN_SPATULA', name: '金铲铲之战'),
+    FavoriteGameOption(code: 'NARAKA', name: '永劫无间'),
+    FavoriteGameOption(code: 'APEX', name: 'Apex 英雄'),
+  ];
+
   AccountProfile? get playerProfile =>
       _playerProfile ?? (isLive ? null : _demoPlayer);
+
+  Uint8List? get demoAvatarBytes => isLive ? null : _demoAvatarBytes;
+
+  String get playerAvatarUrl {
+    final profile = playerProfile;
+    if (profile != null) return profile.avatarUrl;
+    return currentUser?.avatarUrl ?? '';
+  }
+
+  List<FavoriteGameOption>? get cachedFavoriteGameOptions =>
+      isLive ? _favoriteGameOptions : demoFavoriteGameOptions;
 
   bool get profileSexLocked =>
       currentUser?.playmate == true ||
@@ -164,41 +215,106 @@ class ClubState extends ChangeNotifier {
   Future<AccountProfile> readPlayerProfile() async {
     if (!isLive) return playerProfile!;
     final owner = currentUser;
-    _requireProfileOwner(owner);
+    final generation = sessionGeneration;
+    _requireProfileOwner(owner, generation: generation);
     final profile = await _container!.account.me();
-    _requireProfileOwner(owner, profile.id);
+    _requireProfileOwner(owner, id: profile.id, generation: generation);
     _playerProfile = profile;
     notifyListeners();
     return profile;
+  }
+
+  Future<List<FavoriteGameOption>> readFavoriteGameOptions({
+    bool force = false,
+  }) async {
+    if (!isLive) return demoFavoriteGameOptions;
+    if (!force && _favoriteGameOptions != null) {
+      return _favoriteGameOptions!;
+    }
+    final owner = currentUser;
+    final generation = sessionGeneration;
+    _requireProfileOwner(owner, generation: generation);
+    final options = await _container!.account.listFavoriteGameOptions();
+    _requireProfileOwner(owner, generation: generation);
+    _favoriteGameOptions = List.unmodifiable(options);
+    return _favoriteGameOptions!;
+  }
+
+  Future<String> uploadPlayerAvatar({
+    required Uint8List bytes,
+    required String fileName,
+    String mimeType = 'image/png',
+  }) async {
+    final owner = currentUser;
+    final generation = sessionGeneration;
+    _requireProfileOwner(owner, generation: generation);
+    if (!isLive) {
+      _demoAvatarBytes = bytes;
+      notifyListeners();
+      return 'demo-avatar://${DateTime.now().millisecondsSinceEpoch}';
+    }
+    final previewUrl = await _container!.account.uploadAvatar(
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+    _requireProfileOwner(owner, generation: generation);
+    return previewUrl;
+  }
+
+  Future<AccountProfile> savePlayerProfilePatch(
+    AccountProfile before,
+    Map<String, dynamic> patch,
+  ) async {
+    final owner = currentUser;
+    final generation = sessionGeneration;
+    _requireProfileOwner(owner, id: before.id, generation: generation);
+    if ((profileSexLocked || before.playmate) && patch.containsKey('sex')) {
+      throw const ApiError('已认证陪玩的性别不能修改', kind: ApiErrorKind.business);
+    }
+    if ((playerProfile?.birthday.isNotEmpty == true ||
+            before.birthday.isNotEmpty) &&
+        patch.containsKey('birthday')) {
+      throw const ApiError('生日已设置，修改请联系客服', kind: ApiErrorKind.business);
+    }
+    if (patch.isEmpty) return playerProfile ?? before;
+    final saved = isLive
+        ? await _container!.account.updateProfile(patch)
+        : applyAccountProfilePatch(
+            before,
+            patch,
+            options: demoFavoriteGameOptions,
+          );
+    _requireProfileOwner(owner, id: saved.id, generation: generation);
+    _playerProfile = saved;
+    notifyListeners();
+    return saved;
   }
 
   Future<void> savePlayerProfile(
     AccountProfile before,
     AccountProfile edited,
   ) async {
-    final owner = currentUser;
-    _requireProfileOwner(owner, before.id);
-    if (playerProfile != before) {
-      throw const ApiError('个人资料已更新，请重新打开编辑页', kind: ApiErrorKind.business);
-    }
-    final changes = edited.changesFrom(before);
-    if (profileSexLocked && changes.containsKey('sex')) {
-      throw const ApiError('已认证陪玩的性别不能修改', kind: ApiErrorKind.business);
-    }
-    if (changes.isEmpty) return;
-    final saved = isLive
-        ? await _container!.account.updateProfile(changes)
-        : edited;
-    _requireProfileOwner(owner, saved.id);
-    _playerProfile = saved;
-    notifyListeners();
+    final changes = edited.changesFrom(
+      before,
+      sexLocked: profileSexLocked || before.playmate,
+      birthdayLocked:
+          playerProfile?.birthday.isNotEmpty == true ||
+          before.birthday.isNotEmpty,
+    );
+    await savePlayerProfilePatch(before, changes);
   }
 
-  void _requireProfileOwner(CurrentAccount? owner, [String? id]) {
+  void _requireProfileOwner(
+    CurrentAccount? owner, {
+    String? id,
+    int? generation,
+  }) {
     if (!authenticated ||
         (isLive &&
             (owner == null ||
                 owner != currentUser ||
+                (generation != null && generation != sessionGeneration) ||
                 (id != null && id != owner.id)))) {
       throw const ApiError(
         '登录状态已变化，请重新打开我的页面',
@@ -246,6 +362,9 @@ class ClubState extends ChangeNotifier {
   bool voiceMicrophoneMuted = false;
   bool voiceSpeakerEnabled = true;
   bool _voiceToggleBusy = false;
+  int _voiceEpoch = 0;
+  Future<bool>? _connectingVoiceFuture;
+  String? _connectingVoiceRoomId;
   DateTime? voiceConnectedAt;
   Set<String> remoteRtcUserIds = const {};
   Set<String> speakingRtcUserIds = const {};
@@ -301,7 +420,15 @@ class ClubState extends ChangeNotifier {
   bool get hasMinimizedVoiceRoom =>
       activeVoiceRoom != null && voiceRoomMinimized;
 
-  ClubOrder? get pendingVoiceRoomStartOrder {
+  bool get hasMinimizedVoiceBubble =>
+      hasMinimizedVoiceRoom &&
+      (activeVoiceRoom?.usesFloatingBubble ?? false);
+
+  bool get hasMinimizedChatVoice =>
+      hasMinimizedVoiceRoom &&
+      activeVoiceRoom?.kind == VoiceRoomKind.chat;
+
+  ClubOrder? get activeVoiceRoomOrder {
     final session = activeVoiceRoom;
     if (!isLive ||
         session == null ||
@@ -312,7 +439,6 @@ class ClubState extends ChangeNotifier {
     final order = orderById(session.orderId);
     final userId = currentUser?.id ?? '';
     if (order == null ||
-        !order.awaitingStartConfirmation ||
         order.orderRoomId.isEmpty ||
         order.orderRoomId != session.roomId ||
         userId.isEmpty ||
@@ -322,17 +448,54 @@ class ClubState extends ChangeNotifier {
     return order;
   }
 
-  bool get canConfirmVoiceRoomStart {
-    final order = pendingVoiceRoomStartOrder;
+  VoiceRoomStartStage get voiceRoomStartStage {
+    final order = activeVoiceRoomOrder;
+    if (order == null) return VoiceRoomStartStage.none;
+    if (order.awaitingPlaymatesStartConfirmation) {
+      return VoiceRoomStartStage.awaitingPlaymates;
+    }
+    if (order.needsPlayerStartRequest) {
+      return VoiceRoomStartStage.needsPlayerRequest;
+    }
+    return VoiceRoomStartStage.none;
+  }
+
+  ClubOrder? get voiceRoomStartOrder =>
+      voiceRoomStartStage == VoiceRoomStartStage.none
+      ? null
+      : activeVoiceRoomOrder;
+
+  bool get _hasOpenActiveOrderRoom {
+    final room = activeOrderRoom;
+    return room != null &&
+        room.id == activeVoiceRoom?.roomId &&
+        !room.isClosed;
+  }
+
+  bool get canRequestVoiceRoomStart {
+    final order = activeVoiceRoomOrder;
     final room = activeOrderRoom;
     if (order == null ||
-        room == null ||
-        room.id != activeVoiceRoom?.roomId ||
-        room.status.toUpperCase() == 'CLOSED') {
+        voiceRoomStartStage != VoiceRoomStartStage.needsPlayerRequest ||
+        !_hasOpenActiveOrderRoom ||
+        room == null) {
       return false;
     }
-    return order.availableActions.contains('CONFIRM_START_SERVICE') ||
-        room.orderActions.contains('CONFIRM_START_SERVICE');
+    return order.availableActions.contains('REQUEST_START_SERVICE') ||
+        room.orderActions.contains('REQUEST_START_SERVICE');
+  }
+
+  bool get canCancelVoiceRoomStartRequest {
+    final order = activeVoiceRoomOrder;
+    final room = activeOrderRoom;
+    if (order == null ||
+        voiceRoomStartStage != VoiceRoomStartStage.awaitingPlaymates ||
+        !_hasOpenActiveOrderRoom ||
+        room == null) {
+      return false;
+    }
+    return order.availableActions.contains('CANCEL_START_SERVICE_REQUEST') ||
+        room.orderActions.contains('CANCEL_START_SERVICE_REQUEST');
   }
 
   /// 与 PC「开启语音」一致：上报 CONNECTED 后才算语音在线。
@@ -612,11 +775,17 @@ class ClubState extends ChangeNotifier {
 
   Future<void> enterPlayerOrderRoom(ClubOrder order) async {
     if (!isLive || _container == null) {
+      if (activeVoiceRoom?.kind == VoiceRoomKind.order &&
+          activeVoiceRoom?.orderNumber == order.number) {
+        expandVoiceRoom();
+        return;
+      }
       startPlayerOrderVoice(order);
       return;
     }
     if (activeVoiceRoom?.roomId == order.resolvedRoomId &&
-        voicePhase == 'connected') {
+        (voicePhase == 'connected' || voicePhase == 'connecting')) {
+      expandVoiceRoom();
       return;
     }
     if (activeVoiceRoom != null &&
@@ -697,32 +866,68 @@ class ClubState extends ChangeNotifier {
   Future<bool> _connectRoomVoiceCore(
     String roomId, {
     required bool isChat,
-  }) async {
+  }) {
     final container = _container;
-    if (!isLive || container == null) return false;
+    if (!isLive || container == null) return Future<bool>.value(false);
+    if (_connectingVoiceFuture != null &&
+        _connectingVoiceRoomId == roomId &&
+        voicePhase == 'connecting') {
+      return _connectingVoiceFuture!;
+    }
+    final epoch = ++_voiceEpoch;
+    late final Future<bool> request;
+    request = _runConnectRoomVoice(
+      container: container,
+      roomId: roomId,
+      isChat: isChat,
+      epoch: epoch,
+    ).whenComplete(() {
+      if (identical(_connectingVoiceFuture, request)) {
+        _connectingVoiceFuture = null;
+        _connectingVoiceRoomId = null;
+      }
+    });
+    _connectingVoiceFuture = request;
+    _connectingVoiceRoomId = roomId;
+    return request;
+  }
+
+  Future<bool> _runConnectRoomVoice({
+    required AppContainer container,
+    required String roomId,
+    required bool isChat,
+    required int epoch,
+  }) async {
+    bool isStale() => epoch != _voiceEpoch || activeVoiceRoom?.roomId != roomId;
+
     voicePhase = 'connecting';
     voiceStatusLabel = '正在连接实时语音';
     notifyListeners();
     try {
       await _ensureMicrophoneReady();
+      if (isStale()) return false;
       final credential = await container.rooms.trtcCredential(roomId);
       if (!credential.isValid) {
         throw const ApiError('语音凭证无效，请稍后重试', kind: ApiErrorKind.business);
       }
-      if (activeVoiceRoom?.roomId != roomId) return false;
+      if (isStale()) return false;
       localRtcUserId = credential.rtcUserId;
       debugPrint(
         '[trtc] enter sdkAppId=${credential.sdkAppId} '
         'rtcUserId=${credential.rtcUserId} room=${credential.strRoomId}',
       );
       await container.voice.enter(credential);
-      if (activeVoiceRoom?.roomId != roomId) {
-        await container.voice.exit().catchError((_) {});
+      if (isStale()) {
+        if (activeVoiceRoom == null && container.voice.connected) {
+          await container.voice.exit().catchError((_) {});
+        }
         return false;
       }
       await container.rooms.reportPresence(roomId, 'CONNECTED');
-      if (activeVoiceRoom?.roomId != roomId) {
-        await container.voice.exit().catchError((_) {});
+      if (isStale()) {
+        if (activeVoiceRoom == null && container.voice.connected) {
+          await container.voice.exit().catchError((_) {});
+        }
         return false;
       }
       voicePhase = 'connected';
@@ -735,6 +940,7 @@ class ClubState extends ChangeNotifier {
       }
       _startPresenceHeartbeat(roomId);
       notifyListeners();
+      if (isStale()) return true;
       if (isChat) {
         await syncChatVoiceRoom(roomId);
       } else {
@@ -742,6 +948,7 @@ class ClubState extends ChangeNotifier {
       }
       return true;
     } on ApiError catch (error) {
+      if (isStale()) return false;
       voicePhase = 'failed';
       voiceStatusLabel = error.message;
       if (isChat) chatVoiceNotices[roomId] = error.message;
@@ -749,9 +956,11 @@ class ClubState extends ChangeNotifier {
       return false;
     } catch (error) {
       debugPrint('[trtc] connect failed: $error');
+      if (isStale()) return false;
       try {
         await container.rooms.reportPresence(roomId, 'CONNECT_FAILED');
       } catch (_) {}
+      if (isStale()) return false;
       voicePhase = 'failed';
       voiceStatusLabel = '语音连接失败，可继续文字沟通';
       if (isChat) chatVoiceNotices[roomId] = voiceStatusLabel;
@@ -783,28 +992,32 @@ class ClubState extends ChangeNotifier {
   }
 
   Future<void> _disconnectOrderVoice({bool leaveChatSocket = true}) async {
+    final disconnectEpoch = ++_voiceEpoch;
+    _connectingVoiceFuture = null;
+    _connectingVoiceRoomId = null;
     if (leaveChatSocket) {
       _leaveActiveChatSocket();
     }
     _presenceHeartbeat?.cancel();
     _presenceHeartbeat = null;
     final roomId = activeVoiceRoom?.roomId ?? '';
-    final container = _container;
-    if (container == null) return;
-    try {
-      await container.voice.exit();
-    } catch (_) {}
-    if (roomId.isNotEmpty) {
-      try {
-        await container.rooms.reportPresence(roomId, 'DISCONNECTED');
-      } catch (_) {}
-    }
     voicePhase = 'idle';
     voiceStatusLabel = '';
     voiceConnectedAt = null;
     remoteRtcUserIds = const {};
     speakingRtcUserIds = const {};
     localRtcUserId = null;
+    final container = _container;
+    if (container == null) return;
+    try {
+      await container.voice.exit();
+    } catch (_) {}
+    if (roomId.isNotEmpty &&
+        (disconnectEpoch == _voiceEpoch || activeVoiceRoom?.roomId != roomId)) {
+      try {
+        await container.rooms.reportPresence(roomId, 'DISCONNECTED');
+      } catch (_) {}
+    }
   }
 
   void cacheChatRoomSnapshot(OrderRoomSnapshot room) {
@@ -1601,9 +1814,335 @@ class ClubState extends ChangeNotifier {
     return activeOrderRoom?.chatRoomId ?? '';
   }
 
+  final Map<String, UploadCancelToken> _activeRoomUploadCancels = {};
+  final Map<
+    String,
+    ({
+      String chatRoomId,
+      String? roomId,
+      int messageType,
+      ChatPickedImage? image,
+      ChatAttachmentUploadResult? uploaded,
+      String? content,
+      ChatAttachmentContent? preview,
+    })
+  >
+  _activeRoomPendingRetries = {};
+
   Future<void> sendActiveRoomMessage(String content, {String? roomId}) async {
     final trimmed = content.trim();
     if (trimmed.isEmpty) return;
+    await _sendActiveRoomPayload(
+      messageType: 1,
+      content: trimmed,
+      roomId: roomId,
+    );
+  }
+
+  Future<void> sendActiveRoomSticker(
+    MemeSticker sticker, {
+    String? roomId,
+  }) async {
+    if (!RegExp(r'^\d+$').hasMatch(sticker.id)) {
+      throw const ApiError('表情标识无效', kind: ApiErrorKind.business);
+    }
+    final chatRoomId = _activeChatRoomId;
+    if (!isLive || _container == null) {
+      throw const ApiError('当前聊天通道暂不支持公共表情', kind: ApiErrorKind.business);
+    }
+    if (chatRoomId.isEmpty ||
+        activeOrderRoom?.joined == false ||
+        (roomId != null && activeOrderRoom?.id != roomId)) {
+      throw const ApiError('文字房间尚未就绪，请稍后重试', kind: ApiErrorKind.business);
+    }
+    final clientMessageId = const Uuid().v4();
+    final payloadContent = buildStickerMessageContentJson(sticker.id);
+    final preview = ChatAttachmentContent(
+      stickerId: sticker.id,
+      sha256: sticker.sha256,
+      fileId: sticker.id,
+      fileName: sticker.title,
+      mimeType: sticker.mimeType,
+      sizeBytes: sticker.sizeBytes,
+      url: trustedMemeStickerMediaUrl(sticker) ?? '',
+    );
+    _upsertOptimisticActiveMessage(
+      RoomChatMessage(
+        id: clientMessageId,
+        clientMessageId: clientMessageId,
+        roomId: chatRoomId,
+        senderName: playerDisplayName,
+        mine: true,
+        messageType: 4,
+        content: payloadContent,
+        localStatus: 'sending',
+        localPreviewAttachment: preview,
+      ),
+    );
+    _activeRoomPendingRetries[clientMessageId] = (
+      chatRoomId: chatRoomId,
+      roomId: roomId,
+      messageType: 4,
+      image: null,
+      uploaded: null,
+      content: payloadContent,
+      preview: preview,
+    );
+    try {
+      await _sendActiveRoomPayload(
+        messageType: 4,
+        content: payloadContent,
+        roomId: roomId,
+        clientMessageId: clientMessageId,
+      );
+      _activeRoomPendingRetries.remove(clientMessageId);
+    } catch (error) {
+      final msg = error is ApiError ? error.message : '表情发送失败，请重试';
+      _updateOptimisticActiveMessage(
+        clientMessageId,
+        (current) => current.copyWith(localStatus: 'failed', errorMessage: msg),
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> sendActiveRoomImage(
+    ChatPickedImage image, {
+    String? roomId,
+  }) async {
+    final invalid = validateChatImage(
+      bytes: image.bytes,
+      fileName: image.fileName,
+      mimeType: image.mimeType,
+    );
+    if (invalid != null) {
+      throw ApiError(invalid, kind: ApiErrorKind.business);
+    }
+    if (_activeRoomUploadCancels.length >= chatMaxBatchImages) {
+      throw const ApiError('同时最多上传 3 张图片，请稍候', kind: ApiErrorKind.business);
+    }
+    final chatRoomId = _activeChatRoomId;
+    if (!isLive || _container == null) {
+      throw const ApiError('当前聊天通道暂不支持发送图片', kind: ApiErrorKind.business);
+    }
+    if (chatRoomId.isEmpty ||
+        activeOrderRoom?.joined == false ||
+        (roomId != null && activeOrderRoom?.id != roomId)) {
+      throw const ApiError('文字房间尚未就绪，请稍后重试', kind: ApiErrorKind.business);
+    }
+    final clientMessageId = const Uuid().v4();
+    await _runActiveRoomImageUpload(
+      clientMessageId: clientMessageId,
+      chatRoomId: chatRoomId,
+      roomId: roomId,
+      image: image,
+      existingUpload: null,
+    );
+  }
+
+  void cancelActiveRoomUpload(String clientMessageId) {
+    final token = _activeRoomUploadCancels.remove(clientMessageId);
+    token?.cancel();
+    _activeRoomPendingRetries.remove(clientMessageId);
+    final next = roomMessages
+        .where((item) => item.clientMessageId != clientMessageId)
+        .toList();
+    if (next.length != roomMessages.length) {
+      roomMessages = next;
+      notifyListeners();
+    }
+  }
+
+  Future<void> retryActiveRoomMessage(String clientMessageId) async {
+    final saved = _activeRoomPendingRetries[clientMessageId];
+    if (saved == null) return;
+    if (saved.chatRoomId != _activeChatRoomId) {
+      throw const ApiError('当前会话已变化，无法重试', kind: ApiErrorKind.business);
+    }
+    if (saved.image != null || saved.uploaded != null) {
+      await _runActiveRoomImageUpload(
+        clientMessageId: clientMessageId,
+        chatRoomId: saved.chatRoomId,
+        roomId: saved.roomId,
+        image: saved.image,
+        existingUpload: saved.uploaded,
+      );
+      return;
+    }
+    final content = saved.content;
+    if (content == null || content.isEmpty) return;
+    _updateOptimisticActiveMessage(
+      clientMessageId,
+      (current) =>
+          current.copyWith(localStatus: 'sending', clearErrorMessage: true),
+    );
+    try {
+      await _sendActiveRoomPayload(
+        messageType: saved.messageType,
+        content: content,
+        roomId: saved.roomId,
+        clientMessageId: clientMessageId,
+      );
+      _activeRoomPendingRetries.remove(clientMessageId);
+    } catch (error) {
+      final msg = error is ApiError ? error.message : '发送失败，请重试';
+      _updateOptimisticActiveMessage(
+        clientMessageId,
+        (current) => current.copyWith(localStatus: 'failed', errorMessage: msg),
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> _runActiveRoomImageUpload({
+    required String clientMessageId,
+    required String chatRoomId,
+    required String? roomId,
+    required ChatPickedImage? image,
+    required ChatAttachmentUploadResult? existingUpload,
+  }) async {
+    final epoch = _orderRoomEpoch;
+    final generation = sessionGeneration;
+    bool current() =>
+        epoch == _orderRoomEpoch &&
+        generation == sessionGeneration &&
+        chatRoomId == _activeChatRoomId;
+
+    final cancelToken = UploadCancelToken();
+    _activeRoomUploadCancels[clientMessageId] = cancelToken;
+    _upsertOptimisticActiveMessage(
+      RoomChatMessage(
+        id: clientMessageId,
+        clientMessageId: clientMessageId,
+        roomId: chatRoomId,
+        senderName: playerDisplayName,
+        mine: true,
+        messageType: 4,
+        content: existingUpload != null
+            ? buildAttachmentContentJson(existingUpload)
+            : '',
+        localStatus: 'sending',
+        uploadProgress: existingUpload != null ? null : 0,
+        localImageBytes: image?.bytes,
+      ),
+    );
+    _activeRoomPendingRetries[clientMessageId] = (
+      chatRoomId: chatRoomId,
+      roomId: roomId,
+      messageType: 4,
+      image: image,
+      uploaded: existingUpload,
+      content: null,
+      preview: null,
+    );
+    ChatAttachmentUploadResult? uploaded = existingUpload;
+    try {
+      if (uploaded == null) {
+        if (image == null) {
+          throw const ApiError('待上传图片已失效，请重新选择', kind: ApiErrorKind.business);
+        }
+        uploaded = await _container!.chatAttachments.uploadImage(
+          image,
+          cancelToken: cancelToken,
+          onProgress: (percent) {
+            if (!current() || cancelToken.isCancelled) return;
+            _updateOptimisticActiveMessage(
+              clientMessageId,
+              (item) => item.copyWith(uploadProgress: percent),
+            );
+          },
+        );
+        if (!current() || cancelToken.isCancelled) return;
+        _activeRoomPendingRetries[clientMessageId] = (
+          chatRoomId: chatRoomId,
+          roomId: roomId,
+          messageType: 4,
+          image: image,
+          uploaded: uploaded,
+          content: null,
+          preview: null,
+        );
+        _updateOptimisticActiveMessage(
+          clientMessageId,
+          (item) => item.copyWith(clearUploadProgress: true),
+        );
+      }
+      _activeRoomUploadCancels.remove(clientMessageId);
+      final payloadJson = buildAttachmentContentJson(uploaded);
+      await _sendActiveRoomPayload(
+        messageType: 4,
+        content: payloadJson,
+        roomId: roomId,
+        clientMessageId: clientMessageId,
+      );
+      _activeRoomPendingRetries.remove(clientMessageId);
+    } on ApiError catch (error) {
+      _activeRoomUploadCancels.remove(clientMessageId);
+      if (error.code == 'UPLOAD_CANCELLED' || cancelToken.isCancelled) {
+        _activeRoomPendingRetries.remove(clientMessageId);
+        return;
+      }
+      if (!current()) return;
+      _updateOptimisticActiveMessage(
+        clientMessageId,
+        (item) => item.copyWith(
+          localStatus: 'failed',
+          clearUploadProgress: true,
+          errorMessage: error.message,
+        ),
+      );
+      rethrow;
+    } catch (_) {
+      _activeRoomUploadCancels.remove(clientMessageId);
+      if (cancelToken.isCancelled || !current()) return;
+      _updateOptimisticActiveMessage(
+        clientMessageId,
+        (item) => item.copyWith(
+          localStatus: 'failed',
+          clearUploadProgress: true,
+          errorMessage: '图片发送失败，请重试',
+        ),
+      );
+      throw const ApiError('图片发送失败，请重试', kind: ApiErrorKind.network);
+    }
+  }
+
+  void _upsertOptimisticActiveMessage(RoomChatMessage message) {
+    final next = [...roomMessages];
+    final index = next.indexWhere(
+      (item) =>
+          item.clientMessageId.isNotEmpty &&
+          item.clientMessageId == message.clientMessageId,
+    );
+    if (index >= 0) {
+      next[index] = message;
+    } else {
+      next.add(message);
+    }
+    roomMessages = next;
+    notifyListeners();
+  }
+
+  void _updateOptimisticActiveMessage(
+    String clientMessageId,
+    RoomChatMessage Function(RoomChatMessage current) update,
+  ) {
+    final index = roomMessages.indexWhere(
+      (item) => item.clientMessageId == clientMessageId,
+    );
+    if (index < 0) return;
+    final next = [...roomMessages];
+    next[index] = update(next[index]);
+    roomMessages = next;
+    notifyListeners();
+  }
+
+  Future<void> _sendActiveRoomPayload({
+    required int messageType,
+    required String content,
+    String? roomId,
+    String? clientMessageId,
+  }) async {
     final chatRoomId = _activeChatRoomId;
     if (!isLive || _container == null) {
       throw const ApiError('当前不能发送房间消息', kind: ApiErrorKind.business);
@@ -1622,30 +2161,35 @@ class ClubState extends ChangeNotifier {
     _joinActiveChatSocket();
     RoomChatMessage message;
     final socket = _container.realtime;
-    final clientMessageId = const Uuid().v4();
+    final id = clientMessageId ?? const Uuid().v4();
+    Future<RoomChatMessage> sendViaHttp() => messageType == 1
+        ? _container.rooms.sendMessage(
+            chatRoomId: chatRoomId,
+            content: content,
+            clientMessageId: id,
+          )
+        : _container.rooms.sendTypedMessage(
+            chatRoomId: chatRoomId,
+            messageType: messageType,
+            content: content,
+            clientMessageId: id,
+          );
     if (socket.status == RealtimeSocketStatus.open) {
       try {
         message = await _sendChatViaSocket(
           chatRoomId,
-          trimmed,
-          clientMessageId,
+          content,
+          id,
+          messageType: messageType,
         );
       } catch (_) {
         if (!current()) {
           throw const ApiError('房间已切换，请返回原会话查看消息', kind: ApiErrorKind.business);
         }
-        message = await _container.rooms.sendMessage(
-          chatRoomId: chatRoomId,
-          content: trimmed,
-          clientMessageId: clientMessageId,
-        );
+        message = await sendViaHttp();
       }
     } else {
-      message = await _container.rooms.sendMessage(
-        chatRoomId: chatRoomId,
-        content: trimmed,
-        clientMessageId: clientMessageId,
-      );
+      message = await sendViaHttp();
     }
     if (current()) _mergeRoomMessages([message]);
   }
@@ -1653,8 +2197,9 @@ class ClubState extends ChangeNotifier {
   Future<RoomChatMessage> _sendChatViaSocket(
     String chatRoomId,
     String content,
-    String clientMessageId,
-  ) async {
+    String clientMessageId, {
+    int messageType = 1,
+  }) async {
     final requestId = 'chat-${const Uuid().v4()}';
     final completer = Completer<RoomChatMessage>();
     _pendingChatSends[requestId] = completer;
@@ -1665,8 +2210,9 @@ class ClubState extends ChangeNotifier {
         'roomId': chatRoomId,
         'clientMessageId': clientMessageId,
         'receptionRequestVersion': receptionProtocolVersion,
-        'messageType': 1,
+        'messageType': messageType,
         'content': content,
+        'preserveReadPosition': true,
       },
     );
     try {
@@ -1755,6 +2301,11 @@ class ClubState extends ChangeNotifier {
 
   void _resetOrderRoomOperations() {
     _orderRoomEpoch++;
+    for (final token in _activeRoomUploadCancels.values) {
+      token.cancel();
+    }
+    _activeRoomUploadCancels.clear();
+    _activeRoomPendingRetries.clear();
     _leaveActiveChatSocket();
     _roomHistoryRequest = null;
     _roomHistoryHint = null;
@@ -1783,8 +2334,15 @@ class ClubState extends ChangeNotifier {
                 item.clientMessageId == message.clientMessageId),
       );
       if (index >= 0) {
-        if (refreshable.contains(next[index])) {
-          next[index] = message;
+        final existing = next[index];
+        final upgradingOptimistic =
+            (existing.isSending || existing.isFailed) &&
+            !message.isSending &&
+            !message.isFailed;
+        if (refreshable.contains(existing) || upgradingOptimistic) {
+          next[index] = upgradingOptimistic && existing.localImageBytes != null
+              ? message.copyWith(localImageBytes: existing.localImageBytes)
+              : message;
           changed = true;
         }
         continue;
@@ -2020,6 +2578,12 @@ class ClubState extends ChangeNotifier {
     }
     if (session.kind == VoiceRoomKind.order) {
       await _syncActiveOrderRoom();
+      if (envelope.event == 'voice.room.changed' &&
+          session.orderId.isNotEmpty) {
+        try {
+          await refreshOrder(session.orderId);
+        } catch (_) {}
+      }
     }
   }
 
@@ -2254,6 +2818,11 @@ class ClubState extends ChangeNotifier {
   }
 
   void startCompanionOrderVoice(CompanionWorkOrder order) {
+    if (activeVoiceRoom?.kind == VoiceRoomKind.order &&
+        activeVoiceRoom?.orderNumber == order.number) {
+      expandVoiceRoom();
+      return;
+    }
     _startOrderVoice(
       orderNumber: order.number,
       playerName: order.playerName,
@@ -2265,6 +2834,7 @@ class ClubState extends ChangeNotifier {
   bool minimizeVoiceRoom() {
     final room = activeVoiceRoom;
     if (room == null || !room.canMinimize) return false;
+    if (activeOrderRoom?.roomPurpose == 'AUDITION') return false;
     voiceRoomMinimized = true;
     notifyListeners();
     return true;
@@ -2643,7 +3213,7 @@ class ClubState extends ChangeNotifier {
   }
 
   Future<ClubBrand> loadBrand() {
-    return _container!.brand.get(_container.config.tenantCode);
+    return _container!.brand.get(tenantCode);
   }
 
   Future<void> _hydrateAccount() async {
@@ -2654,9 +3224,13 @@ class ClubState extends ChangeNotifier {
       throw const ApiError('当前账号已被禁用', kind: ApiErrorKind.business);
     }
     _container.orders.clearCheckoutSession();
+    _container.memeStickers.clearCache();
+    _container.gifts.clearAllPendingRoomGifts();
     currentUser = user;
     unawaited(refreshUnreadMessages());
     _playerProfile = null;
+    _favoriteGameOptions = null;
+    _demoAvatarBytes = null;
     _playerWallet = null;
     _walletRequest = null;
     identityBound = true;
@@ -2768,11 +3342,15 @@ class ClubState extends ChangeNotifier {
 
   void _clearAccount() {
     _container?.orders.clearCheckoutSession();
+    _container?.memeStickers.clearCache();
+    _container?.gifts.clearAllPendingRoomGifts();
     _resetOrderRoomOperations();
     _stopOrderRealtime();
     currentUser = null;
     _clearUnreadMessages();
     _playerProfile = null;
+    _favoriteGameOptions = null;
+    _demoAvatarBytes = null;
     _playerWallet = null;
     _walletRequest = null;
     identityBound = false;
@@ -2802,7 +3380,10 @@ class ClubState extends ChangeNotifier {
 
   Future<void> signOut() async {
     demoCompanionChats.clear();
-    if (!isLive) _playerProfile = null;
+    if (!isLive) {
+      _playerProfile = null;
+      _demoAvatarBytes = null;
+    }
     if (isLive && _container != null) {
       try {
         await _container.auth.logout();
@@ -2865,38 +3446,90 @@ class ClubState extends ChangeNotifier {
     return orderById(id) ?? order;
   }
 
-  Future<ClubOrder> confirmOrderStart(ClubOrder order) async {
-    final current = pendingVoiceRoomStartOrder;
+  Future<ClubOrder> requestOrderStart(ClubOrder order) async {
+    final current = activeVoiceRoomOrder;
     if (_container == null ||
         current?.id != order.id ||
-        !canConfirmVoiceRoomStart) {
-      throw const ApiError('当前订单暂不能确认开始服务，请刷新后重试', kind: ApiErrorKind.business);
+        !canRequestVoiceRoomStart) {
+      throw const ApiError('当前订单暂不能通知开始服务，请刷新后重试', kind: ApiErrorKind.business);
     }
     if (orderBusy) {
       throw const ApiError('订单正在处理中，请稍候', kind: ApiErrorKind.business);
     }
+    final generation = sessionGeneration;
+    final roomId = activeVoiceRoom?.roomId;
     orderBusy = true;
     notifyListeners();
     try {
-      final updated = await _container.orders.confirmStart(current!);
+      final updated = await _container.orders.requestStart(current!);
+      if (_disposed || generation != sessionGeneration) return updated;
       _upsertOrder(updated);
       notifyListeners();
-      if (activeVoiceRoom?.orderId == order.id) {
+      if (activeVoiceRoom?.orderId == order.id &&
+          activeVoiceRoom?.roomId == roomId) {
         await _syncActiveOrderRoom();
       }
       return orderById(order.id) ?? updated;
     } on ApiError {
-      // Recover stale versions and confirmations completed on another device.
-      try {
-        await refreshOrder(order.id);
-        if (activeVoiceRoom?.orderId == order.id) {
-          await _syncActiveOrderRoom();
-        }
-      } catch (_) {}
+      // Recover stale versions or state changes completed on another device.
+      if (!_disposed && generation == sessionGeneration) {
+        try {
+          await refreshOrder(order.id);
+          if (activeVoiceRoom?.orderId == order.id &&
+              activeVoiceRoom?.roomId == roomId) {
+            await _syncActiveOrderRoom();
+          }
+        } catch (_) {}
+      }
       rethrow;
     } finally {
-      orderBusy = false;
+      if (!_disposed && generation == sessionGeneration) {
+        orderBusy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<ClubOrder> cancelOrderStartRequest(ClubOrder order) async {
+    final current = activeVoiceRoomOrder;
+    if (_container == null ||
+        current?.id != order.id ||
+        !canCancelVoiceRoomStartRequest) {
+      throw const ApiError('当前暂不能取消开始通知，请刷新后重试', kind: ApiErrorKind.business);
+    }
+    if (orderBusy) {
+      throw const ApiError('订单正在处理中，请稍候', kind: ApiErrorKind.business);
+    }
+    final generation = sessionGeneration;
+    final roomId = activeVoiceRoom?.roomId;
+    orderBusy = true;
+    notifyListeners();
+    try {
+      final updated = await _container.orders.cancelStartRequest(current!);
+      if (_disposed || generation != sessionGeneration) return updated;
+      _upsertOrder(updated);
       notifyListeners();
+      if (activeVoiceRoom?.orderId == order.id &&
+          activeVoiceRoom?.roomId == roomId) {
+        await _syncActiveOrderRoom();
+      }
+      return orderById(order.id) ?? updated;
+    } on ApiError {
+      if (!_disposed && generation == sessionGeneration) {
+        try {
+          await refreshOrder(order.id);
+          if (activeVoiceRoom?.orderId == order.id &&
+              activeVoiceRoom?.roomId == roomId) {
+            await _syncActiveOrderRoom();
+          }
+        } catch (_) {}
+      }
+      rethrow;
+    } finally {
+      if (!_disposed && generation == sessionGeneration) {
+        orderBusy = false;
+        notifyListeners();
+      }
     }
   }
 
