@@ -1,0 +1,52 @@
+name: Upload build 5 to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      apple_id:
+        description: "App 信息页上的数字 Apple ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    steps:
+      - name: Download signed IPA from build 5
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: playmate-ios-signed.ipa
+          run-id: '48488194993'
+          github-token: ${{ github.token }}
+
+      - name: Upload to App Store Connect
+        shell: bash
+        env:
+          APPLE_ID: ${{ inputs.apple_id }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          : "${ASC_KEY_ID:?Missing ASC_KEY_ID}"
+          : "${ASC_ISSUER_ID:?Missing ASC_ISSUER_ID}"
+          : "${ASC_PRIVATE_KEY:?Missing ASC_PRIVATE_KEY}"
+          umask 077
+          keys_dir="$(mktemp -d)"
+          trap 'rm -rf "$keys_dir"' EXIT
+          export API_PRIVATE_KEYS_DIR="$keys_dir"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$keys_dir/AuthKey_${ASC_KEY_ID}.p8"
+
+          ipa=playmate-ios-signed.ipa
+          info="$keys_dir/Info.plist"
+          unzip -p "$ipa" Payload/Runner.app/Info.plist > "$info"
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info")
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")
+          xcrun altool --upload-package "$ipa" --type ios \
+            --apple-id "$APPLE_ID" --bundle-id com.crab2.playmatemobile \
+            --bundle-short-version-string "$version" --bundle-version "$build" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
