@@ -45,6 +45,12 @@ class UserNotice {
     if (_actionValue.isNotEmpty) return _actionValue;
     return _resourceId.isEmpty ? null : _resourceId;
   }
+
+  String? get targetRoomId {
+    if (actionType != 'OPEN_ROOM') return null;
+    if (_actionValue.isNotEmpty) return _actionValue;
+    return _resourceId.isEmpty ? null : _resourceId;
+  }
 }
 
 class NoticeRepository {

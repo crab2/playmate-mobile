@@ -12,6 +12,7 @@ import '../features/auth/auth_models.dart';
 import '../features/chat/chat_attachment_models.dart';
 import '../features/chat/chat_gift_policy.dart';
 import '../features/chat/chat_presets.dart';
+import '../features/chat/conversation_presentation.dart';
 import '../features/chat/meme_sticker_repository.dart';
 import '../features/discovery/catalog_mappers.dart';
 import '../features/orders/room_models.dart';
@@ -24,10 +25,13 @@ import '../widgets/chat/chat_message_content.dart';
 import '../widgets/chat/gift_success_overlay.dart';
 import '../widgets/chat/room_gift_sheet.dart';
 import '../widgets/chat_voice_bar.dart';
+import '../widgets/messages/room_history_search_sheet.dart';
+import '../widgets/messages/room_members_sheet.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/support_reception_status.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'auth_gate.dart';
+import 'order_detail_screen.dart';
 import 'service_detail_screen.dart';
 import 'support_chat_screen.dart';
 
@@ -37,12 +41,17 @@ Future<void> openChatVoiceRoom(
   required String roomId,
   required bool support,
   Companion? companion,
+  OrderRoomSnapshot? initialRoom,
 }) async {
   if (roomId.isEmpty) return;
   if (support) {
     await pushScreen(
       context,
-      SupportChatScreen(owner: state.currentUser, roomId: roomId),
+      SupportChatScreen(
+        owner: state.currentUser,
+        roomId: roomId,
+        initialRoom: initialRoom,
+      ),
     );
     return;
   }
@@ -52,6 +61,7 @@ Future<void> openChatVoiceRoom(
       owner: state.currentUser,
       roomId: roomId,
       companion: companion,
+      initialRoom: initialRoom,
       isSupportChat: false,
     ),
   );
@@ -84,12 +94,14 @@ class RoomTextChatScreen extends StatefulWidget {
     required this.owner,
     this.roomId,
     this.companion,
+    this.initialRoom,
     this.isSupportChat,
     this.initialDraft = '',
-  }) : assert(roomId != null || companion != null);
+  }) : assert(roomId != null || companion != null || initialRoom != null);
   final CurrentAccount? owner;
   final String? roomId;
   final Companion? companion;
+  final OrderRoomSnapshot? initialRoom;
   final bool? isSupportChat;
   final String initialDraft;
   @override
@@ -104,6 +116,15 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   ReceptionRound? _supportRound;
   List<RoomChatMessage> messages = [];
   bool loading = true, sending = false;
+  bool _loadingOlder = false;
+  bool _hasMoreOlder = false;
+  bool _loadedOlderOnce = false;
+  String _oldestMessageSeq = '';
+  String? _olderError;
+  bool _openingLinkedOrder = false;
+  bool _markingRead = false;
+  String _confirmedReadSeq = '';
+  String _queuedReadSeq = '';
   int refreshNumber = 0;
   late ClubState state;
   StreamSubscription<RealtimeEnvelope>? events;
@@ -128,11 +149,17 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   int _giftCheckSeq = 0;
   bool get current => mounted && identical(state.currentUser, widget.owner);
   OrderRoomSnapshot? get currentRoom =>
-      (room != null ? state.chatVoiceRooms[room!.id] : null) ?? room;
+      (room != null ? state.chatVoiceRooms[room!.id] : null) ??
+      room ??
+      widget.initialRoom;
+  bool get isHistoryOnly => currentRoom?.isHistoryOnly == true;
   bool get isSupportChat =>
       widget.isSupportChat ??
-      (widget.companion == null &&
-          (currentRoom == null || !currentRoom!.isOneOnOneChatRoom));
+      (widget.companion == null && currentRoom?.isSupportRoom == true);
+  bool get isGroupChat =>
+      !isSupportChat &&
+      widget.companion == null &&
+      currentRoom?.isGroupConversation == true;
   bool get _showGiftEntry => shouldShowChatGiftEntry(
     room: currentRoom,
     isSupportChat: isSupportChat,
@@ -148,10 +175,13 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       (_supportRound != null &&
           (_supportRound!.workStatus == 3 || _supportRound!.workStatus == 4));
   bool get canSend =>
-      !state.isLive ||
-      (currentRoom?.status != 'CLOSED' &&
+      !isHistoryOnly &&
+      currentRoom?.isClosed != true &&
+      (!state.isLive ||
           currentRoom?.availableActions.contains('SEND_MESSAGE') == true);
   bool get canStartVoice =>
+      !isGroupChat &&
+      !isHistoryOnly &&
       error == null &&
       !loading &&
       currentRoom != null &&
@@ -159,13 +189,30 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       canSend &&
       !_supportWaiting &&
       !_supportEnded;
-  String get title =>
-      widget.companion?.name ??
-      (!isSupportChat &&
-              currentRoom != null &&
-              currentRoom!.name.isNotEmpty
-          ? currentRoom!.name
-          : '客服咨询');
+  String get title {
+    if (widget.companion != null) return widget.companion!.name;
+    final active = currentRoom;
+    if (isSupportChat) {
+      if (active != null) {
+        final counterpart = conversationCounterpart(
+          active,
+          state.currentUser?.id ?? '',
+        );
+        if (counterpart != null) {
+          return conversationParticipantName(
+            counterpart.name,
+            userType: counterpart.userType,
+            role: counterpart.role,
+          );
+        }
+      }
+      return '客服咨询';
+    }
+    if (active != null) {
+      return conversationDisplayTitle(active, state.currentUser?.id ?? '');
+    }
+    return '对话消息';
+  }
 
   @override
   void didChangeDependencies() {
@@ -192,7 +239,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   @override
   void initState() {
     super.initState();
-    roomId = widget.roomId;
+    roomId = widget.roomId ?? widget.initialRoom?.id;
     if (widget.initialDraft.isNotEmpty) {
       draft.text = widget.initialDraft;
     }
@@ -225,12 +272,86 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
     _pendingRetries.clear();
   }
 
+  String _latestServerMessageSeq(List<RoomChatMessage> list) {
+    String latest = '';
+    for (final item in list) {
+      if (item.isSending || item.isFailed) continue;
+      if (!isPositiveBigIntSeq(item.messageSeq)) continue;
+      if (latest.isEmpty || compareBigIntSeq(item.messageSeq, latest) > 0) {
+        latest = item.messageSeq;
+      }
+    }
+    return latest;
+  }
+
+  void _scheduleMarkRead(OrderRoomSnapshot? targetRoom) {
+    if (!current ||
+        !state.isLive ||
+        targetRoom == null ||
+        targetRoom.isHistoryOnly ||
+        targetRoom.chatRoomId.isEmpty) {
+      return;
+    }
+    final latestSeq = _latestServerMessageSeq(messages);
+    if (!isPositiveBigIntSeq(latestSeq)) return;
+    if (_confirmedReadSeq.isNotEmpty &&
+        compareBigIntSeq(latestSeq, _confirmedReadSeq) <= 0) {
+      return;
+    }
+    if (_queuedReadSeq.isEmpty ||
+        compareBigIntSeq(latestSeq, _queuedReadSeq) > 0) {
+      _queuedReadSeq = latestSeq;
+    }
+    if (_markingRead) return;
+    unawaited(_flushMarkRead(targetRoom.id, targetRoom.chatRoomId));
+  }
+
+  Future<void> _flushMarkRead(String targetRoomId, String chatRoomId) async {
+    if (_markingRead) return;
+    _markingRead = true;
+    try {
+      while (current &&
+          currentRoom?.chatRoomId == chatRoomId &&
+          !isHistoryOnly &&
+          _queuedReadSeq.isNotEmpty &&
+          (_confirmedReadSeq.isEmpty ||
+              compareBigIntSeq(_queuedReadSeq, _confirmedReadSeq) > 0)) {
+        final seqToReport = _queuedReadSeq;
+        final receipt = await state.rooms!.markMessagesRead(
+          chatRoomId: chatRoomId,
+          lastReadMessageSeq: seqToReport,
+        );
+        if (!current || currentRoom?.chatRoomId != chatRoomId) return;
+        if (receipt == null) return;
+        _confirmedReadSeq = isPositiveBigIntSeq(receipt.lastReadMessageSeq)
+            ? receipt.lastReadMessageSeq
+            : seqToReport;
+        state.applyRoomReadReceipt(
+          roomId: targetRoomId,
+          chatRoomId: chatRoomId,
+          unreadCount: receipt.unreadCount,
+        );
+      }
+    } catch (_) {
+      // 已读回执失败或旧节点未支持时不阻断聊天阅读。
+    } finally {
+      _markingRead = false;
+    }
+  }
+
   Future<void> _load() async {
     if (!current) return;
     setState(() {
       loading = true;
       error = null;
       room = null;
+      _loadingOlder = false;
+      _hasMoreOlder = false;
+      _loadedOlderOnce = false;
+      _oldestMessageSeq = '';
+      _olderError = null;
+      _confirmedReadSeq = '';
+      _queuedReadSeq = '';
       refreshNumber++;
     });
     _unsubscribe();
@@ -243,25 +364,42 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
             ? 'demo-chat-${target.id}'
             : (roomId ?? 'demo-support');
         roomId ??= demoRoomId;
-        if (target != null) {
-          messages = state.demoCompanionChats[target.id] ?? [];
+        final existingDemo = widget.initialRoom ??
+            state.demoConversations
+                .where((item) => item.id == demoRoomId)
+                .firstOrNull;
+        final demoRoom = existingDemo ??
+            OrderRoomSnapshot(
+              id: demoRoomId,
+              name: target?.name ?? '在线客服',
+              chatRoomId: demoRoomId,
+              roomType: 'ONE_ON_ONE',
+              roomCategory: 'ONE_ON_ONE',
+              roomCategoryLabel: '一对一',
+              roomPurpose:
+                  isSupportChat ? 'CUSTOMER_SERVICE' : 'PLAYMATE_PRIVATE',
+              availableActions: const ['SEND_MESSAGE'],
+              members: [
+                OrderRoomMember(
+                  userId: target?.id ?? 'demo-cs',
+                  name: target?.name ?? '客服专员',
+                  role: isSupportChat ? '客服' : '陪玩',
+                  avatarUrl: target?.avatarUrl ?? '',
+                  userType: isSupportChat ? 1 : 2,
+                ),
+              ],
+            );
+        final storedMessages = state.demoMessagesForRoom(demoRoomId);
+        if (storedMessages.isNotEmpty) {
+          messages = storedMessages.where(demoRoom.isMessageVisible).toList();
+        } else if (target != null) {
+          messages = (state.demoCompanionChats[target.id] ?? const [])
+              .where(demoRoom.isMessageVisible)
+              .toList();
+        } else {
+          messages = [];
         }
-        final demoRoom = OrderRoomSnapshot(
-          id: demoRoomId,
-          name: target?.name ?? '在线客服',
-          chatRoomId: demoRoomId,
-          roomPurpose:
-              isSupportChat ? 'CUSTOMER_SERVICE' : 'PLAYMATE_PRIVATE',
-          members: [
-            OrderRoomMember(
-              userId: target?.id ?? 'demo-cs',
-              name: target?.name ?? '客服专员',
-              role: isSupportChat ? '客服' : '陪玩',
-              avatarUrl: target?.avatarUrl ?? '',
-              userType: isSupportChat ? 1 : 2,
-            ),
-          ],
-        );
+        state.markDemoConversationRead(demoRoomId);
         state.cacheChatRoomSnapshot(demoRoom);
         room = demoRoom;
         return;
@@ -277,16 +415,31 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       if (detail.canReadMessages == false) {
         throw const ApiError('当前没有查看此会话的权限', kind: ApiErrorKind.forbidden);
       }
-      final history = await repository.messages(detail.chatRoomId);
+      state.registerConversationRoomMapping(detail);
+      final page = await repository.messagesPage(
+        detail.chatRoomId,
+        pageNo: 1,
+        pageSize: RoomRepository.messagePageSize,
+      );
       if (!current) return;
       state.cacheChatRoomSnapshot(detail);
       setState(() {
         room = detail;
-        messages = history
-            .where((m) => m.roomId.isEmpty || m.roomId == detail.chatRoomId)
+        messages = page.messages
+            .where(
+              (m) =>
+                  (m.roomId.isEmpty || m.roomId == detail.chatRoomId) &&
+                  detail.isMessageVisible(m),
+            )
             .toList();
+        _hasMoreOlder = page.hasMore;
+        _oldestMessageSeq = page.oldestSeq;
+        _olderError = null;
       });
-      _subscribe(detail.chatRoomId);
+      if (!detail.isHistoryOnly) {
+        _subscribe(detail.chatRoomId);
+        _scheduleMarkRead(detail);
+      }
     } catch (failure) {
       if (current) {
         setState(() {
@@ -296,6 +449,104 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       }
     } finally {
       if (current) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    final activeRoom = currentRoom;
+    if (!current ||
+        !state.isLive ||
+        loading ||
+        _loadingOlder ||
+        !_hasMoreOlder ||
+        _oldestMessageSeq.isEmpty ||
+        activeRoom == null ||
+        activeRoom.chatRoomId.isEmpty) {
+      return;
+    }
+    final beforeSeq = _oldestMessageSeq;
+    final targetChatRoomId = activeRoom.chatRoomId;
+    setState(() {
+      _loadingOlder = true;
+      _olderError = null;
+    });
+    try {
+      final page = await state.rooms!.messagesPage(
+        targetChatRoomId,
+        pageNo: 1,
+        pageSize: RoomRepository.messagePageSize,
+        beforeMessageSeq: beforeSeq,
+      );
+      if (!current || currentRoom?.chatRoomId != targetChatRoomId) return;
+      final visibleOlder = page.messages
+          .where(
+            (m) =>
+                (m.roomId.isEmpty || m.roomId == targetChatRoomId) &&
+                activeRoom.isMessageVisible(m),
+          )
+          .toList();
+      final advanced =
+          page.oldestSeq.isNotEmpty &&
+          compareBigIntSeq(page.oldestSeq, beforeSeq) < 0;
+      final existingIds = {
+        for (final m in messages)
+          if (m.id.isNotEmpty) m.id,
+      };
+      final existingClientIds = {
+        for (final m in messages)
+          if (m.clientMessageId.isNotEmpty) m.clientMessageId,
+      };
+      final toPrepend = visibleOlder.where((m) {
+        if (m.id.isNotEmpty && existingIds.contains(m.id)) return false;
+        if (m.clientMessageId.isNotEmpty &&
+            existingClientIds.contains(m.clientMessageId)) {
+          return false;
+        }
+        return true;
+      }).toList();
+      setState(() {
+        if (toPrepend.isNotEmpty) {
+          messages = [...toPrepend, ...messages];
+        }
+        if (advanced) _oldestMessageSeq = page.oldestSeq;
+        _loadedOlderOnce = true;
+        _hasMoreOlder = page.hasMore && advanced;
+        _loadingOlder = false;
+      });
+    } catch (failure) {
+      if (!current || currentRoom?.chatRoomId != targetChatRoomId) return;
+      setState(() {
+        _olderError = failure is ApiError ? failure.message : '加载更早消息失败';
+        _loadingOlder = false;
+      });
+    }
+  }
+
+  Future<void> _openLinkedOrder() async {
+    final activeRoom = currentRoom;
+    if (!current ||
+        _openingLinkedOrder ||
+        activeRoom == null ||
+        activeRoom.isHistoryOnly ||
+        activeRoom.orderId.isEmpty) {
+      return;
+    }
+    setState(() => _openingLinkedOrder = true);
+    try {
+      final order =
+          state.orderById(activeRoom.orderId) ??
+          await state.refreshOrder(activeRoom.orderId);
+      if (!mounted || !current) return;
+      unawaited(pushScreen(context, OrderDetailScreen(order: order)));
+    } catch (failure) {
+      if (mounted && current) {
+        showOriginMessage(
+          context,
+          failure is ApiError ? failure.message : '暂时无法打开关联订单',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingLinkedOrder = false);
     }
   }
 
@@ -310,7 +561,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         return;
       }
       socket.send(event: 'chat.room.join', data: {'roomId': id});
-      final seq = messages.lastOrNull?.messageSeq ?? '';
+      final seq = _latestServerMessageSeq(messages);
       socket.send(
         event: 'chat.sync',
         data: {'roomId': id, if (seq.isNotEmpty) 'lastMessageSeq': seq},
@@ -350,8 +601,12 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   }
 
   void _merge(RoomChatMessage message) {
+    final activeRoom = currentRoom;
     if ((message.id.isEmpty && message.clientMessageId.isEmpty) ||
-        (message.roomId.isNotEmpty && message.roomId != room?.chatRoomId)) {
+        (message.roomId.isNotEmpty && message.roomId != activeRoom?.chatRoomId)) {
+      return;
+    }
+    if (activeRoom != null && !activeRoom.isMessageVisible(message)) {
       return;
     }
     final index = messages.indexWhere(
@@ -375,6 +630,11 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         messages = [...messages]..[index] = merged;
       }
     });
+    if (!message.isSending &&
+        !message.isFailed &&
+        isPositiveBigIntSeq(message.messageSeq)) {
+      _scheduleMarkRead(activeRoom);
+    }
   }
 
   void _updateLocalMessage(
@@ -805,8 +1065,21 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         throw const ApiError('消息回执异常，请重试', kind: ApiErrorKind.protocol);
       }
       _merge(receipt);
-      if (!state.isLive && widget.companion != null) {
-        state.demoCompanionChats[widget.companion!.id] = messages;
+      if (!state.isLive) {
+        final active = currentRoom;
+        if (widget.companion != null) {
+          state.demoCompanionChats[widget.companion!.id] = messages;
+        }
+        if (active != null && active.id.isNotEmpty) {
+          state.appendDemoRoomMessage(
+            active.id,
+            receipt.copyWith(
+              roomId: active.chatRoomId,
+              sendTime: DateTime.now().toIso8601String(),
+            ),
+            fallbackRoom: active,
+          );
+        }
       }
       draft.clear();
       pendingSendId = null;
@@ -868,12 +1141,33 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       );
     }
     final activeRoom = currentRoom;
-    final accent = isSupportChat
+    final accent = isHistoryOnly
+        ? OriginColors.muted
+        : isSupportChat
         ? TwitchDiscoveryColors.supportMint
+        : isGroupChat
+        ? (activeRoom?.isAuditionRoom == true
+              ? TwitchDiscoveryColors.violetText
+              : OriginColors.signal)
         : TwitchDiscoveryColors.companionViolet;
-    final channelLabel = isSupportChat
+    final memberCount = activeRoom?.resolvedMemberCount ?? 0;
+    final channelLabel = isHistoryOnly
+        ? '历史聊天 · 仅可查看'
+        : isSupportChat
         ? (state.isLive ? '接待记录' : '本地演示咨询')
+        : isGroupChat
+        ? '${conversationTypeLabel(activeRoom!)}${memberCount > 0 ? ' · $memberCount 人' : ''}'
         : (state.isLive ? '一对一私聊' : '本地演示私聊');
+    final showOrderBar =
+        isGroupChat &&
+        !isHistoryOnly &&
+        activeRoom != null &&
+        activeRoom.orderId.isNotEmpty &&
+        error == null &&
+        !loading;
+    final showHistoryTopRow =
+        state.isLive &&
+        (_hasMoreOlder || _loadingOlder || _olderError != null || _loadedOlderOnce);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -887,7 +1181,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         subtitle: channelLabel,
         scene: BackdropScene.find,
         actions: [
-          if (activeRoom != null && error == null && !loading)
+          if (activeRoom != null && error == null && !loading && !isGroupChat && !isHistoryOnly)
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: _HeaderVoiceButton(
@@ -897,6 +1191,62 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                 supportWaiting: _supportWaiting,
                 accent: accent,
                 onStart: _startVoice,
+              ),
+            ),
+          if (activeRoom != null &&
+              error == null &&
+              !loading &&
+              isGroupChat &&
+              !isHistoryOnly &&
+              activeRoom.members.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: IconButton(
+                key: const Key('room-members-button'),
+                onPressed: () => showRoomMembersSheet(
+                  context,
+                  roomTitle: title,
+                  members: activeRoom.members,
+                  currentUserId: state.currentUser?.id ?? '',
+                ),
+                tooltip: '群成员',
+                icon: const Icon(Icons.group_outlined, size: 20),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(38, 38),
+                  backgroundColor: TwitchDiscoveryColors.pillBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(
+                      color: TwitchDiscoveryColors.pillBorder,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (activeRoom != null && error == null && !loading)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: IconButton(
+                key: const Key('room-history-search-button'),
+                onPressed: () => showRoomHistorySearchSheet(
+                  context,
+                  state: state,
+                  room: activeRoom,
+                  roomTitle: title,
+                  demoFallbackMessages: messages,
+                ),
+                tooltip: '查找聊天记录',
+                icon: const Icon(Icons.search_rounded, size: 20),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(38, 38),
+                  backgroundColor: TwitchDiscoveryColors.pillBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(
+                      color: TwitchDiscoveryColors.pillBorder,
+                    ),
+                  ),
+                ),
               ),
             ),
           Padding(
@@ -936,7 +1286,56 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                   }
                 },
               ),
-            if (activeRoom != null && error == null && !loading)
+            if (showOrderBar)
+              Container(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: TwitchDiscoveryColors.cardGlass,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: accent.withValues(alpha: .42),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.receipt_long_rounded,
+                      size: 16,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        activeRoom.orderNo.isNotEmpty
+                            ? '关联订单 ${activeRoom.orderNo}'
+                            : '当前会话关联订单',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: OriginColors.text,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('room-open-order-button'),
+                      onPressed: _openingLinkedOrder ? null : _openLinkedOrder,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 30),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        foregroundColor: accent,
+                      ),
+                      child: Text(_openingLinkedOrder ? '打开中…' : '查看订单'),
+                    ),
+                  ],
+                ),
+              ),
+            if (activeRoom != null && error == null && !loading && !isGroupChat && !isHistoryOnly)
               ChatVoiceBar(
                 state: state,
                 room: activeRoom,
@@ -979,12 +1378,20 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                                 ],
                               )
                             : TwitchEmptyState(
-                                icon: isSupportChat
+                                icon: isHistoryOnly
+                                    ? Icons.history_rounded
+                                    : isSupportChat
                                     ? Icons.headset_mic_rounded
+                                    : isGroupChat
+                                    ? Icons.groups_rounded
                                     : Icons.chat_bubble_outline_rounded,
-                                title: '暂无消息',
-                                subtitle: isSupportChat
+                                title: isHistoryOnly ? '暂无可查看的历史消息' : '暂无消息',
+                                subtitle: isHistoryOnly
+                                    ? '当前历史会话暂无可展示的聊天记录。'
+                                    : isSupportChat
                                     ? '发送你想玩的游戏、时间与预算，客服将为你定制推荐。'
+                                    : isGroupChat
+                                    ? '可在群内与成员文字沟通或查找历史消息。'
                                     : '打个招呼吧，可随时沟通游戏习惯或发起实时语音。',
                                 accent: accent,
                               ),
@@ -993,8 +1400,16 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                   : ListView.builder(
                       reverse: true,
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
-                      itemCount: messages.length,
+                      itemCount: messages.length + (showHistoryTopRow ? 1 : 0),
                       itemBuilder: (context, index) {
+                        if (showHistoryTopRow && index == messages.length) {
+                          return _OlderMessagesHeader(
+                            loading: _loadingOlder,
+                            hasMore: _hasMoreOlder,
+                            error: _olderError,
+                            onLoadMore: _loadOlderMessages,
+                          );
+                        }
                         final message = messages[messages.length - 1 - index];
                         final service = message.serviceRecommendation;
                         if (isSupportChat && service != null) {
@@ -1073,7 +1488,11 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      isSupportChat ? '当前接待仅可查看记录' : '当前会话仅可查看记录',
+                      isHistoryOnly
+                          ? '历史聊天，仅可查看'
+                          : isSupportChat
+                          ? '当前接待仅可查看记录'
+                          : '当前会话仅可查看记录',
                       style: const TextStyle(
                         color: OriginColors.secondary,
                         fontSize: 12.5,
@@ -1172,6 +1591,59 @@ class _RecommendedServiceCard extends StatelessWidget {
   }
 }
 
+class _OlderMessagesHeader extends StatelessWidget {
+  const _OlderMessagesHeader({
+    required this.loading,
+    required this.hasMore,
+    required this.error,
+    required this.onLoadMore,
+  });
+
+  final bool loading;
+  final bool hasMore;
+  final String? error;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12, top: 4),
+      child: Center(
+        child: loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : error != null
+            ? TextButton(
+                key: const Key('room-load-older-retry'),
+                onPressed: onLoadMore,
+                child: Text('$error，点击重试'),
+              )
+            : hasMore
+            ? TextButton.icon(
+                key: const Key('room-load-older-button'),
+                onPressed: onLoadMore,
+                icon: const Icon(Icons.history_rounded, size: 16),
+                label: const Text('加载更早消息'),
+                style: TextButton.styleFrom(
+                  foregroundColor: OriginColors.secondary,
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              )
+            : const Text(
+                '已显示全部历史消息',
+                style: TextStyle(color: OriginColors.muted, fontSize: 11.5),
+              ),
+      ),
+    );
+  }
+}
+
 class _ChatBubble extends StatelessWidget {
   const _ChatBubble({
     required this.message,
@@ -1196,9 +1668,38 @@ class _ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (message.system) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: TwitchDiscoveryColors.pillBg.withValues(alpha: .85),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+            ),
+            child: Text(
+              message.displayContent,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: OriginColors.secondary,
+                fontSize: 11.5,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final mine = message.mine;
     final maxBubbleWidth = MediaQuery.sizeOf(context).width * 0.78;
     final bareMedia = message.messageType == 4 || message.messageType == 9;
+    final senderLabel = conversationParticipantName(
+      message.senderName,
+      userType: message.senderUserType,
+    );
+    final timeLabel = formatChatMessageTime(message.sendTime);
     final content = ChatMessageContent(
       message: message,
       apiBaseUrl: apiBaseUrl,
@@ -1216,16 +1717,40 @@ class _ChatBubble extends StatelessWidget {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
-          if (!mine && message.senderName.isNotEmpty)
+          if ((!mine && message.senderName.isNotEmpty) || timeLabel.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 4),
-              child: Text(
-                message.senderName,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
+              padding: EdgeInsets.only(
+                left: mine ? 0 : 4,
+                right: mine ? 4 : 0,
+                bottom: 4,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!mine && message.senderName.isNotEmpty) ...[
+                    Flexible(
+                      child: Text(
+                        senderLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (timeLabel.isNotEmpty) const SizedBox(width: 6),
+                  ],
+                  if (timeLabel.isNotEmpty)
+                    Text(
+                      timeLabel,
+                      style: const TextStyle(
+                        color: OriginColors.muted,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                ],
               ),
             ),
           ConstrainedBox(

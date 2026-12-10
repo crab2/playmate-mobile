@@ -12,7 +12,78 @@ import 'voice_call_state.dart';
 class RoomRepository {
   RoomRepository(this._api);
 
+  static const int conversationPageSize = 30;
+  static const int messagePageSize = 30;
+  static const int messageSearchPageSize = 20;
+
   final ApiClient _api;
+
+  Future<PageResult<OrderRoomSnapshot>> page({
+    int pageNo = 1,
+    int pageSize = conversationPageSize,
+    String? roomCategory,
+    String? roomType,
+    String? roomPurpose,
+    String? keyword,
+    bool joinedOnly = true,
+  }) async {
+    final trimmedKeyword = keyword?.trim() ?? '';
+    final dto = await _api.get<dynamic>(
+      '/client/room/page',
+      query: {
+        'historyAccessVersion': 1,
+        'joinedOnly': joinedOnly,
+        'pageNo': pageNo,
+        'pageSize': pageSize,
+        if (roomCategory != null && roomCategory.isNotEmpty)
+          'roomCategory': roomCategory,
+        if (roomType != null && roomType.isNotEmpty) 'roomType': roomType,
+        if (roomPurpose != null && roomPurpose.isNotEmpty)
+          'roomPurpose': roomPurpose,
+        if (trimmedKeyword.isNotEmpty) 'keyword': trimmedKeyword,
+      },
+    );
+    final json = asJsonMap(dto);
+    final rows = json['list'];
+    final total = asInt(json['total'], -1);
+    if (rows is! List || total < 0) {
+      throw const ApiError('会话列表返回的数据不完整，请重试', kind: ApiErrorKind.protocol);
+    }
+    final rooms = rows
+        .whereType<Map>()
+        .map((row) => mapOrderRoomSnapshot(asJsonMap(row)))
+        .where((room) => room.id.isNotEmpty && !room.isRetiredAfterSale)
+        .toList();
+    return PageResult(list: rooms, total: total);
+  }
+
+  Future<RoomUnreadSummary> unreadSummary() async {
+    final dto = asJsonMap(await _api.get<dynamic>('/client/room/unread-summary'));
+    final rawMap = asJsonMap(dto['unreadByRoomId']);
+    final unreadByRoomId = <String, int>{};
+    for (final entry in rawMap.entries) {
+      final roomId = entry.key.trim();
+      final count = asInt(entry.value, 0);
+      if (roomId.isNotEmpty && count > 0) {
+        unreadByRoomId[roomId] = count;
+      }
+    }
+    final sumFromMap = unreadByRoomId.values.fold<int>(0, (a, b) => a + b);
+    final parsedMessages = asInt(dto['unreadMessages'], -1);
+    final parsedRooms = asInt(dto['unreadRooms'], -1);
+    if (parsedMessages < 0 && rawMap.isEmpty && !dto.containsKey('unreadMessages')) {
+      throw const ApiError('会话未读摘要不完整，请重试', kind: ApiErrorKind.protocol);
+    }
+    final unreadMessages = parsedMessages >= 0 ? parsedMessages : sumFromMap;
+    final unreadRooms = parsedRooms > unreadByRoomId.length
+        ? parsedRooms
+        : unreadByRoomId.length;
+    return RoomUnreadSummary(
+      unreadMessages: unreadMessages,
+      unreadRooms: unreadRooms,
+      unreadByRoomId: unreadByRoomId,
+    );
+  }
 
   Future<OrderRoomSnapshot> setAuditionOnMic(
     OrderRoomSnapshot room,
@@ -63,7 +134,7 @@ class RoomRepository {
   Future<OrderRoomSnapshot> get(String roomId) async {
     final dto = await _api.get<dynamic>(
       '/client/room/get',
-      query: {'id': roomId},
+      query: {'id': roomId, 'historyAccessVersion': 1},
     );
     return mapOrderRoomSnapshot(asJsonMap(dto));
   }
@@ -76,20 +147,141 @@ class RoomRepository {
     return mapOrderRoomSnapshot(asJsonMap(dto));
   }
 
-  Future<List<RoomChatMessage>> messages(String chatRoomId) async {
+  Future<RoomMessagesPageResult> messagesPage(
+    String chatRoomId, {
+    int pageNo = 1,
+    int pageSize = messagePageSize,
+    String? beforeMessageSeq,
+  }) async {
     final dto = await _api.get<dynamic>(
       '/client/customer-service/messages/messages/page',
-      query: {'roomId': chatRoomId, 'pageNo': 1, 'pageSize': 50},
+      query: {
+        'roomId': chatRoomId,
+        'pageNo': pageNo,
+        'pageSize': pageSize,
+        if (beforeMessageSeq != null && beforeMessageSeq.isNotEmpty)
+          'beforeMessageSeq': beforeMessageSeq,
+      },
     );
     final json = asJsonMap(dto);
-    final list = json['list'];
-    if (list is! List) return const [];
-    return list
+    final rawList = json['list'];
+    if (rawList is! List) {
+      return const RoomMessagesPageResult(
+        messages: [],
+        total: 0,
+        hasMore: false,
+      );
+    }
+    final mapped = rawList
         .whereType<Map>()
         .map((item) => mapRoomChatMessage(asJsonMap(item)))
-        .toList()
-        .reversed
         .toList();
+    final ordered = _normalizeChronologicalMessages(mapped);
+    String oldestSeq = '';
+    for (final message in ordered) {
+      if (isPositiveBigIntSeq(message.messageSeq)) {
+        if (oldestSeq.isEmpty ||
+            compareBigIntSeq(message.messageSeq, oldestSeq) < 0) {
+          oldestSeq = message.messageSeq;
+        }
+      }
+    }
+    final total = asInt(json['total'], mapped.length);
+    final hasMore =
+        mapped.length >= pageSize && total > mapped.length && oldestSeq.isNotEmpty;
+    return RoomMessagesPageResult(
+      messages: ordered,
+      total: total,
+      hasMore: hasMore,
+      oldestSeq: oldestSeq,
+    );
+  }
+
+  Future<List<RoomChatMessage>> messages(String chatRoomId) async {
+    final page = await messagesPage(chatRoomId, pageNo: 1, pageSize: 50);
+    return page.messages;
+  }
+
+  Future<PageResult<RoomChatMessage>> searchMessages({
+    required String chatRoomId,
+    int pageNo = 1,
+    int pageSize = messageSearchPageSize,
+    String? keyword,
+    List<int>? messageTypes,
+    String? beforeMessageSeq,
+  }) async {
+    final trimmed = keyword?.trim() ?? '';
+    final hasFilter =
+        trimmed.isNotEmpty || (messageTypes != null && messageTypes.isNotEmpty);
+    try {
+      final dto = await _api.get<dynamic>(
+        '/client/customer-service/messages/messages/search',
+        query: {
+          'roomId': chatRoomId,
+          'pageNo': pageNo,
+          'pageSize': pageSize,
+          if (trimmed.isNotEmpty) 'keyword': trimmed,
+          if (messageTypes != null && messageTypes.isNotEmpty)
+            'messageTypes': messageTypes.join(','),
+          if (beforeMessageSeq != null && beforeMessageSeq.isNotEmpty)
+            'beforeMessageSeq': beforeMessageSeq,
+        },
+      );
+      final json = asJsonMap(dto);
+      final rawList = json['list'];
+      if (rawList is! List) {
+        return const PageResult(list: [], total: 0);
+      }
+      final list = rawList
+          .whereType<Map>()
+          .map((item) => mapRoomChatMessage(asJsonMap(item)))
+          .toList();
+      final sortedDesc = _sortMessagesDesc(list);
+      return PageResult(
+        list: sortedDesc,
+        total: asInt(json['total'], sortedDesc.length),
+      );
+    } on ApiError catch (error) {
+      if ((error.status == 404 || error.status == 405) && !hasFilter) {
+        final fallback = await messagesPage(
+          chatRoomId,
+          pageNo: pageNo,
+          pageSize: pageSize,
+          beforeMessageSeq: beforeMessageSeq,
+        );
+        return PageResult(
+          list: fallback.messages.reversed.toList(),
+          total: fallback.total,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<RoomReadReceipt?> markMessagesRead({
+    required String chatRoomId,
+    required String lastReadMessageSeq,
+  }) async {
+    if (chatRoomId.isEmpty || !isPositiveBigIntSeq(lastReadMessageSeq)) {
+      return null;
+    }
+    final dto = await _api.post<dynamic>(
+      '/client/customer-service/messages/messages/read',
+      body: {
+        'roomId': chatRoomId,
+        'lastReadMessageSeq': lastReadMessageSeq,
+      },
+    );
+    if (dto == null) return null;
+    final json = asJsonMap(dto);
+    final returnedRoomId = asId(json['roomId'], chatRoomId);
+    if (returnedRoomId != chatRoomId) return null;
+    return RoomReadReceipt(
+      roomId: returnedRoomId,
+      unreadCount: asInt(json['unreadCount'], 0).clamp(0, 1 << 30),
+      lastReadMessageId: asId(json['lastReadMessageId']),
+      lastReadMessageSeq: asId(json['lastReadMessageSeq'], lastReadMessageSeq),
+    );
   }
 
   Future<TrtcCredential> trtcCredential(String roomId) async {
@@ -238,6 +430,55 @@ class RoomRepository {
   }
 }
 
+List<RoomChatMessage> _normalizeChronologicalMessages(
+  List<RoomChatMessage> list,
+) {
+  if (list.length <= 1) return list;
+  final seqCount = list.where((m) => isNonNegativeBigIntSeq(m.messageSeq)).length;
+  if (seqCount == list.length) {
+    final sorted = [...list];
+    sorted.sort((a, b) => compareBigIntSeq(a.messageSeq, b.messageSeq));
+    return sorted;
+  }
+  // 兼容旧测试与无 messageSeq 降序返回。
+  return list.reversed.toList();
+}
+
+List<RoomChatMessage> _sortMessagesDesc(List<RoomChatMessage> list) {
+  if (list.length <= 1) return list;
+  final seqCount = list.where((m) => isNonNegativeBigIntSeq(m.messageSeq)).length;
+  if (seqCount == list.length) {
+    final sorted = [...list];
+    sorted.sort((a, b) => compareBigIntSeq(b.messageSeq, a.messageSeq));
+    return sorted;
+  }
+  return list.reversed.toList();
+}
+
+List<MessageVisibleRange> _mapVisibleRanges(dynamic raw) {
+  if (raw is! List) return const [];
+  final ranges = <MessageVisibleRange>[];
+  for (final item in raw.whereType<Map>()) {
+    final map = asJsonMap(item);
+    final afterSeq = asId(map['afterSeq']);
+    if (!isNonNegativeBigIntSeq(afterSeq)) continue;
+    final rawThrough = map['throughSeq'];
+    final throughSeq = rawThrough == null ? null : asId(rawThrough);
+    if (throughSeq != null &&
+        throughSeq.isNotEmpty &&
+        !isNonNegativeBigIntSeq(throughSeq)) {
+      continue;
+    }
+    ranges.add(
+      MessageVisibleRange(
+        afterSeq: afterSeq,
+        throughSeq: (throughSeq == null || throughSeq.isEmpty) ? null : throughSeq,
+      ),
+    );
+  }
+  return ranges;
+}
+
 OrderRoomSnapshot mapOrderRoomSnapshot(Map<String, dynamic> dto) {
   final members = dto['members'];
   final permissions = dto['permissions'] is List
@@ -245,20 +486,43 @@ OrderRoomSnapshot mapOrderRoomSnapshot(Map<String, dynamic> dto) {
           dto['permissions'],
         ).map((item) => item.toUpperCase()).toList()
       : const <String>[];
-  return OrderRoomSnapshot(
+  final roomAccessMode = asInt(dto['roomAccessMode'], 1);
+  final historyMaxMessageSeq = asId(dto['historyMaxMessageSeq']);
+  final messageVisibilityVersion = asInt(dto['messageVisibilityVersion'], 0);
+  final messageVisibleRanges = _mapVisibleRanges(dto['messageVisibleRanges']);
+  final rawName = asString(dto['name'], asString(dto['contextLabel'], '沟通房间'));
+  final parsedMemberCount = dto['memberCount'] == null
+      ? null
+      : asInt(dto['memberCount'], 0);
+  final mapped = OrderRoomSnapshot(
     id: asId(dto['id'], asId(dto['roomId'])),
-    name: asString(dto['name'], asString(dto['contextLabel'], '订单履约房')),
+    name: rawName,
     chatRoomId: asId(dto['chatRoomId']),
     canReadMessages: dto['permissions'] is List
         ? permissions.contains('READ_MESSAGE')
         : null,
     orderId: asId(dto['orderId']),
+    orderNo: asString(dto['orderNo']),
     version: asInt(dto['version']),
     status: asString(dto['status']),
+    roomPhase: asString(dto['roomPhase']).toUpperCase(),
+    roomType: asString(dto['roomType']).toUpperCase(),
     roomPurpose: asString(dto['roomPurpose']).toUpperCase(),
+    displayType: asString(dto['displayType']).toUpperCase(),
+    roomCategory: asString(dto['roomCategory']).toUpperCase(),
+    roomCategoryLabel: asString(dto['roomCategoryLabel']),
     contextLabel: asString(dto['contextLabel']),
     joined: asBool(dto['joined'], true),
     permissions: permissions,
+    memberCount: parsedMemberCount,
+    onlineCount: asInt(dto['onlineCount'], 0),
+    unreadCount: asInt(dto['unreadCount'], 0).clamp(0, 1 << 30),
+    lastCommunicationTime: asString(dto['lastCommunicationTime']),
+    lastMessagePreview: dto['lastMessagePreview']?.toString() ?? '',
+    roomAccessMode: roomAccessMode,
+    historyMaxMessageSeq: historyMaxMessageSeq,
+    messageVisibilityVersion: messageVisibilityVersion,
+    messageVisibleRanges: messageVisibleRanges,
     auditionQueueVersion: asInt(dto['auditionQueueVersion']),
     auditionQueuePaused: asBool(dto['auditionQueuePaused']),
     orderActions: {
@@ -281,6 +545,37 @@ OrderRoomSnapshot mapOrderRoomSnapshot(Map<String, dynamic> dto) {
               .toList()
         : const [],
   );
+  if (roomAccessMode == 2) {
+    final historyName =
+        rawName.endsWith(' - 历史会话') ? rawName : '历史会话';
+    return OrderRoomSnapshot(
+      id: mapped.id,
+      name: historyName,
+      chatRoomId: mapped.chatRoomId,
+      version: mapped.version,
+      status: mapped.status,
+      roomPhase: mapped.roomPhase,
+      roomType: mapped.roomType,
+      roomPurpose: mapped.roomPurpose,
+      displayType: mapped.displayType,
+      roomCategory: 'ORDER_FULFILLMENT',
+      roomCategoryLabel: '订单履约',
+      joined: false,
+      permissions: const ['VIEW', 'READ_MESSAGE'],
+      availableActions: const ['VIEW_HISTORY'],
+      canReadMessages: true,
+      memberCount: 0,
+      onlineCount: 0,
+      unreadCount: 0,
+      lastCommunicationTime: mapped.lastCommunicationTime,
+      lastMessagePreview: mapped.lastMessagePreview,
+      roomAccessMode: 2,
+      historyMaxMessageSeq: historyMaxMessageSeq,
+      messageVisibilityVersion: messageVisibilityVersion,
+      messageVisibleRanges: messageVisibleRanges,
+    );
+  }
+  return mapped;
 }
 
 OrderRoomMember mapOrderRoomMember(Map<String, dynamic> dto) {
@@ -328,6 +623,8 @@ RoomChatMessage mapRoomChatMessage(Map<String, dynamic> dto) {
     content: asString(dto['content']),
     senderName: asString(dto['senderName'], '房间成员'),
     mine: asBool(dto['mine']),
+    senderUserType: asInt(dto['senderParticipantType'], 0),
+    senderAvatarUrl: asString(dto['senderAvatar']),
     system: asInt(dto['messageType']) == 7,
     messageType: asInt(dto['messageType'], 1),
     sendTime: asString(dto['sendTime']),

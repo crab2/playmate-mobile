@@ -45,6 +45,30 @@ import 'voice_room_models.dart';
 
 typedef NoticeSession = ({CurrentAccount account, int generation});
 
+class ConversationRealtimePatch {
+  const ConversationRealtimePatch({
+    this.roomId = '',
+    this.chatRoomId = '',
+    this.unreadCount,
+    this.lastMessagePreview,
+    this.lastCommunicationTime,
+    this.voiceRoomVersion,
+    this.lastMessageSeq,
+    this.closed = false,
+    this.needsFullRefresh = false,
+  });
+
+  final String roomId;
+  final String chatRoomId;
+  final int? unreadCount;
+  final String? lastMessagePreview;
+  final String? lastCommunicationTime;
+  final int? voiceRoomVersion;
+  final String? lastMessageSeq;
+  final bool closed;
+  final bool needsFullRefresh;
+}
+
 enum VoiceRoomStartStage { none, needsPlayerRequest, awaitingPlaymates }
 
 class ClubState extends ChangeNotifier {
@@ -85,7 +109,24 @@ class ClubState extends ChangeNotifier {
   Future<void>? _unreadRequest;
   int? _unreadTotal;
   bool _unreadInvalidated = false;
+  NoticeSession? _chatUnreadSession;
+  Future<void>? _chatUnreadRequest;
+  int? _chatUnreadTotal;
+  bool _chatUnreadInvalidated = false;
+  final Map<String, int> _chatUnreadByRoomId = {};
+  final Map<String, String> _chatToVoiceRoomId = {};
+  final StreamController<ConversationRealtimePatch>
+  _conversationUpdateController =
+      StreamController<ConversationRealtimePatch>.broadcast();
+  List<OrderRoomSnapshot> _demoConversations = List.of(
+    MockData.demoConversations,
+  );
+  final Map<String, List<RoomChatMessage>> _demoRoomMessages =
+      MockData.buildDemoConversationMessages();
   bool _disposed = false;
+
+  Stream<ConversationRealtimePatch> get conversationUpdates =>
+      _conversationUpdateController.stream;
 
   List<ClubService> _services = const [];
   List<Companion> _companions = const [];
@@ -532,14 +573,217 @@ class ClubState extends ChangeNotifier {
       rtcUserId.isNotEmpty &&
       speakingRtcUserIds.contains(rtcUserId);
 
-  int? get unreadCount {
+  int? get noticeUnreadCount {
     if (isLive) return noticeSession == _unreadSession ? _unreadTotal : null;
     return MockData.messages
         .where((message) => !_readMessageIds.contains(message.id))
         .length;
   }
 
+  int? get chatUnreadCount {
+    if (isLive) {
+      return noticeSession == _chatUnreadSession ? _chatUnreadTotal : null;
+    }
+    return _demoConversations.fold<int>(0, (sum, room) => sum + room.unreadCount);
+  }
+
+  Map<String, int> get chatUnreadByRoomId {
+    if (isLive) {
+      return noticeSession == _chatUnreadSession
+          ? Map.unmodifiable(_chatUnreadByRoomId)
+          : const {};
+    }
+    return {
+      for (final room in _demoConversations)
+        if (room.unreadCount > 0) room.id: room.unreadCount,
+    };
+  }
+
+  int? get unreadCount {
+    if (isLive) {
+      final noticesTotal = noticeUnreadCount;
+      final chatsTotal = chatUnreadCount;
+      if (noticesTotal == null && chatsTotal == null) return null;
+      return (noticesTotal ?? 0) + (chatsTotal ?? 0);
+    }
+    return (noticeUnreadCount ?? 0) + (chatUnreadCount ?? 0);
+  }
+
+  List<OrderRoomSnapshot> get demoConversations =>
+      List.unmodifiable(_demoConversations);
+
+  List<RoomChatMessage> demoMessagesForRoom(String roomId) {
+    final stored = _demoRoomMessages[roomId];
+    if (stored != null) return List.of(stored);
+    if (roomId.startsWith('demo-chat-')) {
+      final companionId = roomId.substring('demo-chat-'.length);
+      return List.of(demoCompanionChats[companionId] ?? const []);
+    }
+    return const [];
+  }
+
+  void markDemoConversationRead(String roomId) {
+    if (isLive) return;
+    final index = _demoConversations.indexWhere((room) => room.id == roomId);
+    if (index < 0 || _demoConversations[index].unreadCount == 0) return;
+    _demoConversations = [..._demoConversations]
+      ..[index] = _demoConversations[index].copyWith(unreadCount: 0);
+    notifyListeners();
+  }
+
+  void appendDemoRoomMessage(
+    String roomId,
+    RoomChatMessage message, {
+    OrderRoomSnapshot? fallbackRoom,
+  }) {
+    if (isLive) return;
+    final list = List<RoomChatMessage>.of(_demoRoomMessages[roomId] ?? const []);
+    final existingIndex = list.indexWhere(
+      (item) =>
+          (message.id.isNotEmpty && item.id == message.id) ||
+          (message.clientMessageId.isNotEmpty &&
+              item.clientMessageId == message.clientMessageId),
+    );
+    if (existingIndex >= 0) {
+      list[existingIndex] = message;
+    } else {
+      list.add(message);
+    }
+    _demoRoomMessages[roomId] = list;
+    final nowIso = DateTime.now().toIso8601String();
+    final roomIndex = _demoConversations.indexWhere((room) => room.id == roomId);
+    if (roomIndex >= 0) {
+      final updated = _demoConversations[roomIndex].copyWith(
+        lastMessagePreview: message.displayContent,
+        lastCommunicationTime: message.sendTime.isNotEmpty
+            ? message.sendTime
+            : nowIso,
+      );
+      _demoConversations = [
+        updated,
+        for (var i = 0; i < _demoConversations.length; i++)
+          if (i != roomIndex) _demoConversations[i],
+      ];
+    } else if (fallbackRoom != null) {
+      _demoConversations = [
+        fallbackRoom.copyWith(
+          lastMessagePreview: message.displayContent,
+          lastCommunicationTime: message.sendTime.isNotEmpty
+              ? message.sendTime
+              : nowIso,
+          unreadCount: 0,
+        ),
+        ..._demoConversations,
+      ];
+    }
+    notifyListeners();
+  }
+
+  void registerConversationRoomMapping(OrderRoomSnapshot room) {
+    if (room.chatRoomId.isNotEmpty && room.id.isNotEmpty) {
+      _chatToVoiceRoomId[room.chatRoomId] = room.id;
+    }
+  }
+
   bool isMessageRead(String id) => _readMessageIds.contains(id);
+
+  Future<void> refreshAllUnreadCounts({bool invalidated = false}) =>
+      Future.wait([
+        refreshUnreadMessages(invalidated: invalidated),
+        refreshChatUnreadSummary(invalidated: invalidated),
+      ]);
+
+  Future<void> refreshChatUnreadSummary({bool invalidated = false}) async {
+    final session = noticeSession;
+    final repository = rooms;
+    if (session == null || repository == null) return;
+    if (session != _chatUnreadSession) {
+      _clearChatUnreadSummary();
+      _chatUnreadSession = session;
+    }
+    if (_chatUnreadRequest case final pending?) {
+      if (invalidated) _chatUnreadInvalidated = true;
+      return pending;
+    }
+    return _chatUnreadRequest = _loadChatUnreadSummary(repository, session);
+  }
+
+  Future<void> _loadChatUnreadSummary(
+    RoomRepository repository,
+    NoticeSession session,
+  ) async {
+    while (true) {
+      _chatUnreadInvalidated = false;
+      RoomUnreadSummary? summary;
+      try {
+        summary = await repository.unreadSummary();
+      } catch (_) {
+        // 后台未读摘要读取失败时保留上次确认值。
+      }
+      if (noticeSession != session || _chatUnreadSession != session) return;
+      if (_chatUnreadInvalidated) continue;
+      _chatUnreadRequest = null;
+      if (summary != null) {
+        final changed =
+            _chatUnreadTotal != summary.unreadMessages ||
+            _chatUnreadByRoomId.length != summary.unreadByRoomId.length ||
+            summary.unreadByRoomId.entries.any(
+              (entry) => _chatUnreadByRoomId[entry.key] != entry.value,
+            );
+        _chatUnreadByRoomId
+          ..clear()
+          ..addAll(summary.unreadByRoomId);
+        _chatUnreadTotal = summary.unreadMessages;
+        if (changed) notifyListeners();
+      }
+      return;
+    }
+  }
+
+  void applyRoomReadReceipt({
+    required String roomId,
+    required String chatRoomId,
+    required int unreadCount,
+  }) {
+    if (chatRoomId.isNotEmpty && roomId.isNotEmpty) {
+      _chatToVoiceRoomId[chatRoomId] = roomId;
+    }
+    if (!isLive) {
+      markDemoConversationRead(roomId);
+      return;
+    }
+    final session = noticeSession;
+    if (session == null || roomId.isEmpty) return;
+    final clamped = unreadCount < 0 ? 0 : unreadCount;
+    if (_chatUnreadSession == session) {
+      final previous = _chatUnreadByRoomId[roomId] ?? 0;
+      if (clamped == 0) {
+        _chatUnreadByRoomId.remove(roomId);
+      } else {
+        _chatUnreadByRoomId[roomId] = clamped;
+      }
+      final currentTotal = _chatUnreadTotal;
+      if (currentTotal != null) {
+        final nextTotal = (currentTotal - previous + clamped).clamp(0, 1 << 30);
+        _chatUnreadTotal = nextTotal;
+      } else {
+        _chatUnreadTotal = _chatUnreadByRoomId.values.fold<int>(
+          0,
+          (sum, count) => sum + count,
+        );
+      }
+    }
+    if (!_disposed && !_conversationUpdateController.isClosed) {
+      _conversationUpdateController.add(
+        ConversationRealtimePatch(
+          roomId: roomId,
+          chatRoomId: chatRoomId,
+          unreadCount: clamped,
+        ),
+      );
+    }
+    notifyListeners();
+  }
 
   Future<void> refreshUnreadMessages({bool invalidated = false}) async {
     final session = noticeSession;
@@ -600,6 +844,16 @@ class ClubState extends ChangeNotifier {
     _unreadRequest = null;
     _unreadTotal = null;
     _unreadInvalidated = false;
+    _clearChatUnreadSummary();
+  }
+
+  void _clearChatUnreadSummary() {
+    _chatUnreadSession = null;
+    _chatUnreadRequest = null;
+    _chatUnreadTotal = null;
+    _chatUnreadInvalidated = false;
+    _chatUnreadByRoomId.clear();
+    _chatToVoiceRoomId.clear();
   }
 
   bool isOrderAccepted(String id) => acceptedOrderIds.contains(id);
@@ -2430,8 +2684,25 @@ class ClubState extends ChangeNotifier {
     }
     if (envelope.event == 'chat.message.created') {
       final data = asJsonMap(envelope.data);
+      final message = mapRoomChatMessage(data);
+      if (message.roomId.isNotEmpty) {
+        final voiceRoomId = _chatToVoiceRoomId[message.roomId] ?? '';
+        _emitConversationPatch(
+          ConversationRealtimePatch(
+            roomId: voiceRoomId,
+            chatRoomId: message.roomId,
+            lastMessagePreview: message.displayContent,
+            lastCommunicationTime: message.sendTime.isEmpty
+                ? null
+                : message.sendTime,
+            lastMessageSeq: message.messageSeq.isEmpty
+                ? null
+                : message.messageSeq,
+          ),
+        );
+      }
       if (!_isActiveChatEnvelope(data)) return;
-      _mergeRoomMessages([mapRoomChatMessage(data)]);
+      _mergeRoomMessages([message]);
       return;
     }
     if (envelope.event == 'chat.sync') {
@@ -2465,6 +2736,7 @@ class ClubState extends ChangeNotifier {
     }
     if (envelope.event == 'chat.room.updated') {
       final data = asJsonMap(envelope.data);
+      _handleChatRoomUpdatedForConversations(data);
       final chatRoomId = _activeChatRoomId;
       if (chatRoomId.isEmpty ||
           asId(data['id'], asId(data['roomId'])) != chatRoomId) {
@@ -2490,6 +2762,7 @@ class ClubState extends ChangeNotifier {
     final hintChat = asId(data['chatRoomId'], asId(data['roomId']));
     if (envelope.event == 'voice.room.closed' && hintRoom.isNotEmpty) {
       _terminationGate.markRoomTerminated(hintRoom);
+      _clearClosedRoomUnread(hintRoom);
       incomingVoiceCalls.removeWhere((item) => item.roomId == hintRoom);
       if (chatCallsByRoom[hintRoom]?.isRinging == true) {
         chatCallsByRoom.remove(hintRoom);
@@ -2565,6 +2838,18 @@ class ClubState extends ChangeNotifier {
     }
 
     if (hintRoom.isNotEmpty &&
+        const {
+          'voice.room.changed',
+          'voice.room.member.added',
+          'voice.room.member.removed',
+          'voice.room.member.left',
+        }.contains(envelope.event)) {
+      _emitConversationPatch(
+        ConversationRealtimePatch(roomId: hintRoom, needsFullRefresh: true),
+      );
+    }
+
+    if (hintRoom.isNotEmpty &&
         (isChatVoiceRoom(hintRoom) || chatVoiceRooms.containsKey(hintRoom))) {
       await syncChatVoiceRoom(hintRoom);
     }
@@ -2585,6 +2870,100 @@ class ClubState extends ChangeNotifier {
         } catch (_) {}
       }
     }
+  }
+
+  void _emitConversationPatch(ConversationRealtimePatch patch) {
+    if (_disposed || _conversationUpdateController.isClosed) return;
+    _conversationUpdateController.add(patch);
+  }
+
+  void _handleChatRoomUpdatedForConversations(Map<String, dynamic> data) {
+    final chatRoomId = asId(data['id'], asId(data['roomId']));
+    if (chatRoomId.isEmpty) return;
+    var voiceRoomId = asId(data['voiceRoomId']);
+    if (voiceRoomId.isEmpty) {
+      final directKey = asString(data['directKey']);
+      final match = RegExp(r'^voice-room:(\d+)$').firstMatch(directKey);
+      if (match != null) voiceRoomId = match.group(1)!;
+    }
+    if (voiceRoomId.isEmpty) {
+      voiceRoomId = _chatToVoiceRoomId[chatRoomId] ?? '';
+    }
+    if (voiceRoomId.isNotEmpty) {
+      _chatToVoiceRoomId[chatRoomId] = voiceRoomId;
+    }
+    int? parsedUnread;
+    if (data.containsKey('unreadCount') && data['unreadCount'] != null) {
+      final raw = asInt(data['unreadCount'], -1);
+      if (raw >= 0) parsedUnread = raw;
+    }
+    final session = noticeSession;
+    if (session != null && parsedUnread != null && voiceRoomId.isNotEmpty) {
+      if (_chatUnreadSession == session) {
+        final previous = _chatUnreadByRoomId[voiceRoomId] ?? 0;
+        if (parsedUnread == 0) {
+          _chatUnreadByRoomId.remove(voiceRoomId);
+        } else {
+          _chatUnreadByRoomId[voiceRoomId] = parsedUnread;
+        }
+        final currentTotal = _chatUnreadTotal;
+        if (currentTotal != null) {
+          _chatUnreadTotal = (currentTotal - previous + parsedUnread).clamp(
+            0,
+            1 << 30,
+          );
+        } else {
+          _chatUnreadTotal = _chatUnreadByRoomId.values.fold<int>(
+            0,
+            (sum, count) => sum + count,
+          );
+        }
+      } else {
+        _chatUnreadSession = session;
+        _chatUnreadByRoomId.clear();
+        if (parsedUnread > 0) {
+          _chatUnreadByRoomId[voiceRoomId] = parsedUnread;
+        }
+        _chatUnreadTotal = parsedUnread;
+      }
+      notifyListeners();
+    }
+    final versionRaw = data['voiceRoomVersion'];
+    final voiceRoomVersion = versionRaw == null ? null : asInt(versionRaw, -1);
+    final lastTime = asString(data['lastMessageTime']);
+    final lastSeq = asId(data['lastMessageSeq']);
+    _emitConversationPatch(
+      ConversationRealtimePatch(
+        roomId: voiceRoomId,
+        chatRoomId: chatRoomId,
+        unreadCount: parsedUnread,
+        lastMessagePreview: data.containsKey('lastMessageContent')
+            ? data['lastMessageContent']?.toString()
+            : null,
+        lastCommunicationTime: lastTime.isEmpty ? null : lastTime,
+        voiceRoomVersion: voiceRoomVersion != null && voiceRoomVersion >= 0
+            ? voiceRoomVersion
+            : null,
+        lastMessageSeq: lastSeq.isEmpty ? null : lastSeq,
+      ),
+    );
+  }
+
+  void _clearClosedRoomUnread(String roomId) {
+    final session = noticeSession;
+    if (session != null && _chatUnreadSession == session) {
+      final removed = _chatUnreadByRoomId.remove(roomId);
+      if (removed != null && _chatUnreadTotal != null) {
+        _chatUnreadTotal = (_chatUnreadTotal! - removed).clamp(0, 1 << 30);
+      }
+    }
+    _emitConversationPatch(
+      ConversationRealtimePatch(
+        roomId: roomId,
+        unreadCount: 0,
+        closed: true,
+      ),
+    );
   }
 
   Future<void> _handleVoiceCallCreatedEvent(Map<String, dynamic> data) async {
@@ -3227,7 +3606,7 @@ class ClubState extends ChangeNotifier {
     _container.memeStickers.clearCache();
     _container.gifts.clearAllPendingRoomGifts();
     currentUser = user;
-    unawaited(refreshUnreadMessages());
+    unawaited(refreshAllUnreadCounts());
     _playerProfile = null;
     _favoriteGameOptions = null;
     _demoAvatarBytes = null;
@@ -3283,7 +3662,7 @@ class ClubState extends ChangeNotifier {
       onNoticeHint: () => refreshUnreadMessages(invalidated: true),
       onRoomEvent: _applyRoomRealtimeEvent,
       onSocketOpen: () async {
-        unawaited(refreshUnreadMessages(invalidated: true));
+        unawaited(refreshAllUnreadCounts(invalidated: true));
         _leaveActiveChatSocket(sendLeave: false);
         _joinActiveChatSocket();
         unawaited(_loadRoomMessages());
@@ -3384,6 +3763,10 @@ class ClubState extends ChangeNotifier {
     if (!isLive) {
       _playerProfile = null;
       _demoAvatarBytes = null;
+      _demoConversations = List.of(MockData.demoConversations);
+      _demoRoomMessages
+        ..clear()
+        ..addAll(MockData.buildDemoConversationMessages());
     }
     if (isLive && _container != null) {
       try {
@@ -3968,6 +4351,7 @@ class ClubState extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _clearUnreadMessages();
+    unawaited(_conversationUpdateController.close());
     _presenceHeartbeat?.cancel();
     unawaited(_voiceEngineSub?.cancel());
     _voiceEngineSub = null;

@@ -5,6 +5,7 @@ class SupportChatScreen extends RoomTextChatScreen {
     super.key,
     required String roomId,
     required super.owner,
+    super.initialRoom,
     super.initialDraft = '',
   }) : super(roomId: roomId, isSupportChat: true);
 }

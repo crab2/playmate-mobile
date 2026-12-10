@@ -258,7 +258,7 @@ class _OriginClubAppState extends State<OriginClubApp> {
     _serviceReminder = OrderServiceCompletionReminder(_state);
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        _state.refreshUnreadMessages(invalidated: true);
+        _state.refreshAllUnreadCounts(invalidated: true);
         _state.loadOrders(silent: true);
       },
     );

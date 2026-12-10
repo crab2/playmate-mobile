@@ -138,7 +138,7 @@ class CompanionProfileScreen extends StatelessWidget {
                     icon: Icons.notifications_rounded,
                     title: '消息中心',
                     subtitle: state.unreadCount == null
-                        ? '订单与服务通知'
+                        ? '私聊、群聊与系统通知'
                         : '${state.unreadCount} 条未读消息',
                     badge: state.unreadCount,
                     onTap: () => pushScreen(context, const MessagesScreen()),
