@@ -3359,6 +3359,7 @@ class ClubState extends ChangeNotifier {
     workspace = UserWorkspace.player;
     balance = 0;
     _orders = const [];
+    ordersLoading = false;
     ordersError = null;
     activeVoiceRoom = null;
     activeOrderRoom = null;
@@ -3413,20 +3414,36 @@ class ClubState extends ChangeNotifier {
       ordersError = null;
       notifyListeners();
     }
+    final owner = noticeSession;
     try {
-      _orders = await _container.orders.list();
+      final orders = await _container.orders.list();
+      if (owner != noticeSession) return;
+      final cached = {for (final order in _orders) order.id: order};
+      _orders = [
+        for (final incoming in orders)
+          if (cached[incoming.id] case final current?
+              when incoming.isOlderThan(current))
+            current
+          else
+            incoming,
+      ];
       ordersError = null;
     } on ApiError catch (error) {
+      if (owner != noticeSession) return;
       if (error.isUnauthorized) {
         await _container.auth.clearSession();
         _clearAccount();
+        notifyListeners();
+      } else if (!silent) {
+        ordersError = error.message;
       }
-      if (!silent) ordersError = error.message;
     } catch (_) {
-      if (!silent) ordersError = '网络异常，请检查您的网络';
+      if (owner == noticeSession && !silent) ordersError = '网络异常，请检查您的网络';
     } finally {
-      if (!silent) ordersLoading = false;
-      notifyListeners();
+      if (owner == noticeSession && !_disposed) {
+        if (!silent) ordersLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -3778,6 +3795,62 @@ class ClubState extends ChangeNotifier {
     }
   }
 
+  bool canEndOrderService(ClubOrder order) =>
+      isLive &&
+      currentUser != null &&
+      order.customerUserId == currentUser!.id &&
+      order.canEndService;
+
+  Future<ReviewOptions> loadEndServiceOptions(ClubOrder order) async {
+    final owner = noticeSession;
+    if (owner == null || !canEndOrderService(order)) {
+      throw const ApiError('当前订单不能确认服务完成', kind: ApiErrorKind.business);
+    }
+    final options = await _container!.orders.reviewOptions(order.id);
+    if (owner != noticeSession) {
+      throw const ApiError('登录状态已变化', kind: ApiErrorKind.unauthorized);
+    }
+    if (!options.reviewable || !options.endServiceOnSubmit) {
+      await refreshOrder(order.id);
+      throw const ApiError('订单状态已更新，请查看订单详情', kind: ApiErrorKind.business);
+    }
+    if (options.orderVersion <= 0 ||
+        options.members.any(
+          (member) => member.id.isEmpty || member.version <= 0,
+        ) ||
+        (order.contractVersion >= 2 &&
+            options.members.length != order.memberCount)) {
+      throw const ApiError('履约信息不完整，请刷新后重试', kind: ApiErrorKind.protocol);
+    }
+    return options;
+  }
+
+  Future<ClubOrder> endOrderService(
+    ClubOrder order,
+    ReviewOptions options,
+    Map<String, OrderReview> reviews,
+  ) async {
+    final owner = noticeSession;
+    if (owner == null || !canEndOrderService(order)) {
+      throw const ApiError('当前订单不能确认服务完成', kind: ApiErrorKind.business);
+    }
+    final updated = await _container!.orders.endAndReview(
+      order,
+      options,
+      reviews,
+    );
+    if (owner != noticeSession) {
+      throw const ApiError('登录状态已变化', kind: ApiErrorKind.unauthorized);
+    }
+    if (!updated.reviewSubmitted) {
+      throw const ApiError('未收到确认结果，请重试', kind: ApiErrorKind.protocol);
+    }
+    _upsertOrder(updated);
+    notifyListeners();
+    if (activeVoiceRoom?.orderId == order.id) unawaited(_loadRoomMessages());
+    return orderById(order.id) ?? updated;
+  }
+
   Future<ClubOrder> submitRemoteReview(
     ClubOrder order, {
     required int rating,
@@ -3883,11 +3956,7 @@ class ClubState extends ChangeNotifier {
     final index = next.indexWhere((item) => item.id == order.id);
     if (index >= 0) {
       final current = next[index];
-      if (order.version > 0 &&
-          current.version > 0 &&
-          order.version < current.version) {
-        return;
-      }
+      if (order.isOlderThan(current)) return;
       next[index] = order;
     } else {
       next.insert(0, order);

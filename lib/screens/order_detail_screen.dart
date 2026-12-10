@@ -7,7 +7,9 @@ import '../core/api/api_error.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../features/orders/order_service_timing.dart';
 import '../widgets/order_matching_effects.dart';
+import '../widgets/order_service_completion_dialog.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'after_sale_screen.dart';
@@ -326,6 +328,9 @@ class _OrderDetailContent extends StatelessWidget {
                         ? order.playmateName
                         : (isMatching ? '正在匹配' : '待确认'),
                   ),
+                  if (order.serviceTiming case final timing?
+                      when timing.status != OrderServiceTimingStatus.notStarted)
+                    _ServiceElapsedRow(timing: timing),
                   if (order.team.length > 1) ...[
                     const SizedBox(height: 8),
                     Wrap(
@@ -679,6 +684,21 @@ class _OrderDetailContent extends StatelessWidget {
         ),
       );
     }
+    if (state.canEndOrderService(order)) {
+      primaryActions.add(
+        PrimaryButton(
+          key: const Key('end-order-service-button'),
+          label: '结束服务并评价',
+          icon: Icons.fact_check_outlined,
+          onPressed: () => showOrderServiceCompletion(
+            context,
+            state,
+            order,
+            expired: order.remainingServiceTime == Duration.zero,
+          ),
+        ),
+      );
+    }
     if (order.canReview) {
       primaryActions.add(
         PrimaryButton(
@@ -975,7 +995,8 @@ class _OrderDetailContent extends StatelessWidget {
     '匹配中' || '待抢单' || '待派单' => '正在匹配中',
     '待接单' => '等待指定陪玩确认',
     '服务中' => '服务正在进行',
-    '待验收' || '待完单资料' => '服务结果等待验收',
+    '待验收' => '服务结果等待验收',
+    '待完单资料' => '等待陪玩提交完单资料',
     '售后中' => '售后处理中',
     '履约异常' => '履约异常处理中',
     '已取消' => '订单已取消',
@@ -1246,6 +1267,59 @@ class _SnapshotRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ServiceElapsedRow extends StatefulWidget {
+  const _ServiceElapsedRow({required this.timing});
+
+  final OrderServiceTiming timing;
+
+  @override
+  State<_ServiceElapsedRow> createState() => _ServiceElapsedRowState();
+}
+
+class _ServiceElapsedRowState extends State<_ServiceElapsedRow> {
+  Timer? _ticker;
+
+  void _syncTicker() {
+    _ticker?.cancel();
+    final timing = widget.timing;
+    final running = timing.status == OrderServiceTimingStatus.running;
+    _ticker = running && timing.elapsedSeconds != null
+        ? Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}))
+        : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ServiceElapsedRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.timing != oldWidget.timing) _syncTicker();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final elapsed = widget.timing.elapsed;
+    return TwitchInfoRow(
+      key: const Key('order-service-elapsed'),
+      icon: Icons.timelapse_rounded,
+      label: widget.timing.status == OrderServiceTimingStatus.paused
+          ? '已服务（已暂停）'
+          : '已服务',
+      value: elapsed == null ? '时长未记录' : formatServiceElapsed(elapsed),
     );
   }
 }

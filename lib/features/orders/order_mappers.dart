@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../../core/api/json_codec.dart';
 import '../../core/api/fund_amount.dart';
 import '../../core/models.dart';
+import 'order_service_timing.dart';
 
 int parseFundAmount(dynamic value) {
   return readFundAmount(value) ?? 0;
@@ -35,7 +36,7 @@ String mapOrderStatusLabel(int statusCode, String statusName) {
 
 OrderTone mapOrderTone(String status) {
   return switch (status) {
-    '待支付' || '待验收' || '待接单' || '售后中' => OrderTone.warning,
+    '待支付' || '待验收' || '待完单资料' || '待接单' || '售后中' => OrderTone.warning,
     '匹配中' || '审核中' || '待客服确认' || '处理中' => OrderTone.accent,
     '服务中' || '待开始' || '已支付' => OrderTone.success,
     '已取消' || '履约异常' => OrderTone.danger,
@@ -76,7 +77,8 @@ String mapOrderDescription(String status, {String matchingStatus = ''}) {
     '待支付' => '报价已确认，请在有效期内完成支付。',
     '待开始' => '支付已确认，陪玩将在开始前与你确认服务安排。',
     '服务中' => '陪玩已开始服务，结束后进入验收。',
-    '待验收' || '待完单资料' => '服务已结束，请确认验收。',
+    '待验收' => '服务已结束，请确认验收。',
+    '待完单资料' => '服务已结束，等待陪玩提交完单资料。',
     '已完成' => '订单已完成。',
     '售后中' => '售后申请处理中，订单进度以客服结果为准。',
     '履约异常' => '订单存在履约异常，处理进度以客服结果为准。',
@@ -105,7 +107,10 @@ List<String> mapAvailableActions(dynamic raw) {
 
 ClubOrder mapClientOrderDetail(Map<String, dynamic> dto) {
   final statusCode = asInt(dto['status']);
-  final status = mapOrderStatusLabel(statusCode, asString(dto['statusName']));
+  final review = asJsonMap(dto['reviewSummary']);
+  final status = statusCode == 80 && asString(review['status']) == 'SUBMITTED'
+      ? '待完单资料'
+      : mapOrderStatusLabel(statusCode, asString(dto['statusName']));
   final actions = mapAvailableActions(dto['availableActions']);
   final payAmount = parseFundAmount(dto['payFundAmount']);
   final guideAmount = parseFundAmount(dto['guideFundAmount']);
@@ -113,7 +118,6 @@ ClubOrder mapClientOrderDetail(Map<String, dynamic> dto) {
   final playmate = asJsonMap(dto['playmate']);
   final matching = asJsonMap(dto['matching']);
   final room = asJsonMap(dto['room']);
-  final review = asJsonMap(dto['reviewSummary']);
   final afterSale = asJsonMap(dto['afterSaleSummary']);
   final playmateId = asId(playmate['id'], asId(dto['designatedPlaymateId']));
   final membership = MemberPrice.fromJson(asJsonMap(dto['membershipQuote']));
@@ -196,7 +200,47 @@ ClubOrder mapClientOrderDetail(Map<String, dynamic> dto) {
       'NOT_REQUESTED',
     ).toUpperCase(),
     fulfillments: _mapFulfillments(dto['fulfillments']),
+    serviceTiming: _mapServiceTiming(asJsonMap(dto['serviceTiming'])),
+    durationMinutes: _timedDurationMinutes(dto),
   );
+}
+
+OrderServiceTiming? _mapServiceTiming(Map<String, dynamic> timing) {
+  final status = switch (asString(timing['status'])) {
+    'NOT_STARTED' => OrderServiceTimingStatus.notStarted,
+    'RUNNING' => OrderServiceTimingStatus.running,
+    'PAUSED' => OrderServiceTimingStatus.paused,
+    'FINISHED' => OrderServiceTimingStatus.finished,
+    _ => null,
+  };
+  if (status == null) return null;
+  final seconds = int.tryParse(asString(timing['elapsedSeconds']));
+  return OrderServiceTiming(
+    status: status,
+    elapsedSeconds: seconds != null && seconds >= 0 ? seconds : null,
+    sampledAt: DateTime.tryParse(asString(timing['sampledAt'])),
+  );
+}
+
+int? _timedDurationMinutes(Map<String, dynamic> dto) {
+  final minutes = int.tryParse(asString(dto['durationMinutes']));
+  if (minutes == null || minutes <= 0) return null;
+  if (asInt(dto['orderContractVersion']) >= 2) return minutes;
+
+  // Legacy DTOs may put quantities such as 局/单 in durationMinutes.
+  // Only a timed SKU can supply a deadline for those orders.
+  final unit = asString(dto['skuUnit']).toUpperCase();
+  final unitCode = asString(
+    asJsonMap(dto['productSnapshot'])['unitCode'],
+  ).toUpperCase();
+  final isTimed =
+      unit.contains('小时') ||
+      unit.contains('分钟') ||
+      unit.contains('HOUR') ||
+      unit.contains('MINUTE') ||
+      unitCode.contains('HOUR') ||
+      unitCode.contains('MINUTE');
+  return isTimed ? minutes : null;
 }
 
 List<OrderFulfillmentProgress> _mapFulfillments(dynamic raw) {

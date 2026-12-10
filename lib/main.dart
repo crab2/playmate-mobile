@@ -5,6 +5,7 @@ import 'core/app_container.dart';
 import 'core/app_state.dart';
 import 'core/theme.dart';
 import 'screens/main_shell.dart';
+import 'widgets/order_service_completion_reminder.dart';
 import 'widgets/origin_brand_mark.dart';
 import 'widgets/origin_ui.dart';
 import 'widgets/voice_room_floating_bubble.dart';
@@ -247,14 +248,19 @@ class _OriginClubAppState extends State<OriginClubApp> {
   late final ClubState _state;
   late final bool _ownsState;
   late final AppLifecycleListener _lifecycle;
+  late final OrderServiceCompletionReminder _serviceReminder;
 
   @override
   void initState() {
     super.initState();
     _ownsState = widget.state == null;
     _state = widget.state ?? ClubState();
+    _serviceReminder = OrderServiceCompletionReminder(_state);
     _lifecycle = AppLifecycleListener(
-      onResume: () => _state.refreshUnreadMessages(invalidated: true),
+      onResume: () {
+        _state.refreshUnreadMessages(invalidated: true);
+        _state.loadOrders(silent: true);
+      },
     );
     _state.start();
   }
@@ -262,6 +268,7 @@ class _OriginClubAppState extends State<OriginClubApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _serviceReminder.dispose();
     if (_ownsState) _state.dispose();
     super.dispose();
   }
@@ -272,6 +279,7 @@ class _OriginClubAppState extends State<OriginClubApp> {
       notifier: _state,
       child: MaterialApp(
         navigatorKey: _navigatorKey,
+        navigatorObservers: [_serviceReminder],
         title: '起源电竞',
         debugShowCheckedModeBanner: false,
         theme: OriginTheme.dark(),

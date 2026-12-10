@@ -143,6 +143,19 @@ jobs:
           fi
           unzip -tq "$ipa"
           unzip -tq "$ipa" Payload/Runner.app/Info.plist Payload/Runner.app/Runner
+          # Dart FFI resolves these TRTC functions from Runner's export table at runtime.
+          runner_binary=$(mktemp "$RUNNER_TEMP/playmate-runner.XXXXXXXX")
+          trap 'rm -f "$runner_binary"' EXIT
+          unzip -p "$ipa" Payload/Runner.app/Runner > "$runner_binary"
+          exports=$(xcrun dyld_info -arch arm64 -exports "$runner_binary" | awk '{print $2}')
+          for symbol in _LiteavFFIInitApiDL _LiteavFFIRegisterTRTCCloudObserver \
+            _trtc_cloud_get_instance _trtc_cloud_enter_room \
+            _trtc_cloud_start_local_audio _trtc_cloud_stop_local_audio; do
+            if ! grep -Fxq "$symbol" <<< "$exports"; then
+              echo "::error::iOS Runner is missing required TRTC export $symbol. Check the symbol stripping settings."
+              exit 1
+            fi
+          done
           printf 'ipa=%s\n' "$ipa" >> "$GITHUB_OUTPUT"
 
       - name: Upload the IPA as a single file

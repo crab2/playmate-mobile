@@ -87,11 +87,27 @@ class ReviewOptions {
     required this.configVersion,
     required this.reviewable,
     required this.dimensions,
+    this.endServiceOnSubmit = false,
+    this.orderVersion = 0,
+    this.roundId = '',
+    this.members = const [],
   });
 
   final int configVersion;
   final bool reviewable;
   final List<ReviewDimension> dimensions;
+  final bool endServiceOnSubmit;
+  final int orderVersion;
+  final String roundId;
+  final List<ReviewMember> members;
+}
+
+class ReviewMember {
+  const ReviewMember(this.id, this.version, this.name);
+
+  final String id;
+  final int version;
+  final String name;
 }
 
 class ReviewDimension {
@@ -203,7 +219,11 @@ class OrderRepository {
       ..._asMaps(history['list']),
     ]) {
       final order = mapClientOrderDetail(raw);
-      if (order.id.isNotEmpty) unique[order.id] = order;
+      final current = unique[order.id];
+      if (order.id.isNotEmpty &&
+          (current == null || !order.isOlderThan(current))) {
+        unique[order.id] = order;
+      }
     }
     final items = unique.values.toList()
       ..sort((left, right) => right.updatedAt.compareTo(left.updatedAt));
@@ -506,8 +526,12 @@ class OrderRepository {
         path,
         body: {...body, 'requestNo': requestNo},
       );
+      final order = mapClientOrderDetail(asJsonMap(dto));
+      if (order.id != asId(body['orderId'])) {
+        throw const ApiError('未收到订单确认结果，请重试', kind: ApiErrorKind.protocol);
+      }
       if (scope == _scope) _pendingOrderCommands.remove(key);
-      return mapClientOrderDetail(asJsonMap(dto));
+      return order;
     } on ApiError catch (error) {
       if (scope == _scope && error.kind == ApiErrorKind.business) {
         _pendingOrderCommands.remove(key);
@@ -593,6 +617,18 @@ class OrderRepository {
     return ReviewOptions(
       configVersion: asInt(json['configVersion'], 1),
       reviewable: asBool(json['reviewable'], true),
+      endServiceOnSubmit: asBool(json['endServiceOnSubmit']),
+      orderVersion: asInt(json['orderVersion']),
+      roundId: asId(json['roundId']),
+      members: _asMaps(json['members'])
+          .map(
+            (member) => ReviewMember(
+              asId(member['fulfillmentId']),
+              asInt(member['fulfillmentVersion']),
+              asString(member['playmateName'], '陪玩师'),
+            ),
+          )
+          .toList(growable: false),
       dimensions: dimensions is List
           ? dimensions
                 .whereType<Map>()
@@ -609,6 +645,33 @@ class OrderRepository {
                 .toList()
           : const [],
     );
+  }
+
+  Future<ClubOrder> endAndReview(
+    ClubOrder order,
+    ReviewOptions options,
+    Map<String, OrderReview> reviews,
+  ) {
+    final legacyReview = options.members.isEmpty ? reviews[''] : null;
+    return _postIdempotentOrderCommand('/client/order/service/end-and-review', {
+      'orderId': order.id,
+      'roundId': options.roundId.isEmpty ? null : options.roundId,
+      'expectedVersion': options.orderVersion,
+      'reviewConfigVersion': options.configVersion,
+      if (legacyReview != null) ...{
+        'score': legacyReview.rating,
+        'reviewContent': legacyReview.comment.trim(),
+      } else
+        'memberReviews': [
+          for (final member in options.members)
+            {
+              'fulfillmentId': member.id,
+              'expectedFulfillmentVersion': member.version,
+              'score': reviews[member.id]!.rating,
+              'content': reviews[member.id]!.comment.trim(),
+            },
+        ],
+    });
   }
 
   Future<ClubOrder> submitReview(

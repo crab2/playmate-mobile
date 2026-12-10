@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../features/orders/order_service_timing.dart';
 import 'purchase_quantity.dart';
 import 'order_quote.dart';
 
@@ -264,6 +266,8 @@ class ClubOrder {
     this.currentRoundId = '',
     this.startConfirmationStatus = 'NOT_REQUESTED',
     this.fulfillments = const [],
+    this.serviceTiming,
+    this.durationMinutes,
   });
 
   final String id;
@@ -320,6 +324,34 @@ class ClubOrder {
   final String currentRoundId;
   final String startConfirmationStatus;
   final List<OrderFulfillmentProgress> fulfillments;
+  final OrderServiceTiming? serviceTiming;
+  final int? durationMinutes;
+
+  bool get canEndService =>
+      statusCode == 70 && availableActions.contains('PLAYER_END_SERVICE');
+
+  Duration? get remainingServiceTime {
+    final minutes = durationMinutes;
+    final timing = serviceTiming;
+    final elapsed = timing?.elapsed;
+    if (minutes == null ||
+        minutes <= 0 ||
+        elapsed == null ||
+        timing?.status != OrderServiceTimingStatus.running) {
+      return null;
+    }
+    final remaining = Duration(minutes: minutes) - elapsed;
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  bool isOlderThan(ClubOrder other) {
+    if (version != other.version) return version < other.version;
+    final sampledAt = serviceTiming?.sampledAt;
+    final otherSampledAt = other.serviceTiming?.sampledAt;
+    return sampledAt != null &&
+        otherSampledAt != null &&
+        sampledAt.isBefore(otherSampledAt);
+  }
 
   bool get needsPlayerStartRequest {
     if (status == '待开始') {
@@ -410,6 +442,7 @@ class ClubOrder {
     return status == '待开始' ||
         status == '服务中' ||
         status == '待验收' ||
+        status == '待完单资料' ||
         status == '已完成' ||
         (isAudition && status == '待支付');
   }

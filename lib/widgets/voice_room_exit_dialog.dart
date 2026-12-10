@@ -14,23 +14,33 @@ const Key voiceExitDialogCancelKey = Key('voice-exit-dialog-cancel');
 Future<VoiceRoomExitAction?> showVoiceRoomExitDialog(
   BuildContext context, {
   bool isPreSale = false,
+  bool isFulfillmentRoom = false,
 }) {
   return showDialog<VoiceRoomExitAction>(
     context: context,
     barrierDismissible: true,
-    builder: (dialogContext) => _VoiceRoomExitDialog(isPreSale: isPreSale),
+    builder: (_) => _VoiceRoomExitDialog(
+      isPreSale: isPreSale,
+      isFulfillmentRoom: isFulfillmentRoom,
+    ),
   );
 }
 
 class _VoiceRoomExitDialog extends StatelessWidget {
-  const _VoiceRoomExitDialog({required this.isPreSale});
+  const _VoiceRoomExitDialog({
+    required this.isPreSale,
+    required this.isFulfillmentRoom,
+  });
 
   final bool isPreSale;
+  final bool isFulfillmentRoom;
 
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final description = isPreSale
+    final description = isFulfillmentRoom
+        ? '最小化房间可保持语音通话。退出房间会断开语音，进行中的服务仍会继续计时。'
+        : isPreSale
         ? '最小化房间将在后台保持售前语音通话，点击悬浮图标可随时返回；退出房间将结束当前语音。'
         : '最小化房间将在后台保持语音通话，点击悬浮图标可随时返回；退出房间将断开当前语音连接。';
 
@@ -124,7 +134,10 @@ class _VoiceRoomExitDialog extends StatelessWidget {
                   icon: const Icon(Icons.close_fullscreen_rounded, size: 18),
                   label: const Text(
                     '最小化房间',
-                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),
@@ -149,7 +162,10 @@ class _VoiceRoomExitDialog extends StatelessWidget {
                   icon: const Icon(Icons.call_end_rounded, size: 18),
                   label: const Text(
                     '退出房间',
-                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),

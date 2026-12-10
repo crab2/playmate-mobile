@@ -12,6 +12,7 @@ import '../core/voice_room_models.dart';
 import '../features/chat/chat_attachment_models.dart';
 import '../features/chat/chat_presets.dart';
 import '../features/chat/meme_sticker_repository.dart';
+import '../features/orders/order_service_timing.dart';
 import '../features/orders/room_models.dart';
 import '../widgets/chat/chat_composer_bar.dart';
 import '../widgets/chat/chat_image_source_sheet.dart';
@@ -98,6 +99,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         : state.speakingRtcUserIds.length;
     final statusLine = _statusLine(state, session, isPreSale, liveRoom);
     final activeOrder = state.activeVoiceRoomOrder;
+    final isFulfillmentRoom =
+        liveRoom &&
+        session.kind == VoiceRoomKind.order &&
+        state.activeOrderRoom?.roomPurpose != 'AUDITION';
+    final elapsed = isFulfillmentRoom
+        ? activeOrder?.serviceTiming?.elapsed
+        : DateTime.now().difference(session.startedAt);
     final startStage = state.voiceRoomStartStage;
     final startOrder = state.voiceRoomStartOrder;
     _observeServiceStartTransition(activeOrder, startStage);
@@ -130,7 +138,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       session: session,
                       isPreSale: isPreSale,
                       gameLabel: _gameLabel(state, session),
-                      timer: _formatElapsed(session.startedAt),
+                      timer: elapsed == null
+                          ? '—'
+                          : formatServiceElapsed(elapsed),
                       onClose: _minimize,
                       onEnd: _confirmExitRoom,
                       onMembers: () => _showMembers(seats),
@@ -345,13 +355,6 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     final appointment = session.appointmentLabel;
     if (appointment != null && appointment.isNotEmpty) return appointment;
     return '电竞陪玩';
-  }
-
-  String _formatElapsed(DateTime startedAt) {
-    final elapsed = DateTime.now().difference(startedAt);
-    final minutes = elapsed.inMinutes.toString().padLeft(2, '0');
-    final seconds = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
   }
 
   Future<void> _toggleMicrophone() async {
@@ -573,6 +576,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       final action = await showVoiceRoomExitDialog(
         context,
         isPreSale: session.kind == VoiceRoomKind.preSale,
+        isFulfillmentRoom:
+            session.live &&
+            session.kind == VoiceRoomKind.order &&
+            ClubScope.of(context).activeOrderRoom?.roomPurpose != 'AUDITION',
       );
       if (!mounted || action == null) return;
       switch (action) {
