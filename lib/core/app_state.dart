@@ -30,6 +30,7 @@ import 'api/http_transport.dart'
 import 'api/realtime_socket.dart';
 import 'api/api_error.dart';
 import '../features/reception/reception_repository.dart';
+import '../features/wallet/apple_recharge.dart';
 import '../features/wallet/recharge_repository.dart';
 import '../features/wallet/wallet_repository.dart';
 import '../features/wallet/companion_gifts.dart';
@@ -95,6 +96,15 @@ class ClubState extends ChangeNotifier {
     if (voice is ObservableVoiceEngine) {
       _voiceEngineSub = voice.events.listen(_handleVoiceEngineEvent);
     }
+    appleRecharge = container != null && usesAppleRecharge
+        ? AppleRecharge(container.api, _appleRechargeSession, () async {
+            try {
+              await refreshWalletAfterRecharge();
+            } on ApiError {
+              // An App Store purchase stays credited if balance refresh fails.
+            }
+          })
+        : null;
   }
 
   final AppContainer? _container;
@@ -184,6 +194,7 @@ class ClubState extends ChangeNotifier {
 
   WalletRepository? get wallet => _container?.wallet;
   RechargeRepository? get recharges => _container?.recharges;
+  late final AppleRecharge? appleRecharge;
   int? get sessionGeneration => _container?.session.generation;
   NoticeRepository? get notices => _container?.notices;
   NoticeSession? get noticeSession {
@@ -191,6 +202,12 @@ class ClubState extends ChangeNotifier {
     final generation = sessionGeneration;
     if (_disposed || account == null || generation == null) return null;
     return (account: account, generation: generation);
+  }
+
+  AppleRechargeSession? _appleRechargeSession() {
+    final session = noticeSession;
+    if (session == null) return null;
+    return (memberId: session.account.id, generation: session.generation);
   }
 
   bool get authenticated => isLive ? currentUser != null : identityBound;
@@ -3645,6 +3662,7 @@ class ClubState extends ChangeNotifier {
     await _refreshWalletQuietly();
     await loadOrders();
     if (authenticated) _startOrderRealtime();
+    appleRecharge?.recoverQuietly();
     notifyListeners();
   }
 
@@ -4350,6 +4368,7 @@ class ClubState extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    appleRecharge?.dispose();
     _clearUnreadMessages();
     unawaited(_conversationUpdateController.close());
     _presenceHeartbeat?.cancel();

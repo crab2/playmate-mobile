@@ -260,6 +260,7 @@ class _OriginClubAppState extends State<OriginClubApp> {
       onResume: () {
         _state.refreshAllUnreadCounts(invalidated: true);
         _state.loadOrders(silent: true);
+        _state.appleRecharge?.recoverQuietly();
       },
     );
     _state.start();

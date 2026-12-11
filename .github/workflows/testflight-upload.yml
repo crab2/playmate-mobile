@@ -1,8 +1,12 @@
-name: Upload build 5 to TestFlight
+name: Upload to TestFlight
 
 on:
   workflow_dispatch:
     inputs:
+      build_run_id:
+        description: "Build mobile apps 成功运行的 ID（运行页网址末尾的数字）"
+        required: true
+        type: string
       apple_id:
         description: "App 信息页上的数字 Apple ID"
         required: true
@@ -16,11 +20,29 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-26
     steps:
-      - name: Download signed IPA from build 5
+      - name: Verify the source build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$BUILD_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo '::error::Enter the numeric run ID from a Build mobile apps run.'
+            exit 1
+          fi
+          source_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" \
+            --jq '[.path, .head_branch, .head_repository.full_name, .conclusion] | join(" ")')
+          if [[ "$source_run" != ".github/workflows/mobile-build.yml main $GITHUB_REPOSITORY success" ]]; then
+            echo '::error::Select a successful Build mobile apps run from this repository on main.'
+            exit 1
+          fi
+
+      - name: Download the selected signed IPA
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: playmate-ios-signed.ipa
-          run-id: '48488194993'
+          run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
 
       - name: Upload to App Store Connect

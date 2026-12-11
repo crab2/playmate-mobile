@@ -53,6 +53,10 @@ App 从首页、「我的 → 账户余额」及订单余额支付页进入充�
 - **Android** 使用 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。当前应用 ID 为 `com.example.origin_club`。上传 Google Play 前，请确认应用 ID 与商店应用匹配。
 - **iOS** 使用 `IOS_CERTIFICATE_BASE64`（包含私钥的 `.p12`）、`IOS_CERTIFICATE_PASSWORD` 和 `IOS_PROVISIONING_PROFILE_BASE64`（`.mobileprovision`）。描述文件须匹配 Bundle ID `com.crab2.playmatemobile`。仓库变量 `IOS_EXPORT_METHOD` 默认为 `release-testing`，使用 Apple Distribution 证书和已登记设备的 Ad Hoc 描述文件。TestFlight 使用 `app-store-connect` 和配套描述文件，调试签名使用 `debugging` 和 Apple Development 证书。
 
+### 上传 TestFlight
+
+用 `IOS_EXPORT_METHOD=app-store-connect` 和对应的描述文件运行 **Build mobile apps**。构建成功后，在 **Actions → Upload to TestFlight → Run workflow** 填入刚才的运行 ID（运行页网址末尾的数字）和 **App 信息**页上的数字 Apple ID。上传使用仓库 Secrets `ASC_KEY_ID`、`ASC_ISSUER_ID` 和 `ASC_PRIVATE_KEY`。
+
 ### 更新标志
 
 几何标志由 `tools/generate_brand_icons.py` 定义。安装 Pillow 后运行 `python tools/generate_brand_icons.py`，同一图形会同步导出到 Flutter、Android、iOS、Web 和 Windows。

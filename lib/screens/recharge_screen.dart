@@ -5,6 +5,7 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
+import 'apple_recharge_screen.dart';
 import 'auth_gate.dart';
 import 'live_recharge_screen.dart';
 
@@ -24,6 +25,7 @@ class RechargeScreen extends StatelessWidget {
     final state = ClubScope.of(context);
     if (!state.isLive) return const _DemoRechargeScreen();
     final account = state.currentUser;
+    final appleRecharge = state.appleRecharge;
     return DetailScaffold(
       title: '${state.playerCurrencyName}充值',
       scene: BackdropScene.profile,
@@ -34,6 +36,12 @@ class RechargeScreen extends StatelessWidget {
         transparentBackdrop: true,
         child: account == null
             ? const SizedBox.shrink()
+            : appleRecharge != null
+            ? AppleRechargePanel(
+                key: ObjectKey(account),
+                club: state,
+                recharge: appleRecharge,
+              )
             : LiveRechargePanel(
                 key: ObjectKey(account),
                 club: state,
