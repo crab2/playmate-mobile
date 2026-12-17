@@ -62,18 +62,18 @@ class SupportGuidedMatcher extends StatelessWidget {
 
     return Container(
       key: const Key('support-guided-matcher'),
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardGlass,
-        borderRadius: BorderRadius.circular(14),
+        color: TwitchDiscoveryColors.cardBg,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: mint.withValues(alpha: selectedPrefs.isNotEmpty ? .58 : .34),
+          color: mint.withValues(alpha: selectedPrefs.isNotEmpty ? .42 : .28),
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: mint.withValues(alpha: .08),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: Color(0x3D04090D),
+            blurRadius: 14,
+            offset: Offset(0, 5),
           ),
         ],
       ),
@@ -82,27 +82,19 @@ class SupportGuidedMatcher extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 4,
-                height: 15,
-                decoration: BoxDecoration(
-                  color: mint,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   '点选偏好 · 一键生成开场白',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14.5,
+                    color: OriginColors.text,
+                    fontSize: 15,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: Container(
@@ -112,9 +104,8 @@ class SupportGuidedMatcher extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: mint.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: mint.withValues(alpha: .42)),
+                    color: mint.withValues(alpha: .15),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     selectedPrefs.isEmpty
@@ -122,37 +113,36 @@ class SupportGuidedMatcher extends StatelessWidget {
                         : '已选 ${selectedPrefs.length} 项',
                     style: const TextStyle(
                       color: mint,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _SupportStepRail(activeStep: stepIndex),
-          const SizedBox(height: 11),
+          const SizedBox(height: 12),
           EdgeFadedFilterStrip(
-            height: 36,
+            height: 34,
             children: [
               for (var i = 0; i < scenes.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                TactileFilterPill(
-                  pillKey: Key('support-scene-$i'),
+                if (i > 0) const SizedBox(width: 7),
+                _SceneChip(
+                  chipKey: Key('support-scene-$i'),
                   label: scenes[i],
                   selected: selectedScene == scenes[i],
-                  selectedColor: mint,
-                  selectedTextColor: OriginColors.bgDeep,
                   onTap: () => onSelectScene(scenes[i]),
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 7,
+            runSpacing: 7,
             children: [
               for (var i = 0; i < preferences.length; i++)
                 _QuickPrefTag(
@@ -163,56 +153,40 @@ class SupportGuidedMatcher extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 11),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFF0A1219),
+              color: TwitchDiscoveryColors.pillBg,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: mint.withValues(alpha: .30)),
+              border: Border.all(color: TwitchDiscoveryColors.pillBorder),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1.5),
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 14,
-                    color: OriginColors.signal,
-                  ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              child: Text(
+                prompt,
+                key: ValueKey(prompt),
+                style: const TextStyle(
+                  color: OriginColors.secondary,
+                  fontSize: 12.5,
+                  height: 1.5,
+                  fontWeight: FontWeight.w500,
                 ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    switchInCurve: Curves.easeOutCubic,
-                    child: Text(
-                      prompt,
-                      key: ValueKey(prompt),
-                      style: const TextStyle(
-                        color: Color(0xFFDCE7E4),
-                        fontSize: 12,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: 11),
+          const SizedBox(height: 12),
           if (hasAvailableSeat || hasActiveReception)
             ShimmerActionButton(
               buttonKey: const Key('support-guided-cta'),
               label: hasActiveReception
                   ? '带偏好进入当前会话'
                   : (selectedPrefs.isEmpty ? '一键连线专属客服' : '带着需求立即派单'),
-              icon: Icons.bolt_rounded,
               glintToken: glintToken,
-              gradientColors: const [mint, OriginColors.signal],
+              height: 48,
+              gradientColors: const [mint, Color(0xFF5EECC8)],
               onPressed: busy ? null : () => onSubmit(prompt),
             )
           else
@@ -256,7 +230,7 @@ class _SupportStepRail extends StatelessWidget {
 
   final int activeStep;
 
-  static const _steps = ['1. 选偏好', '2. 连线客服', '3. 精准推荐'];
+  static const _steps = ['选偏好', '连线客服', '极速配对'];
 
   @override
   Widget build(BuildContext context) {
@@ -268,48 +242,111 @@ class _SupportStepRail extends StatelessWidget {
             Expanded(
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                height: 1.5,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
+                height: 1,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
                 color: i <= activeStep
-                    ? mint.withValues(alpha: .72)
-                    : OriginColors.border,
+                    ? mint.withValues(alpha: .55)
+                    : TwitchDiscoveryColors.pillBorder,
               ),
             ),
           Flexible(
             flex: 0,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: i <= activeStep
-                    ? mint.withValues(alpha: .16)
-                    : TwitchDiscoveryColors.pillBg,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: i <= activeStep
-                      ? mint.withValues(alpha: .58)
-                      : TwitchDiscoveryColors.pillBorder,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 16,
+                  height: 16,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: i <= activeStep ? mint : TwitchDiscoveryColors.pillBg,
+                    shape: BoxShape.circle,
+                    border: i <= activeStep
+                        ? null
+                        : Border.all(color: TwitchDiscoveryColors.pillBorder),
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: TextStyle(
+                      color: i <= activeStep
+                          ? OriginColors.bgDeep
+                          : OriginColors.secondary,
+                      fontSize: 10,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
+                const SizedBox(width: 5),
+                Text(
                   _steps[i],
                   maxLines: 1,
                   style: TextStyle(
                     color: i <= activeStep ? mint : OriginColors.muted,
-                    fontSize: 10,
+                    fontSize: 11,
                     height: 1.1,
                     fontWeight: i <= activeStep
-                        ? FontWeight.w800
+                        ? FontWeight.w700
                         : FontWeight.w600,
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+class _SceneChip extends StatelessWidget {
+  const _SceneChip({
+    required this.chipKey,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Key chipKey;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const mint = TwitchDiscoveryColors.supportMint;
+    return TactilePressScale(
+      pressedScale: 0.94,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: chipKey,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(7),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 170),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+            decoration: BoxDecoration(
+              color: selected ? mint : TwitchDiscoveryColors.pillBg,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? OriginColors.bgDeep : OriginColors.secondary,
+                fontSize: 12,
+                height: 1.15,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -329,7 +366,7 @@ class _QuickPrefTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = OriginColors.signal;
+    const mint = TwitchDiscoveryColors.supportMint;
     return TactilePressScale(
       pressedScale: 0.93,
       child: Material(
@@ -340,40 +377,29 @@ class _QuickPrefTag extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(7),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 170),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10.5, vertical: 5.5),
             decoration: BoxDecoration(
               color: selected
-                  ? accent.withValues(alpha: .15)
+                  ? mint.withValues(alpha: .15)
                   : TwitchDiscoveryColors.pillBg,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(7),
               border: Border.all(
                 color: selected
-                    ? accent.withValues(alpha: .82)
-                    : TwitchDiscoveryColors.pillBorder,
+                    ? mint.withValues(alpha: .52)
+                    : Colors.transparent,
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  selected ? Icons.check_rounded : Icons.add_rounded,
-                  size: 13,
-                  color: selected ? accent : OriginColors.muted,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? Colors.white : OriginColors.secondary,
-                    fontSize: 11.5,
-                    height: 1.1,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ],
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? mint : OriginColors.secondary,
+                fontSize: 12,
+                height: 1.15,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/api/api_error.dart';
 import '../core/app_state.dart';
+import 'identity_screen.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/auth/auth_models.dart';
@@ -19,7 +20,7 @@ Future<void> showCompanionGifts(
   final owner = state.currentUser;
   if (owner == null || state.isOwnCompanion(companion)) return;
   if (!state.realNameVerified) {
-    showOriginMessage(context, '请先完成实名认证');
+    await showIdentityPrompt(context);
     return;
   }
   final sent = await showTwitchModalSheet<bool>(

@@ -193,7 +193,6 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final primary = widget.gradientColors.first;
-    final secondary = widget.gradientColors.last;
 
     return TactilePressScale(
       enabled: enabled,
@@ -212,14 +211,9 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
           boxShadow: enabled
               ? [
                   BoxShadow(
-                    color: primary.withValues(alpha: .28),
-                    blurRadius: 16,
-                    offset: const Offset(-2, 4),
-                  ),
-                  BoxShadow(
-                    color: secondary.withValues(alpha: .24),
-                    blurRadius: 16,
-                    offset: const Offset(2, 4),
+                    color: primary.withValues(alpha: .16),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ]
               : null,
@@ -364,6 +358,7 @@ class TactileFilterPill extends StatelessWidget {
     required this.onTap,
     this.selectedColor = TwitchDiscoveryColors.violet,
     this.selectedTextColor = Colors.white,
+    this.outlinedSelected = false,
     this.leadingIcon,
     this.trailingIcon,
     this.compact = false,
@@ -375,6 +370,7 @@ class TactileFilterPill extends StatelessWidget {
   final VoidCallback onTap;
   final Color selectedColor;
   final Color selectedTextColor;
+  final bool outlinedSelected;
   final IconData? leadingIcon;
   final IconData? trailingIcon;
   final bool compact;
@@ -389,6 +385,7 @@ class TactileFilterPill extends StatelessWidget {
         selected: selected,
         selectedColor: selectedColor,
         selectedTextColor: selectedTextColor,
+        outlinedSelected: outlinedSelected,
         leadingIcon: leadingIcon,
         trailingIcon: trailingIcon,
         compact: compact,

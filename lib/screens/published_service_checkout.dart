@@ -276,20 +276,27 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: Row(
               children: [
-                const Icon(
-                  Icons.schedule_rounded,
-                  size: 18,
-                  color: TwitchDiscoveryColors.supportMint,
+                Container(
+                  width: 3.5,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: TwitchDiscoveryColors.supportMint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   '${formatBookingDate(date).substring(0, 10)} · 选择时间',
-                  style: Theme.of(ctx).textTheme.titleLarge,
+                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                    color: OriginColors.text,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: Color(0xFF232E3C)),
           ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(ctx).height * .48,
@@ -311,7 +318,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                       child: Container(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: TwitchDiscoveryColors.pillBg,
+                          color: OriginColors.raised,
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(
                             color: TwitchDiscoveryColors.pillBorder,
@@ -459,7 +466,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
     final state = ClubScope.of(context);
     if (!await ensureSignedIn(context) || !mounted || busy) return;
     if (!state.realNameVerified) {
-      await pushScreen(context, const IdentityScreen());
+      await showIdentityPrompt(context);
       return;
     }
     final owner = state.currentUser;
@@ -634,11 +641,11 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: TwitchDiscoveryColors.pillBg,
+                              color: OriginColors.raised,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: OriginColors.signal.withValues(
-                                  alpha: .42,
+                                  alpha: .38,
                                 ),
                               ),
                             ),
@@ -651,7 +658,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: OriginColors.signal.withValues(
-                                      alpha: .16,
+                                      alpha: .14,
                                     ),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
@@ -671,7 +678,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: OriginColors.text,
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -682,8 +689,8 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                   '${unitPrice ?? '—'} / ${sku!.unit}',
                                   style: const TextStyle(
                                     color: OriginColors.signal,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
                                     fontFeatures: [FontFeature.tabularFigures()],
                                   ),
                                 ),
@@ -692,7 +699,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                           ),
                         ],
                         if (intro.isNotEmpty) ...[
-                          const Divider(height: 24),
+                          const Divider(height: 24, color: Color(0xFF232E3C)),
                           const Padding(
                             padding: EdgeInsets.only(bottom: 6),
                             child: Text(
@@ -744,8 +751,8 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                           ),
                         Container(
                           decoration: BoxDecoration(
-                            color: TwitchDiscoveryColors.pillBg,
-                            borderRadius: BorderRadius.circular(8),
+                            color: OriginColors.raised,
+                            borderRadius: BorderRadius.circular(9),
                             border: Border.all(
                               color: TwitchDiscoveryColors.pillBorder,
                             ),
@@ -777,7 +784,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                     const Text(
                                       '购买数量',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: OriginColors.text,
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -798,7 +805,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                               ),
                               Container(
                                 decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.deckBg,
+                                  color: OriginColors.raised,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: TwitchDiscoveryColors.pillBorder,
@@ -827,11 +834,12 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
                                         ),
-                                        foregroundColor: Colors.white,
+                                        foregroundColor: OriginColors.text,
                                       ),
                                       child: Text(
                                         '${PurchaseQuantity.format(quantity)} ${sku?.unit ?? ''}',
                                         style: const TextStyle(
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w900,
                                           fontFeatures: [
                                             FontFeature.tabularFigures(),
@@ -857,7 +865,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                               ),
                             ],
                           ),
-                          const Divider(height: 22),
+                          const Divider(height: 22, color: Color(0xFF232E3C)),
                           Row(
                             children: [
                               const Expanded(
@@ -867,7 +875,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                     Text(
                                       '整单加价',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: OriginColors.text,
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -889,9 +897,9 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                   minimumSize: const Size(76, 40),
                                   backgroundColor: extra > 0
                                       ? OriginColors.signal.withValues(
-                                          alpha: .14,
+                                          alpha: .12,
                                         )
-                                      : TwitchDiscoveryColors.pillBg,
+                                      : OriginColors.raised,
                                   foregroundColor: extra > 0
                                       ? OriginColors.signal
                                       : OriginColors.text,
@@ -972,7 +980,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                             ),
                           ],
                         ),
-                        const Divider(height: 24),
+                        const Divider(height: 24, color: Color(0xFF232E3C)),
                         const Row(
                           children: [
                             Icon(
@@ -1070,7 +1078,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                               decoration: InputDecoration(
                                 labelText: '自定义需求（必填）',
                                 filled: true,
-                                fillColor: TwitchDiscoveryColors.pillBg,
+                                fillColor: OriginColors.raised,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10),
                                   borderSide: const BorderSide(
@@ -1081,6 +1089,13 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                   borderRadius: BorderRadius.circular(10),
                                   borderSide: const BorderSide(
                                     color: TwitchDiscoveryColors.pillBorder,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: OriginColors.signal,
+                                    width: 1.2,
                                   ),
                                 ),
                               ),
@@ -1097,7 +1112,7 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                               decoration: InputDecoration(
                                 labelText: '自定义整单价（$currency）',
                                 filled: true,
-                                fillColor: TwitchDiscoveryColors.pillBg,
+                                fillColor: OriginColors.raised,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10),
                                   borderSide: const BorderSide(
@@ -1108,6 +1123,13 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                   borderRadius: BorderRadius.circular(10),
                                   borderSide: const BorderSide(
                                     color: TwitchDiscoveryColors.pillBorder,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: OriginColors.signal,
+                                    width: 1.2,
                                   ),
                                 ),
                               ),
@@ -1223,9 +1245,15 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                         : null,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(124, 48),
+                      backgroundColor: OriginColors.signal,
+                      foregroundColor: OriginColors.bgDeep,
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                     child: Text(busy ? '正在提交…' : button),
@@ -1257,7 +1285,7 @@ class _CheckoutHeroCard extends StatelessWidget {
     return TwitchCard(
       padding: EdgeInsets.zero,
       borderColor: service.featured
-          ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .55)
+          ? OriginColors.signal.withValues(alpha: .32)
           : TwitchDiscoveryColors.pillBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1303,11 +1331,11 @@ class _CheckoutHeroCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color(0x33070B10),
+                            Color(0x28070B10),
                             Color(0x66070B10),
-                            Color(0xF2111822),
+                            Color(0xF5111822),
                           ],
-                          stops: [0, .46, 1],
+                          stops: [0, .48, 1],
                         ),
                       ),
                     ),
@@ -1319,7 +1347,7 @@ class _CheckoutHeroCard extends StatelessWidget {
                       child: service.featured
                           ? const TwitchLiveBadge(
                               label: '热门首选',
-                              background: TwitchDiscoveryColors.liveRed,
+                              background: TwitchDiscoveryColors.liveHot,
                             )
                           : TwitchFrostedStatPill(
                               icon: Icons.sports_esports_rounded,
@@ -1333,7 +1361,7 @@ class _CheckoutHeroCard extends StatelessWidget {
                       top: 12,
                       child: TwitchFrostedStatPill(
                         icon: Icons.local_fire_department_rounded,
-                        iconColor: TwitchDiscoveryColors.serviceLime,
+                        iconColor: TwitchDiscoveryColors.liveHot,
                         label: '已售 ${service.soldCount}',
                       ),
                     ),
@@ -1352,16 +1380,19 @@ class _CheckoutHeroCard extends StatelessWidget {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.violet
-                                      .withValues(alpha: .88),
+                                  color: const Color(0xDB0E151E),
                                   borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: TwitchDiscoveryColors.violet
+                                        .withValues(alpha: .42),
+                                  ),
                                 ),
                                 child: Text(
                                   subtitle,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: TwitchDiscoveryColors.violetText,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1389,9 +1420,10 @@ class _CheckoutHeroCard extends StatelessWidget {
                 Text(
                   service.name,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
+                    color: OriginColors.text,
+                    fontSize: 19.5,
                     height: 1.25,
+                    letterSpacing: -0.2,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -1412,7 +1444,25 @@ class _CheckoutHeroCard extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      for (final tag in service.tags) TagPill(label: tag),
+                      for (final tag in service.tags)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: TwitchDiscoveryColors.pillBg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            tag,
+                            style: const TextStyle(
+                              color: OriginColors.secondary,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -1444,18 +1494,18 @@ class _CheckoutAuxPill extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(9),
         child: Container(
           constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: highlighted
-                ? TwitchDiscoveryColors.violet.withValues(alpha: .18)
-                : TwitchDiscoveryColors.pillBg,
-            borderRadius: BorderRadius.circular(8),
+                ? TwitchDiscoveryColors.violet.withValues(alpha: .14)
+                : OriginColors.raised,
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(
               color: highlighted
-                  ? TwitchDiscoveryColors.violet
+                  ? TwitchDiscoveryColors.violet.withValues(alpha: .58)
                   : TwitchDiscoveryColors.pillBorder,
             ),
           ),
@@ -1472,8 +1522,8 @@ class _CheckoutAuxPill extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(
-                  color: highlighted ? Colors.white : OriginColors.text,
+                style: const TextStyle(
+                  color: OriginColors.text,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1505,6 +1555,17 @@ class _CheckoutChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final solidSignal = selected && accent == OriginColors.signal;
+    final fg = solidSignal
+        ? OriginColors.bgDeep
+        : selected
+        ? OriginColors.text
+        : OriginColors.secondary;
+    final iconColor = solidSignal
+        ? OriginColors.bgDeep
+        : selected
+        ? accent
+        : OriginColors.secondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -1522,24 +1583,26 @@ class _CheckoutChoiceButton extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 42),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: selected
-                    ? accent.withValues(alpha: .16)
-                    : TwitchDiscoveryColors.pillBg,
+                color: solidSignal
+                    ? OriginColors.signal
+                    : selected
+                    ? accent.withValues(alpha: .14)
+                    : OriginColors.raised,
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(
-                  color: selected ? accent : TwitchDiscoveryColors.pillBorder,
-                  width: selected ? 1.3 : 1.0,
+                  color: solidSignal
+                      ? OriginColors.signal
+                      : selected
+                      ? accent.withValues(alpha: .72)
+                      : TwitchDiscoveryColors.pillBorder,
+                  width: selected ? 1.25 : 1.0,
                 ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    size: 16,
-                    color: selected ? accent : OriginColors.secondary,
-                  ),
+                  Icon(icon, size: 16, color: iconColor),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -1547,7 +1610,7 @@ class _CheckoutChoiceButton extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: selected ? Colors.white : OriginColors.secondary,
+                        color: fg,
                         fontSize: 12.5,
                         fontWeight: selected
                             ? FontWeight.w900
@@ -1574,21 +1637,25 @@ class _FixedCompanionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.pillBg,
+        color: OriginColors.raised,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: TwitchDiscoveryColors.violet.withValues(alpha: .55),
+          color: TwitchDiscoveryColors.violet.withValues(alpha: .42),
         ),
       ),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: 44,
-              height: 44,
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
               child: OriginMedia.forCompanion(
                 companion,
                 alignment: const Alignment(0, -0.25),
@@ -1605,16 +1672,16 @@ class _FixedCompanionTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 14,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${companion.statusLabel} · 评分 ${companion.rating > 0 ? companion.rating : '—'}',
                   style: const TextStyle(
-                    color: TwitchDiscoveryColors.violetText,
+                    color: OriginColors.info,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     fontFeatures: [FontFeature.tabularFigures()],
@@ -1626,7 +1693,7 @@ class _FixedCompanionTile extends StatelessWidget {
           const Icon(
             Icons.verified_rounded,
             size: 18,
-            color: TwitchDiscoveryColors.violetText,
+            color: OriginColors.info,
           ),
         ],
       ),
@@ -1658,11 +1725,11 @@ class _TeamSelectionTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: TwitchDiscoveryColors.pillBg,
+            color: OriginColors.raised,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: hasMembers
-                  ? TwitchDiscoveryColors.violet.withValues(alpha: .7)
+                  ? OriginColors.signal.withValues(alpha: .52)
                   : TwitchDiscoveryColors.pillBorder,
             ),
           ),
@@ -1672,8 +1739,11 @@ class _TeamSelectionTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: TwitchDiscoveryColors.violet.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(8),
+                  color: TwitchDiscoveryColors.cardBg,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: TwitchDiscoveryColors.violet.withValues(alpha: .35),
+                  ),
                 ),
                 child: const Icon(
                   Icons.person_search_rounded,
@@ -1693,7 +1763,7 @@ class _TeamSelectionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1711,9 +1781,24 @@ class _TeamSelectionTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: OriginColors.secondary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    hasMembers ? '更换' : '去选择',
+                    style: const TextStyle(
+                      color: OriginColors.signal,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: OriginColors.signal,
+                    size: 18,
+                  ),
+                ],
               ),
             ],
           ),

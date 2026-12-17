@@ -540,8 +540,14 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                           onPressed: ready ? () => _bookService(service) : null,
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(48, 44),
+                            backgroundColor: OriginColors.signal,
+                            foregroundColor: OriginColors.bgDeep,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                           child: const Text('立即下单'),
@@ -626,29 +632,26 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                           ),
                         ),
                       TwitchCard(
-                        backgroundColor: TwitchDiscoveryColors.pillBg,
+                        backgroundColor: TwitchDiscoveryColors.cardBg,
+                        borderColor: TwitchDiscoveryColors.pillBorder,
                         padding: const EdgeInsets.all(12),
                         child: Row(
                           children: [
                             Container(
-                              width: 38,
-                              height: 38,
+                              width: 34,
+                              height: 34,
                               decoration: BoxDecoration(
                                 color: TwitchDiscoveryColors.supportMint
-                                    .withValues(alpha: .14),
+                                    .withValues(alpha: .12),
                                 borderRadius: BorderRadius.circular(9),
-                                border: Border.all(
-                                  color: TwitchDiscoveryColors.supportMint
-                                      .withValues(alpha: .4),
-                                ),
                               ),
                               child: const Icon(
                                 Icons.verified_user_rounded,
                                 color: TwitchDiscoveryColors.supportMint,
-                                size: 19,
+                                size: 18,
                               ),
                             ),
-                            const SizedBox(width: 11),
+                            const SizedBox(width: 10),
                             const Expanded(
                               child: Text(
                                 '服务由俱乐部统一确认、计价与保障。请勿私下交易或提供账号密码。',
@@ -675,7 +678,7 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
               if (_live) ...[
                 Expanded(
                   child: SizedBox(
-                    height: 52,
+                    height: 50,
                     child: OutlinedButton.icon(
                       key: const Key('profile-chat'),
                       onPressed: own
@@ -684,13 +687,17 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                       icon: const Icon(Icons.chat_bubble_outline, size: 17),
                       label: const Text('聊一聊'),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: TwitchDiscoveryColors.pillBg,
+                        backgroundColor: OriginColors.raised,
                         foregroundColor: OriginColors.text,
                         side: const BorderSide(
-                          color: TwitchDiscoveryColors.pillBorder,
+                          color: OriginColors.borderStrong,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -701,23 +708,25 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
               if (!_live) ...[
                 SizedBox(
                   width: 128,
-                  height: 52,
+                  height: 50,
                   child: OutlinedButton.icon(
                     key: const Key('presale-voice-button'),
                     onPressed:
                         companion.availability == CompanionAvailability.offline
                         ? null
                         : _startPreSaleVoice,
-                    icon: const Icon(Icons.headset_mic_rounded, size: 19),
+                    icon: const Icon(Icons.headset_mic_rounded, size: 18),
                     label: const Text('售前语音'),
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: TwitchDiscoveryColors.pillBg,
+                      backgroundColor: OriginColors.raised,
                       foregroundColor: OriginColors.text,
-                      side: const BorderSide(
-                        color: TwitchDiscoveryColors.pillBorder,
-                      ),
+                      side: const BorderSide(color: OriginColors.borderStrong),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -834,7 +843,7 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                   decoration: InputDecoration(
                     labelText: '开始时间',
                     filled: true,
-                    fillColor: TwitchDiscoveryColors.pillBg,
+                    fillColor: OriginColors.raised,
                     prefixIcon: const Icon(
                       Icons.schedule_rounded,
                       color: TwitchDiscoveryColors.supportMint,
@@ -850,6 +859,13 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                       borderRadius: BorderRadius.circular(10),
                       borderSide: const BorderSide(
                         color: TwitchDiscoveryColors.pillBorder,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: TwitchDiscoveryColors.supportMint,
+                        width: 1.2,
                       ),
                     ),
                   ),
@@ -1085,15 +1101,15 @@ class _CompanionTagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: highlighted
-            ? TwitchDiscoveryColors.violet.withValues(alpha: .16)
-            : TwitchDiscoveryColors.pillBg,
-        borderRadius: BorderRadius.circular(6),
+            ? TwitchDiscoveryColors.violet.withValues(alpha: .13)
+            : OriginColors.raised,
+        borderRadius: BorderRadius.circular(7),
         border: Border.all(
           color: highlighted
-              ? TwitchDiscoveryColors.violet.withValues(alpha: .55)
+              ? TwitchDiscoveryColors.violet.withValues(alpha: .42)
               : TwitchDiscoveryColors.pillBorder,
         ),
       ),
@@ -1135,7 +1151,7 @@ class _ActionPillButton extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: TwitchDiscoveryColors.pillBg,
+            color: OriginColors.raised,
             borderRadius: BorderRadius.circular(9),
             border: Border.all(color: TwitchDiscoveryColors.pillBorder),
           ),
@@ -1260,18 +1276,18 @@ class _ProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
                 IconButton(
                   tooltip: '返回',
                   onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 21),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
                   style: IconButton.styleFrom(
                     backgroundColor: Color.lerp(
-                      const Color(0xA80B1016),
-                      TwitchDiscoveryColors.pillBg,
+                      const Color(0xB80B1016),
+                      OriginColors.raised,
                       collapse,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                       side: BorderSide(
                         color: Color.lerp(
-                          const Color(0x4DFFFFFF),
+                          const Color(0x38FFFFFF),
                           TwitchDiscoveryColors.pillBorder,
                           collapse,
                         )!,
@@ -1331,14 +1347,49 @@ class _CompanionStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final online = companion.availability == CompanionAvailability.online;
     final busy = companion.availability == CompanionAvailability.busy;
-    return TwitchLiveBadge(
-      label: online ? '实时可约' : companion.statusLabel,
-      background: online
-          ? TwitchDiscoveryColors.liveRed
-          : busy
-          ? const Color(0xFFB45309)
-          : const Color(0xFF283240),
-      showDot: online || busy,
+    final fg = online
+        ? OriginColors.info
+        : busy
+        ? OriginColors.warning
+        : OriginColors.muted;
+    final bg = online
+        ? const Color(0xCC0D231E)
+        : busy
+        ? const Color(0xCC241C0E)
+        : const Color(0xCC17202C);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: online || busy
+              ? fg.withValues(alpha: .42)
+              : TwitchDiscoveryColors.pillBorder,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (online || busy) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            online ? '实时可约' : companion.statusLabel,
+            style: TextStyle(
+              color: fg,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1369,18 +1420,19 @@ class _ExpandedProfileSummary extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 28,
-                  height: 1.08,
+                  color: OriginColors.text,
+                  fontSize: 27,
+                  height: 1.1,
+                  letterSpacing: -0.3,
                   fontWeight: FontWeight.w900,
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 7),
             const Icon(
               Icons.verified_rounded,
-              size: 20,
-              color: TwitchDiscoveryColors.violetText,
+              size: 19,
+              color: OriginColors.info,
             ),
           ],
         ),
@@ -1399,9 +1451,9 @@ class _ExpandedProfileSummary extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: TwitchDiscoveryColors.violetText,
+                  color: OriginColors.secondary,
                   fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1409,10 +1461,10 @@ class _ExpandedProfileSummary extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xD90B1018),
-            borderRadius: BorderRadius.circular(11),
+            color: const Color(0xEB111822),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: TwitchDiscoveryColors.pillBorder),
           ),
           child: Column(
@@ -1425,7 +1477,17 @@ class _ExpandedProfileSummary extends StatelessWidget {
                     label: '综合评分',
                     valueColor: OriginColors.warning,
                   ),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    color: const Color(0xFF232E3C),
+                  ),
                   _Stat(value: '${companion.orders}', label: '完成订单'),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    color: const Color(0xFF232E3C),
+                  ),
                   _Stat(
                     value: referencePrice == null
                         ? '待报价'
@@ -1438,13 +1500,11 @@ class _ExpandedProfileSummary extends StatelessWidget {
                 ],
               ),
               if (companion.detailsLoaded) ...[
-                const SizedBox(height: 9),
+                const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: 9),
                   decoration: const BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: TwitchDiscoveryColors.pillBorder),
-                    ),
+                    border: Border(top: BorderSide(color: Color(0xFF232E3C))),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1452,11 +1512,12 @@ class _ExpandedProfileSummary extends StatelessWidget {
                       _InlineMetric(
                         label: '准时率',
                         value: _rate(companion.punctualityRate),
+                        valueColor: OriginColors.info,
                       ),
                       Container(
                         width: 1,
                         height: 12,
-                        color: TwitchDiscoveryColors.pillBorder,
+                        color: const Color(0xFF232E3C),
                       ),
                       _InlineMetric(
                         label: '复购率',
@@ -1475,10 +1536,15 @@ class _ExpandedProfileSummary extends StatelessWidget {
 }
 
 class _InlineMetric extends StatelessWidget {
-  const _InlineMetric({required this.label, required this.value});
+  const _InlineMetric({
+    required this.label,
+    required this.value,
+    this.valueColor = OriginColors.text,
+  });
 
   final String label;
   final String value;
+  final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1496,11 +1562,11 @@ class _InlineMetric extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           value,
-          style: const TextStyle(
-            color: OriginColors.text,
+          style: TextStyle(
+            color: valueColor,
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            fontFeatures: [FontFeature.tabularFigures()],
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -1517,27 +1583,52 @@ class _CompactProfileSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final online = companion.availability == CompanionAvailability.online;
     final busy = companion.availability == CompanionAvailability.busy;
-    final ringColor = online
-        ? TwitchDiscoveryColors.liveHot
+    final dotColor = online
+        ? OriginColors.info
         : busy
         ? OriginColors.warning
-        : OriginColors.borderStrong;
+        : OriginColors.muted;
 
     return Row(
       children: [
-        Container(
+        SizedBox(
           width: 38,
           height: 38,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: ringColor, width: 1.5),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(7),
-            child: OriginMedia.forCompanion(
-              companion,
-              alignment: Alignment.topCenter,
-            ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: OriginMedia.forCompanion(
+                      companion,
+                      alignment: Alignment.topCenter,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: -1.5,
+                bottom: -1.5,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: TwitchDiscoveryColors.deckBg,
+                      width: 1.6,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: 10),
@@ -1554,8 +1645,8 @@ class _CompactProfileSummary extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.5,
+                        color: OriginColors.text,
+                        fontSize: 15,
                         height: 1.2,
                         fontWeight: FontWeight.w900,
                       ),
@@ -1565,7 +1656,7 @@ class _CompactProfileSummary extends StatelessWidget {
                   const Icon(
                     Icons.verified_rounded,
                     size: 14,
-                    color: TwitchDiscoveryColors.violetText,
+                    color: OriginColors.info,
                   ),
                 ],
               ),
@@ -1644,15 +1735,23 @@ class _InviteHint extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: .07),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: accent.withValues(alpha: .35)),
+        color: OriginColors.raised,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withValues(alpha: .28)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: accent, size: 20),
-          const SizedBox(width: 9),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: accent, size: 17),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1660,7 +1759,8 @@ class _InviteHint extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1669,7 +1769,8 @@ class _InviteHint extends StatelessWidget {
                   description,
                   style: const TextStyle(
                     color: OriginColors.secondary,
-                    fontSize: 11.5,
+                    fontSize: 12,
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -1770,7 +1871,7 @@ class _ScheduleOverviewState extends State<_ScheduleOverview> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: TwitchDiscoveryColors.pillBg,
+              color: OriginColors.raised,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: TwitchDiscoveryColors.pillBorder),
             ),
@@ -1794,17 +1895,31 @@ class _ScheduleOverviewState extends State<_ScheduleOverview> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: TwitchDiscoveryColors.pillBg,
+                    color: OriginColors.raised,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: TwitchDiscoveryColors.pillBorder),
                   ),
-                  child: Text(
-                    '${e.$1}  ${e.$2}',
-                    style: const TextStyle(
-                      color: OriginColors.text,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: OriginColors.info,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${e.$1}  ${e.$2}',
+                        style: const TextStyle(
+                          color: OriginColors.text,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],

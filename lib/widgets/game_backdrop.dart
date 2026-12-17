@@ -61,6 +61,7 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
   double _impulsePeak = 0;
   double _phaseFrom = 0;
   double _phaseTo = 0;
+  bool _isIOS = false;
   bool _disableAnimations = false;
   bool _tickerEnabled = true;
 
@@ -102,9 +103,9 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
 
     _phaseController =
         AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 360),
-        )
+            vsync: this,
+            duration: const Duration(milliseconds: 360),
+          )
           ..addListener(() {
             final t = Curves.easeOutCubic.transform(_phaseController.value);
             _motion.setPhaseProgress(_phaseFrom + (_phaseTo - _phaseFrom) * t);
@@ -126,18 +127,16 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
           );
         });
 
-    _gyroWaveController =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 900),
-        )..addListener(_stepGyroWave);
+    _gyroWaveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..addListener(_stepGyroWave);
 
-    _homeThemeController =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 620),
-          value: 1.0,
-        )..addListener(_applyHomeThemeStep);
+    _homeThemeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+      value: 1.0,
+    )..addListener(_applyHomeThemeStep);
 
     _wishBloomController =
         AnimationController(
@@ -155,7 +154,6 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
     widget.homeController?.addListener(_syncHomeController);
     _syncPageProgress();
     _syncHomeController(immediate: true);
-    _syncGyroSubscription();
   }
 
   @override
@@ -170,6 +168,7 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _tickerEnabled = TickerMode.of(context);
     if (_disableAnimations) {
@@ -218,7 +217,8 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
       _syncHomeAmbientTicker();
     }
 
-    if (oldWidget.isActive != widget.isActive || oldWidget.scene != widget.scene) {
+    if (oldWidget.isActive != widget.isActive ||
+        oldWidget.scene != widget.scene) {
       if (!oldWidget.isActive && widget.isActive) {
         _triggerEntrance();
       }
@@ -258,13 +258,16 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
       widget.scene == BackdropScene.home &&
       (widget.phaseIndex == 1 || _motion.effectiveHomeMorph > 0.005);
 
+  // Avoid continuous full-screen painting and motion sensor sampling on iOS.
+  bool get _allowAmbientMotion =>
+      !_isIOS &&
+      widget.isActive &&
+      !_disableAnimations &&
+      _tickerEnabled &&
+      _appResumed;
+
   void _syncHomeAmbientTicker() {
-    final shouldRun =
-        _isHomeWishAuroraActive &&
-        widget.isActive &&
-        !_disableAnimations &&
-        _tickerEnabled &&
-        _appResumed;
+    final shouldRun = _isHomeWishAuroraActive && _allowAmbientMotion;
     if (shouldRun) {
       if (!_homeAmbientTicker.isActive) {
         _lastAmbientElapsed = null;
@@ -336,7 +339,7 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
   }
 
   void _syncGyroSubscription() {
-    final shouldListen = widget.isActive && !_disableAnimations && _appResumed;
+    final shouldListen = _allowAmbientMotion;
     if (shouldListen && _gyroSub == null) {
       _gyroSub = BackdropGyroService.instance.stream.listen(_onGyroSample);
     } else if (!shouldListen && _gyroSub != null) {

@@ -27,16 +27,16 @@ class ActiveReceptionCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF13272D), Color(0xFF0E1822)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [OriginColors.raised, TwitchDiscoveryColors.cardBg],
         ),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: mint.withValues(alpha: .78), width: 1.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: mint.withValues(alpha: .42)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x2850E8C1),
-            blurRadius: 18,
+            color: Color(0x3D04090D),
+            blurRadius: 14,
             offset: Offset(0, 5),
           ),
         ],
@@ -50,28 +50,28 @@ class ActiveReceptionCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: mint.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: mint, width: 1.5),
+                  color: mint.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: mint.withValues(alpha: .45)),
                 ),
                 child: const Icon(
                   Icons.support_agent_rounded,
                   color: mint,
-                  size: 24,
+                  size: 22,
                 ),
               ),
               Positioned(
-                top: -2,
+                bottom: -2,
                 right: -2,
                 child: Container(
-                  width: 10,
-                  height: 10,
+                  width: 11,
+                  height: 11,
                   decoration: BoxDecoration(
-                    color: mint,
+                    color: OriginColors.success,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF112227),
-                      width: 1.8,
+                      color: TwitchDiscoveryColors.cardBg,
+                      width: 2,
                     ),
                   ),
                 ),
@@ -160,27 +160,18 @@ class SupportAgentCard extends StatelessWidget {
         color: Colors.transparent,
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
-            gradient: available
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF131D27), Color(0xFF0E151D)],
-                  )
-                : null,
-            color: available ? null : TwitchDiscoveryColors.cardBg,
+            borderRadius: BorderRadius.circular(12),
+            color: TwitchDiscoveryColors.cardBg,
             border: Border.all(
               color: recommended && available
-                  ? mint.withValues(alpha: .55)
-                  : available
-                  ? const Color(0x4050E8C1)
+                  ? mint.withValues(alpha: .36)
                   : TwitchDiscoveryColors.pillBorder,
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x4504090D),
-                blurRadius: 16,
-                offset: Offset(0, 6),
+                color: Color(0x3804090D),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
             ],
           ),
@@ -191,36 +182,27 @@ class SupportAgentCard extends StatelessWidget {
                     HapticFeedback.selectionClick();
                     onContact();
                   },
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.all(13),
+              padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Container(
-                        width: 50,
-                        height: 50,
+                        width: 46,
+                        height: 46,
                         decoration: BoxDecoration(
                           color: available
-                              ? mint.withValues(alpha: .12)
+                              ? mint.withValues(alpha: .10)
                               : TwitchDiscoveryColors.pillBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: statusColor, width: 1.5),
-                          boxShadow: available
-                              ? [
-                                  BoxShadow(
-                                    color: mint.withValues(alpha: .20),
-                                    blurRadius: 12,
-                                  ),
-                                ]
-                              : null,
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           Icons.headset_mic_rounded,
                           color: statusColor,
-                          size: 23,
+                          size: 22,
                         ),
                       ),
                       if (available)
@@ -231,10 +213,10 @@ class SupportAgentCard extends StatelessWidget {
                             width: 11,
                             height: 11,
                             decoration: BoxDecoration(
-                              color: mint,
+                              color: OriginColors.success,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: OriginColors.bgDeep,
+                                color: TwitchDiscoveryColors.cardBg,
                                 width: 2,
                               ),
                             ),
@@ -255,9 +237,9 @@ class SupportAgentCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w900,
+                                  color: OriginColors.text,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
@@ -269,44 +251,37 @@ class SupportAgentCard extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: OriginColors.signal.withValues(
-                                    alpha: .16,
-                                  ),
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(
-                                    color: OriginColors.signal.withValues(
-                                      alpha: .55,
-                                    ),
-                                  ),
+                                  color: mint.withValues(alpha: .15),
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Text(
-                                  '推荐优先',
+                                  '推荐',
                                   style: TextStyle(
-                                    color: OriginColors.signal,
-                                    fontSize: 9.5,
+                                    color: mint,
+                                    fontSize: 10,
                                     height: 1.05,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
                             ],
-                            if (agent.status.isNotEmpty) ...[
+                            if (agent.status.isNotEmpty && !available) ...[
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2.5,
+                                  horizontal: 6,
+                                  vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: statusColor.withValues(alpha: .14),
-                                  borderRadius: BorderRadius.circular(999),
+                                  color: TwitchDiscoveryColors.pillBg,
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   agent.status,
                                   style: TextStyle(
                                     color: statusColor,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -314,13 +289,13 @@ class SupportAgentCard extends StatelessWidget {
                           ],
                         ),
                         if (statusLine.isNotEmpty) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 3),
                           Text(
                             statusLine,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: OriginColors.secondary,
+                              color: OriginColors.muted,
                               fontSize: 12,
                               height: 1.35,
                             ),
@@ -333,34 +308,51 @@ class SupportAgentCard extends StatelessWidget {
                   TactilePressScale(
                     enabled: !busy && available,
                     child: available
-                        ? FilledButton(
+                        ? TextButton(
                             onPressed: busy ? null : onContact,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(64, 42),
-                              backgroundColor: mint,
-                              foregroundColor: OriginColors.bgDeep,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(58, 36),
+                              backgroundColor: mint.withValues(alpha: .14),
+                              foregroundColor: mint,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
+                                horizontal: 12,
+                                vertical: 6,
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(9),
                               ),
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                            child: const Text('咨询'),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('咨询'),
+                                SizedBox(width: 2),
+                                Icon(Icons.chevron_right_rounded, size: 15),
+                              ],
+                            ),
                           )
                         : OutlinedButton(
                             onPressed: null,
                             style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(64, 42),
+                              minimumSize: const Size(58, 36),
                               foregroundColor: OriginColors.muted,
                               side: const BorderSide(
                                 color: OriginColors.border,
                               ),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
+                                horizontal: 12,
+                                vertical: 6,
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(9),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             child: const Text('咨询'),

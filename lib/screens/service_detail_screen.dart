@@ -274,14 +274,21 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
           ),
           if (fromCompanion)
             TwitchCard(
-              borderColor: TwitchDiscoveryColors.violet.withValues(alpha: .55),
+              backgroundColor: OriginColors.raised,
+              borderColor: TwitchDiscoveryColors.violet.withValues(alpha: .42),
               child: Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: TwitchDiscoveryColors.pillBorder,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
                       child: OriginMedia.forCompanion(
                         companion ?? widget.initialCompanion!,
                         alignment: const Alignment(0, -0.25),
@@ -296,7 +303,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         Text(
                           '指定陪玩 · ${companion?.name ?? widget.initialCompanion!.name}',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
                           ),
@@ -328,7 +335,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                   const Icon(
                     Icons.verified_rounded,
                     size: 18,
-                    color: TwitchDiscoveryColors.violetText,
+                    color: TwitchDiscoveryColors.supportMint,
                   ),
                 ],
               ),
@@ -420,7 +427,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                   decoration: InputDecoration(
                     labelText: '立即开始 / 预约时间',
                     filled: true,
-                    fillColor: TwitchDiscoveryColors.pillBg,
+                    fillColor: OriginColors.raised,
                     prefixIcon: const Icon(
                       Icons.schedule_rounded,
                       color: TwitchDiscoveryColors.supportMint,
@@ -438,6 +445,13 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         color: TwitchDiscoveryColors.pillBorder,
                       ),
                     ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: TwitchDiscoveryColors.supportMint,
+                        width: 1.2,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -445,38 +459,35 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
           ),
           const SizedBox(height: 16),
           TwitchCard(
-            backgroundColor: TwitchDiscoveryColors.pillBg,
+            backgroundColor: TwitchDiscoveryColors.cardBg,
+            borderColor: TwitchDiscoveryColors.pillBorder,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      width: 38,
-                      height: 38,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
                         color: TwitchDiscoveryColors.supportMint.withValues(
-                          alpha: .14,
+                          alpha: .12,
                         ),
                         borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: TwitchDiscoveryColors.supportMint.withValues(
-                            alpha: .4,
-                          ),
-                        ),
                       ),
                       child: const Icon(
                         Icons.verified_user_rounded,
                         color: TwitchDiscoveryColors.supportMint,
-                        size: 19,
+                        size: 18,
                       ),
                     ),
-                    const SizedBox(width: 11),
+                    const SizedBox(width: 10),
                     Text(
                       '服务边界',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                        color: OriginColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -486,8 +497,8 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                   '玩家本人全程参与并操作自己的账号。陪玩不会索取账号、密码、验证码或远程登录，不代打，不承诺段位或胜率。',
                   style: TextStyle(
                     color: OriginColors.secondary,
-                    fontSize: 13,
-                    height: 1.5,
+                    fontSize: 12.5,
+                    height: 1.55,
                   ),
                 ),
               ],
@@ -689,7 +700,7 @@ class _ServiceHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
             child: SizedBox(
               height: 196,
               width: double.infinity,
@@ -708,11 +719,11 @@ class _ServiceHero extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Color(0x33070B10),
+                          Color(0x28070B10),
                           Color(0x66070B10),
-                          Color(0xF2111822),
+                          Color(0xF5111822),
                         ],
-                        stops: [0, .45, 1],
+                        stops: [0, .48, 1],
                       ),
                     ),
                   ),
@@ -722,7 +733,7 @@ class _ServiceHero extends StatelessWidget {
                     child: service.featured
                         ? const TwitchLiveBadge(
                             label: '热门首选',
-                            background: TwitchDiscoveryColors.liveRed,
+                            background: TwitchDiscoveryColors.liveHot,
                           )
                         : TwitchFrostedStatPill(
                             icon: Icons.sports_esports_rounded,
@@ -736,7 +747,7 @@ class _ServiceHero extends StatelessWidget {
                       top: 12,
                       child: TwitchFrostedStatPill(
                         icon: Icons.local_fire_department_rounded,
-                        iconColor: TwitchDiscoveryColors.serviceLime,
+                        iconColor: TwitchDiscoveryColors.liveHot,
                         label: '已售 ${service.soldCount}',
                       ),
                     ),
@@ -753,17 +764,20 @@ class _ServiceHero extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: TwitchDiscoveryColors.violet.withValues(
-                                alpha: .88,
-                              ),
+                              color: const Color(0xDB0E151E),
                               borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: TwitchDiscoveryColors.violet.withValues(
+                                  alpha: .42,
+                                ),
+                              ),
                             ),
                             child: Text(
                               '${service.game} · ${service.category}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: TwitchDiscoveryColors.violetText,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -789,9 +803,10 @@ class _ServiceHero extends StatelessWidget {
                 Text(
                   service.name,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 21,
+                    color: OriginColors.text,
+                    fontSize: 20,
                     height: 1.25,
+                    letterSpacing: -0.2,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -810,7 +825,26 @@ class _ServiceHero extends StatelessWidget {
                     spacing: 7,
                     runSpacing: 7,
                     children: service.tags
-                        .map((tag) => TagPill(label: tag))
+                        .map(
+                          (tag) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: TwitchDiscoveryColors.pillBg,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              tag,
+                              style: const TextStyle(
+                                color: OriginColors.secondary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        )
                         .toList(),
                   ),
                 ],
@@ -844,12 +878,13 @@ class _CompanionSelector extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(
           color: selected
-              ? TwitchDiscoveryColors.violet.withValues(alpha: .12)
-              : TwitchDiscoveryColors.cardBg,
+              ? TwitchDiscoveryColors.violet.withValues(alpha: .09)
+              : OriginColors.raised,
           border: Border.all(
             color: selected
-                ? TwitchDiscoveryColors.violet
+                ? TwitchDiscoveryColors.violet.withValues(alpha: .58)
                 : TwitchDiscoveryColors.pillBorder,
+            width: selected ? 1.25 : 1.0,
           ),
           borderRadius: BorderRadius.circular(12),
         ),
@@ -862,11 +897,17 @@ class _CompanionSelector extends StatelessWidget {
             child: Row(
               children: [
                 if (companion != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      width: 54,
-                      height: 64,
+                  Container(
+                    width: 52,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: TwitchDiscoveryColors.pillBorder,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
                       child: OriginMedia.forCompanion(
                         companion!,
                         alignment: const Alignment(0, -0.25),
@@ -876,17 +917,20 @@ class _CompanionSelector extends StatelessWidget {
                   )
                 else
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.pillBg,
+                      color: TwitchDiscoveryColors.cardBg,
                       border: Border.all(
-                        color: TwitchDiscoveryColors.pillBorder,
+                        color: TwitchDiscoveryColors.violet.withValues(
+                          alpha: .32,
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.groups_2_rounded,
+                      size: 22,
                       color: TwitchDiscoveryColors.violetText,
                     ),
                   ),
@@ -898,9 +942,9 @@ class _CompanionSelector extends StatelessWidget {
                       Text(
                         companion?.name ?? '选择指定陪玩',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
+                          color: OriginColors.text,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -916,19 +960,20 @@ class _CompanionSelector extends StatelessWidget {
                           color: selected
                               ? TwitchDiscoveryColors.violetText
                               : OriginColors.secondary,
-                          fontSize: 11.5,
-                          height: 1.45,
+                          fontSize: 12,
+                          height: 1.4,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       if (companion != null) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           companion!.specialties.take(2).join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: OriginColors.muted,
-                            fontSize: 10.5,
+                            fontSize: 11,
                           ),
                         ),
                       ],
@@ -936,7 +981,7 @@ class _CompanionSelector extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
@@ -944,15 +989,18 @@ class _CompanionSelector extends StatelessWidget {
                       style: TextStyle(
                         color: selected
                             ? TwitchDiscoveryColors.violetText
-                            : OriginColors.secondary,
-                        fontSize: 11.5,
+                            : OriginColors.signal,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const Icon(
+                    const SizedBox(width: 2),
+                    Icon(
                       Icons.chevron_right_rounded,
-                      color: OriginColors.secondary,
-                      size: 20,
+                      color: selected
+                          ? TwitchDiscoveryColors.violetText
+                          : OriginColors.signal,
+                      size: 18,
                     ),
                   ],
                 ),
@@ -1004,11 +1052,11 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
             child: Row(
               children: [
                 Container(
-                  width: 4,
+                  width: 3.5,
                   height: 16,
                   decoration: BoxDecoration(
                     color: TwitchDiscoveryColors.companionViolet,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1019,8 +1067,8 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
                       const Text(
                         '选择陪玩',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
+                          color: OriginColors.text,
+                          fontSize: 17.5,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -1028,7 +1076,7 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
                       Text(
                         '${widget.companions.length} 位陪玩适配当前服务',
                         style: const TextStyle(
-                          color: TwitchDiscoveryColors.violetText,
+                          color: OriginColors.secondary,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           fontFeatures: [FontFeature.tabularFigures()],
@@ -1093,6 +1141,9 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
                         key: const Key('companion-filter-all'),
                         label: '全部',
                         selected: filter == _CompanionFilter.all,
+                        selectedColor: TwitchDiscoveryColors.companionViolet,
+                        selectedTextColor: TwitchDiscoveryColors.violetText,
+                        outlinedSelected: true,
                         onTap: () =>
                             setState(() => filter = _CompanionFilter.all),
                       ),
@@ -1100,7 +1151,8 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
                         key: const Key('companion-filter-available'),
                         label: '可约',
                         selected: filter == _CompanionFilter.available,
-                        selectedColor: TwitchDiscoveryColors.liveRed,
+                        selectedColor: OriginColors.signal,
+                        selectedTextColor: OriginColors.bgDeep,
                         onTap: () =>
                             setState(() => filter = _CompanionFilter.available),
                       ),
@@ -1108,6 +1160,9 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
                         key: const Key('companion-filter-top-rated'),
                         label: '4.9 分+',
                         selected: filter == _CompanionFilter.topRated,
+                        selectedColor: TwitchDiscoveryColors.companionViolet,
+                        selectedTextColor: TwitchDiscoveryColors.violetText,
+                        outlinedSelected: true,
                         onTap: () =>
                             setState(() => filter = _CompanionFilter.topRated),
                       ),
@@ -1138,7 +1193,7 @@ class _CompanionPickerSheetState extends State<_CompanionPickerSheet> {
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: Color(0xFF232E3C)),
           Expanded(
             child: results.isEmpty
                 ? _CompanionEmptyState(onClear: _clearFilters)
@@ -1225,7 +1280,7 @@ class _CompanionResultTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = switch (companion.availability) {
-      CompanionAvailability.online => TwitchDiscoveryColors.liveHot,
+      CompanionAvailability.online => OriginColors.success,
       CompanionAvailability.busy => OriginColors.warning,
       CompanionAvailability.offline => OriginColors.muted,
     };
@@ -1237,36 +1292,64 @@ class _CompanionResultTile extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             color: selected
-                ? OriginColors.signal.withValues(alpha: .09)
-                : TwitchDiscoveryColors.pillBg,
+                ? OriginColors.signal.withValues(alpha: .08)
+                : OriginColors.raised,
             border: Border.all(
               color: selected
                   ? OriginColors.signal
                   : TwitchDiscoveryColors.pillBorder,
+              width: selected ? 1.5 : 1.0,
             ),
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: InkWell(
             key: Key('companion-option-${companion.id}'),
             onTap: onTap,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(11),
               child: Row(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 66,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: statusColor, width: 1.4),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6.5),
-                      child: OriginMedia.forCompanion(
-                        companion,
-                        alignment: const Alignment(0, -0.25),
-                      ),
+                  SizedBox(
+                    width: 54,
+                    height: 62,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: TwitchDiscoveryColors.pillBorder,
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(9),
+                              child: OriginMedia.forCompanion(
+                                companion,
+                                alignment: const Alignment(0, -0.25),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: OriginColors.raised,
+                                width: 1.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1282,9 +1365,9 @@ class _CompanionResultTile extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: OriginColors.text,
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
@@ -1292,17 +1375,17 @@ class _CompanionResultTile extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
-                                vertical: 3,
+                                vertical: 2.5,
                               ),
                               decoration: BoxDecoration(
                                 color: statusColor.withValues(alpha: .14),
-                                borderRadius: BorderRadius.circular(5),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 companion.statusLabel,
                                 style: TextStyle(
                                   color: statusColor,
-                                  fontSize: 10,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -1324,7 +1407,7 @@ class _CompanionResultTile extends StatelessWidget {
                           children: [
                             const Icon(
                               Icons.star_rounded,
-                              size: 15,
+                              size: 14,
                               color: OriginColors.warning,
                             ),
                             const SizedBox(width: 3),
@@ -1342,7 +1425,7 @@ class _CompanionResultTile extends StatelessWidget {
                               '${companion.orders} 单',
                               style: const TextStyle(
                                 color: OriginColors.muted,
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
@@ -1353,7 +1436,7 @@ class _CompanionResultTile extends StatelessWidget {
                                   : '${companion.hourlyPrice}/时',
                               style: const TextStyle(
                                 color: OriginColors.signal,
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w900,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
@@ -1363,12 +1446,31 @@ class _CompanionResultTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (selected) ...[
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: OriginColors.signal,
-                      size: 20,
+                  if (onTap != null) ...[
+                    const SizedBox(width: 10),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected
+                            ? OriginColors.signal
+                            : Colors.transparent,
+                        border: Border.all(
+                          color: selected
+                              ? OriginColors.signal
+                              : const Color(0xFF3E4D5F),
+                          width: 1.6,
+                        ),
+                      ),
+                      child: selected
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 14,
+                              color: OriginColors.bgDeep,
+                            )
+                          : null,
                     ),
                   ],
                 ],
@@ -1449,11 +1551,11 @@ class _SelectionTile extends StatelessWidget {
           opacity: enabled ? 1 : .42,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
               color: selected
-                  ? OriginColors.signal.withValues(alpha: .12)
-                  : TwitchDiscoveryColors.cardBg,
+                  ? OriginColors.signal.withValues(alpha: .09)
+                  : OriginColors.raised,
               border: Border.all(
                 color: selected
                     ? OriginColors.signal
@@ -1464,20 +1566,41 @@ class _SelectionTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: selected ? OriginColors.signal : OriginColors.muted,
-                  size: 20,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 19,
+                  height: 19,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected
+                          ? OriginColors.signal
+                          : const Color(0xFF4A5A6C),
+                      width: 1.8,
+                    ),
+                  ),
+                  child: selected
+                      ? Center(
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: OriginColors.signal,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
-                          color: selected ? Colors.white : OriginColors.text,
+                        style: const TextStyle(
+                          color: OriginColors.text,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1487,24 +1610,25 @@ class _SelectionTile extends StatelessWidget {
                         subtitle,
                         style: const TextStyle(
                           color: OriginColors.secondary,
-                          fontSize: 11.5,
+                          fontSize: 12,
+                          height: 1.35,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  trailing,
-                  style: TextStyle(
-                    color: selected
-                        ? OriginColors.signal
-                        : OriginColors.secondary,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                if (trailing.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    trailing,
+                    style: TextStyle(
+                      color: selected ? OriginColors.signal : OriginColors.text,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13.5,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

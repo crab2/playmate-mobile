@@ -31,6 +31,58 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool sending = false;
   bool submitting = false;
   bool agreed = false;
+  RegistrationAgreements? agreements;
+  bool loading = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _loadAgreements();
+    }
+  }
+
+  bool _started = false;
+
+  Future<void> _loadAgreements() async {
+    setState(() {
+      loading = true;
+      agreed = false;
+      agreements = null;
+    });
+    try {
+      final docs = await ClubScope.of(context).registrationAgreements();
+      if (mounted) setState(() => agreements = docs);
+    } catch (_) {
+      // The inline retry button stays available when either document fails.
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Widget _link(String title, RegistrationDocument doc) => TextButton(
+    style: TextButton.styleFrom(
+      padding: EdgeInsets.zero,
+      minimumSize: Size.zero,
+    ),
+    onPressed: () => showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        scrollable: true,
+        content: SelectableText('版本 ${doc.version}\n\n${doc.text}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    ),
+    child: Text('《$title》', style: const TextStyle(fontSize: 12.5)),
+  );
+
   bool obscurePassword = true;
   bool obscureConfirm = true;
   String error = '';
@@ -84,7 +136,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final delivery = await ClubScope.of(context).sendRegisterCode(mobile);
       if (!mounted) return;
       setState(() => sendToken = delivery.sendToken);
-      _tickFrom(delivery.retryAfterSeconds < 1 ? 1 : delivery.retryAfterSeconds);
+      _tickFrom(
+        delivery.retryAfterSeconds < 1 ? 1 : delivery.retryAfterSeconds,
+      );
       showOriginMessage(context, '短信验证码已发送，请注意查收');
     } on ApiError catch (err) {
       if (!mounted) return;
@@ -122,7 +176,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => error = '两次输入的密码不一致');
       return;
     }
-    if (!agreed) {
+    final docs = agreements;
+    if (docs == null || !agreed) {
       setState(() => error = '请先阅读并同意用户服务协议和隐私政策');
       return;
     }
@@ -139,7 +194,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           sendToken: sendToken,
           verificationCode: code,
           requestNo: const Uuid().v4(),
-          agreementAccepted: true,
+          agreementAccepted: agreed,
+          agreements: docs,
         ),
       );
       if (!mounted) return;
@@ -155,6 +211,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.of(context).pop(true);
     } on ApiError catch (err) {
       if (!mounted) return;
+      if (err.code.toString() == '1002091102') {
+        await _loadAgreements();
+        if (!mounted) return;
+      }
       setState(() => error = err.message);
     } catch (_) {
       if (!mounted) return;
@@ -246,7 +306,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       height: 52,
                       child: OutlinedButton(
                         onPressed:
-                            sending || submitting || retryAfter > 0 || !validMobile
+                            sending ||
+                                submitting ||
+                                retryAfter > 0 ||
+                                !validMobile
                             ? null
                             : _sendCode,
                         style: OutlinedButton.styleFrom(
@@ -342,18 +405,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                CheckboxListTile(
-                  value: agreed,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text(
-                    '我已阅读并同意《用户服务协议》和《隐私政策》',
-                    style: TextStyle(fontSize: 12.5),
+                if (loading)
+                  const Text('正在加载协议…')
+                else if (agreements == null)
+                  TextButton(
+                    onPressed: _loadAgreements,
+                    child: const Text('协议加载失败，点击重试'),
+                  )
+                else
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: agreed,
+                        semanticLabel: '我已阅读并同意用户服务协议和隐私政策',
+                        onChanged: submitting
+                            ? null
+                            : (value) => setState(() {
+                                agreed = value ?? false;
+                                error = '';
+                              }),
+                      ),
+                      Expanded(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              '我已阅读并同意',
+                              style: TextStyle(fontSize: 12.5),
+                            ),
+                            _link('用户服务协议', agreements!.user),
+                            const Text('和', style: TextStyle(fontSize: 12.5)),
+                            _link('隐私政策', agreements!.privacy),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  onChanged: submitting
-                      ? null
-                      : (value) => setState(() => agreed = value ?? false),
-                ),
                 if (error.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   TwitchNoticeBanner(
@@ -366,7 +453,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 PrimaryButton(
                   label: submitting ? '正在注册…' : '完成注册',
                   icon: Icons.person_add_alt_1_rounded,
-                  onPressed: submitting ? null : _submit,
+                  onPressed: submitting || sending || agreements == null
+                      ? null
+                      : _submit,
                 ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/api/api_error.dart';
 import '../core/app_state.dart';
+import 'identity_screen.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/origin_ui.dart';
@@ -424,8 +425,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   Future<void> _pay(ClubOrder order) async {
     if (paying || unresolved || loading) return;
-    setState(() => paying = true);
     final state = ClubScope.of(context);
+    if (state.isLive && !state.realNameVerified) {
+      await showIdentityPrompt(context);
+      return;
+    }
+    setState(() => paying = true);
     try {
       if (state.isLive) {
         final key = _quoteKey(order);

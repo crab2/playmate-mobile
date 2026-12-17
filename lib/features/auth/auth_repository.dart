@@ -1,3 +1,6 @@
+import 'package:html/dom.dart' show Text;
+import 'package:html/parser.dart' show parseFragment;
+
 import '../../core/api/api_client.dart';
 import '../../core/api/http_transport.dart';
 import '../../core/api/json_codec.dart';
@@ -35,6 +38,38 @@ class AuthRepository {
     );
   }
 
+  Future<RegistrationAgreements> registrationAgreements(
+    String tenantCode,
+  ) async {
+    Future<RegistrationDocument> load(String type) async {
+      final json = asJsonMap(
+        await _api.get<dynamic>(
+          '/client/club/agreements/$type',
+          query: {'tenantCode': tenantCode},
+          options: const HttpRequestOptions(auth: false),
+        ),
+      );
+      final version = asString(json['version']).trim();
+      final fragment = parseFragment(asString(json['contentHtml']));
+      for (final element in fragment.querySelectorAll('script,style')) {
+        element.remove();
+      }
+      for (final element in fragment.querySelectorAll(
+        'p,div,br,li,h1,h2,h3,h4,h5,h6,tr',
+      )) {
+        element.nodes.add(Text('\n'));
+      }
+      final text = (fragment.text ?? '').trim();
+      if (json['type'] != type || version.isEmpty || text.isEmpty) {
+        throw const FormatException('协议数据不完整');
+      }
+      return (version: version, text: text);
+    }
+
+    final (user, privacy) = await (load('USER'), load('PRIVACY')).wait;
+    return (user: user, privacy: privacy);
+  }
+
   Future<AuthenticatedAccount> register(RegisterCommand command) async {
     final dto = await _api.post<dynamic>(
       '/client/auth/register',
@@ -46,6 +81,8 @@ class AuthRepository {
         'verificationCode': command.verificationCode,
         'requestNo': command.requestNo,
         'agreementAccepted': command.agreementAccepted,
+        'agreementVersion': command.agreements.user.version,
+        'privacyVersion': command.agreements.privacy.version,
       },
       options: const HttpRequestOptions(auth: false, captureSession: true),
     );
@@ -70,9 +107,9 @@ class AuthRepository {
   Future<CurrentAccount> currentUser() async {
     final dto = await _api.get<dynamic>('/client/auth/get-user-info');
     final json = asJsonMap(dto);
-    final codes = asStringList(json['identityCodes'])
-        .where((code) => code == 'PLAYER' || code == 'PLAYMATE')
-        .toList();
+    final codes = asStringList(
+      json['identityCodes'],
+    ).where((code) => code == 'PLAYER' || code == 'PLAYMATE').toList();
     return CurrentAccount(
       id: asId(json['id']),
       mobile: asString(json['mobile']),
@@ -104,9 +141,9 @@ class AuthRepository {
   AuthenticatedAccount _authenticated(Map<String, dynamic> dto) {
     return AuthenticatedAccount(
       userId: asId(dto['userId']),
-      identityCodes: asStringList(dto['identityCodes'])
-          .where((code) => code == 'PLAYER' || code == 'PLAYMATE')
-          .toList(),
+      identityCodes: asStringList(
+        dto['identityCodes'],
+      ).where((code) => code == 'PLAYER' || code == 'PLAYMATE').toList(),
     );
   }
 }

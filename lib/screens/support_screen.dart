@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_error.dart';
 import '../core/app_state.dart';
+import 'identity_screen.dart';
 import '../core/theme.dart';
 import '../features/reception/reception_repository.dart';
 import '../features/reception/reception_state.dart';
@@ -193,7 +194,7 @@ class _SupportLobbyState extends State<_SupportLobby> {
     if (busy) return;
     final state = widget.state;
     if (state.isLive && !state.realNameVerified) {
-      showOriginMessage(context, '请先在「我的 → 身份」完成实名认证');
+      await showIdentityPrompt(context);
       return;
     }
     setState(() => busy = true);
@@ -276,7 +277,7 @@ class _SupportLobbyState extends State<_SupportLobby> {
     if (busy) return;
     final state = widget.state;
     if (state.isLive && !state.realNameVerified) {
-      showOriginMessage(context, '请先在「我的 → 身份」完成实名认证');
+      await showIdentityPrompt(context);
       return;
     }
     if (hasActiveReception) {
@@ -473,18 +474,18 @@ class _SupportLobbyState extends State<_SupportLobby> {
                 children: [
                   Container(
                     width: 4,
-                    height: 15,
+                    height: 17,
                     decoration: BoxDecoration(
                       color: TwitchDiscoveryColors.supportMint,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 9),
                   const Text(
                     '在线接待席位',
                     style: TextStyle(
                       color: OriginColors.text,
-                      fontSize: 15,
+                      fontSize: 16.5,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -495,22 +496,18 @@ class _SupportLobbyState extends State<_SupportLobby> {
                       vertical: 2.5,
                     ),
                     decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.supportMint.withValues(
-                        alpha: .14,
-                      ),
-                      borderRadius: BorderRadius.circular(999),
+                      color: TwitchDiscoveryColors.pillBg,
+                      borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: TwitchDiscoveryColors.supportMint.withValues(
-                          alpha: .42,
-                        ),
+                        color: TwitchDiscoveryColors.pillBorder,
                       ),
                     ),
                     child: Text(
                       '${result.total} 位',
                       style: const TextStyle(
-                        color: TwitchDiscoveryColors.supportMint,
+                        color: OriginColors.secondary,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -521,7 +518,7 @@ class _SupportLobbyState extends State<_SupportLobby> {
                     style: TextStyle(
                       color: OriginColors.muted,
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -605,58 +602,51 @@ class _SupportTopBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 9),
         const Text(
           '客服接待',
           style: TextStyle(
-            color: Colors.white,
+            color: OriginColors.text,
             fontSize: 17,
             fontWeight: FontWeight.w900,
           ),
         ),
         const SizedBox(width: 8),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: mint.withValues(alpha: .14),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: mint.withValues(alpha: .42)),
+            color: mint.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: mint.withValues(alpha: .38)),
           ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.bolt_rounded, size: 11, color: mint),
-              SizedBox(width: 3),
-              Text(
-                '1 对 1 极速配对',
-                style: TextStyle(
-                  color: mint,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+          child: const Text(
+            '1 对 1 极速配对',
+            style: TextStyle(
+              color: mint,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         const Spacer(),
         TactilePressScale(
           enabled: !busy,
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             child: IconButton(
               tooltip: '刷新客服',
               onPressed: busy ? null : onRefresh,
               padding: EdgeInsets.zero,
               icon: const Icon(
                 Icons.refresh_rounded,
-                size: 19,
+                size: 18,
                 color: OriginColors.secondary,
               ),
               style: IconButton.styleFrom(
-                backgroundColor: TwitchDiscoveryColors.pillBg,
+                backgroundColor: TwitchDiscoveryColors.cardBg,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                   side: const BorderSide(
                     color: TwitchDiscoveryColors.pillBorder,
                   ),

@@ -183,7 +183,7 @@ void main() {
         ClubScope(
           notifier: state,
           child: MaterialApp(
-            theme: OriginTheme.dark(),
+            theme: OriginTheme.dark().copyWith(platform: TargetPlatform.iOS),
             home: const VoiceRoomScreen(),
           ),
         ),
@@ -193,6 +193,10 @@ void main() {
       final backdrop = tester.widget<VoiceRoomAuroraBackdrop>(
         find.byType(VoiceRoomAuroraBackdrop),
       );
+      expect(backdrop.animate, isFalse);
+      final phase = findPainter(tester).currentPhase;
+      await tester.pump(const Duration(seconds: 2));
+      expect(findPainter(tester).currentPhase, phase);
       expect(backdrop.voiceOnline, isTrue);
       expect(backdrop.speakingCount, 2);
       expect(tester.takeException(), isNull);

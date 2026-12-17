@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../core/app_state.dart';
+import '../screens/identity_screen.dart';
+import '../core/theme.dart';
 import '../screens/auth_gate.dart';
 import '../screens/support_chat_screen.dart';
 import 'origin_ui.dart';
@@ -44,7 +46,7 @@ class _ServiceConsultButtonState extends State<ServiceConsultButton> {
         requestNo = const Uuid().v4();
       }
       if (state.isLive && !state.realNameVerified) {
-        showOriginMessage(context, '请先在「我的 → 身份」完成实名认证');
+        await showIdentityPrompt(context);
         return;
       }
       final room =
@@ -81,13 +83,24 @@ class _ServiceConsultButtonState extends State<ServiceConsultButton> {
             minimumSize: const Size(44, 34),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            foregroundColor: OriginColors.text,
             textStyle: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
             ),
           )
-        : null,
-    icon: Icon(Icons.chat_bubble_outline, size: widget.compact ? 15 : 17),
+        : TextButton.styleFrom(
+            foregroundColor: OriginColors.text,
+            textStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+    icon: Icon(
+      Icons.headset_mic_rounded,
+      size: widget.compact ? 15 : 17,
+      color: OriginColors.info,
+    ),
     label: Text(busy ? '正在接入…' : widget.label),
   );
 }

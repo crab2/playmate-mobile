@@ -18,10 +18,7 @@ class AccountRepository {
     final avatar = changes['avatar'];
     if (avatar is String &&
         (avatar.startsWith('data:') || avatar.startsWith('blob:'))) {
-      throw const ApiError(
-        '头像尚未上传完成，请重新选择图片后再保存',
-        kind: ApiErrorKind.business,
-      );
+      throw const ApiError('头像尚未上传完成，请重新选择图片后再保存', kind: ApiErrorKind.business);
     }
     final raw = await _api.put<dynamic>(
       '/client/account/user/update',
@@ -83,19 +80,13 @@ class AccountRepository {
           fileName: resolvedFileName,
           mimeType: mimeType.trim().isEmpty ? 'image/png' : mimeType.trim(),
           bytes: bytes,
-          fields: {
-            'fileName': resolvedFileName,
-            'subBucket': 'account-avatar',
-          },
+          fields: {'fileName': resolvedFileName, 'subBucket': 'account-avatar'},
         ),
       ),
     );
     final previewUrl = asString(dto['previewUrl']);
     if (previewUrl.isEmpty) {
-      throw const ApiError(
-        '暂未取得头像上传结果，请重新上传',
-        kind: ApiErrorKind.protocol,
-      );
+      throw const ApiError('暂未取得头像上传结果，请重新上传', kind: ApiErrorKind.protocol);
     }
     return previewUrl;
   }
@@ -142,10 +133,39 @@ class AccountRepository {
     final json = asJsonMap(
       await _api.get<dynamic>('/client/account/realname/me'),
     );
-    final code = asInt(json['verifyStatus']);
+    return _realnameSummary(json);
+  }
+
+  Future<RealnameSummary> submitRealname({
+    required String name,
+    required String idCard,
+    required bool retry,
+  }) async {
+    final body = {
+      'realName': name.trim(),
+      'idCardNo': idCard.trim().toUpperCase(),
+    };
+    final data = retry
+        ? await _api.put<dynamic>(
+            '/client/account/realname/resubmit',
+            body: body,
+          )
+        : await _api.post<dynamic>(
+            '/client/account/realname/submit',
+            body: body,
+          );
+    return _realnameSummary(asJsonMap(data));
+  }
+
+  RealnameSummary _realnameSummary(Map<String, dynamic> json) {
+    final code = int.tryParse(json['verifyStatus'].toString());
+    if (code == null || code < 0 || code > 3) {
+      throw const ApiError('未获取到实名状态，请重试', kind: ApiErrorKind.protocol);
+    }
     return RealnameSummary(
       status: switch (code) {
         2 => RealnameStatus.verified,
+        0 when asInt(json['isRealname']) == 1 => RealnameStatus.verified,
         3 => RealnameStatus.failed,
         _ => RealnameStatus.unverified,
       },

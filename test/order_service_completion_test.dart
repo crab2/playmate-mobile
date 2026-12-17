@@ -34,8 +34,10 @@ void main() {
     await flow.state.refreshOrder('order-1');
     await tester.pump();
     expect(_roomElapsed(tester), '00:52');
+    final room = tester.widget(find.byType(Scaffold).last);
     await tester.pump(const Duration(seconds: 2));
     expect(_roomElapsed(tester), '00:54');
+    expect(tester.widget(find.byType(Scaffold).last), same(room));
     await tester.tap(find.text('退出房间'));
     await _animate(tester);
     await tester.tap(find.byKey(voiceExitDialogLeaveKey));

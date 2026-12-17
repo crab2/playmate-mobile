@@ -2,7 +2,7 @@ import '../features/discovery/service_catalog_repository.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:uuid/uuid.dart';
@@ -425,7 +425,13 @@ class ClubState extends ChangeNotifier {
   String? _connectingVoiceRoomId;
   DateTime? voiceConnectedAt;
   Set<String> remoteRtcUserIds = const {};
-  Set<String> speakingRtcUserIds = const {};
+  // Volume events should only wake widgets that display speech activity.
+  final _speakers = ValueNotifier<Set<String>>(const {});
+  ValueListenable<Set<String>> get speakers => _speakers;
+  Set<String> get speakingRtcUserIds => _speakers.value;
+  set speakingRtcUserIds(Set<String> ids) {
+    if (!_disposed) _speakers.value = ids;
+  }
   String? localRtcUserId;
   Companion? activeChatVoiceCompanion;
   final Map<String, VoiceCall> chatCallsByRoom = {};
@@ -2029,7 +2035,6 @@ class ClubState extends ChangeNotifier {
     switch (event.kind) {
       case VoiceEngineEventKind.speakingChanged:
         speakingRtcUserIds = event.speakingUserIds;
-        notifyListeners();
         return;
       case VoiceEngineEventKind.remoteUserEntered:
         if (event.rtcUserId.isNotEmpty) {
@@ -3585,8 +3590,14 @@ class ClubState extends ChangeNotifier {
     }
   }
 
+  Future<RegistrationAgreements> registrationAgreements() async {
+    final container = _container;
+    if (container == null) throw StateError('服务尚未初始化');
+    return container.auth.registrationAgreements(tenantCode);
+  }
+
   Future<void> register(RegisterCommand command) async {
-    if (_container == null) return;
+    if (_container == null) throw StateError('服务尚未初始化');
     sessionBusy = true;
     notifyListeners();
     try {
@@ -3638,8 +3649,7 @@ class ClubState extends ChangeNotifier {
       companionApplicationStatus = CompanionApplicationStatus.approved;
     }
     try {
-      final realname = await _container.account.realname();
-      realNameVerified = realname.verified || user.realname;
+      await refreshRealname();
     } on ApiError {
       // 实名摘要失败不影响登录，沿用 get-user-info 的 isRealname。
     }
@@ -3802,7 +3812,39 @@ class ClubState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<RealnameSummary> refreshRealname() =>
+      _updateRealname(() => _container!.account.realname());
+
+  Future<RealnameSummary> submitRealname(
+    String name,
+    String idCard, {
+    required bool retry,
+  }) =>
+      _updateRealname(() => _container!.account.submitRealname(
+        name: name,
+        idCard: idCard,
+        retry: retry,
+      ));
+
+  int _realnameRequest = 0;
+  Future<RealnameSummary> _updateRealname(
+    Future<RealnameSummary> Function() request,
+  ) async {
+    final owner = noticeSession;
+    const expired = ApiError('登录状态已变化，请重新进入认证页面', kind: ApiErrorKind.unauthorized);
+    if (owner == null) throw expired;
+    final sequence = ++_realnameRequest;
+    final summary = await request();
+    if (noticeSession != owner) throw expired;
+    if (sequence == _realnameRequest && realNameVerified != summary.verified) {
+      realNameVerified = summary.verified;
+      notifyListeners();
+    }
+    return summary;
+  }
+
   void bindIdentity() {
+    if (isLive) return;
     identityBound = true;
     realNameVerified = true;
     notifyListeners();
@@ -4368,6 +4410,7 @@ class ClubState extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _speakers.dispose();
     appleRecharge?.dispose();
     _clearUnreadMessages();
     unawaited(_conversationUpdateController.close());

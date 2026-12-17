@@ -1,9 +1,47 @@
 import 'package:flutter/material.dart';
 
+import '../core/api/api_error.dart';
 import '../core/app_state.dart';
+import '../features/account/account_models.dart';
 import '../core/theme.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
+
+Future<void> showIdentityPrompt(BuildContext context) async {
+  final proceed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      backgroundColor: OriginColors.raised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: OriginColors.borderStrong),
+      ),
+      icon: const Icon(
+        Icons.shield_outlined,
+        color: OriginColors.signal,
+        size: 36,
+      ),
+      title: const Text('请先完成实名认证'),
+      content: const Text('此操作需要核验本人身份和年龄。你也可以稍后在「我的 → 身份」中完成认证。'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: const Text(
+            '暂不实名',
+            style: TextStyle(color: OriginColors.secondary),
+          ),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, true),
+          child: const Text('去实名认证'),
+        ),
+      ],
+    ),
+  );
+  if (proceed == true && context.mounted) {
+    await pushScreen(context, const IdentityScreen());
+  }
+}
 
 class IdentityScreen extends StatefulWidget {
   const IdentityScreen({super.key});
@@ -17,6 +55,41 @@ class _IdentityScreenState extends State<IdentityScreen> {
   final idController = TextEditingController();
   bool authorized = false;
   bool verifying = false;
+  bool loading = true;
+  RealnameSummary? summary;
+  String? error;
+  late final ClubState club;
+  late final NoticeSession? owner;
+  bool initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (initialized) return;
+    initialized = true;
+    club = ClubScope.of(context);
+    owner = club.noticeSession;
+    if (club.isLive) {
+      _load();
+    } else {
+      loading = false;
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final result = await club.refreshRealname();
+      if (mounted) setState(() => summary = result);
+    } catch (failure) {
+      if (mounted) {
+        setState(
+          () => error = failure is ApiError ? failure.message : '暂时无法获取实名状态',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -28,7 +101,14 @@ class _IdentityScreenState extends State<IdentityScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ClubScope.of(context);
+    if (state.isLive && (owner == null || state.noticeSession != owner)) {
+      return const DetailScaffold(
+        title: '实名认证',
+        body: Center(child: Text('请重新登录后再进行认证')),
+      );
+    }
     final verified = state.realNameVerified;
+    final failed = summary?.status == RealnameStatus.failed;
     final heroColor = verified
         ? TwitchDiscoveryColors.supportMint
         : TwitchDiscoveryColors.violet;
@@ -80,7 +160,11 @@ class _IdentityScreenState extends State<IdentityScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  verified ? '实名认证已完成' : '完成身份核验',
+                  verified
+                      ? '实名认证已完成'
+                      : failed
+                      ? '认证未通过'
+                      : '完成身份核验',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 21,
@@ -90,8 +174,8 @@ class _IdentityScreenState extends State<IdentityScreen> {
                 const SizedBox(height: 6),
                 Text(
                   verified
-                      ? '你可以提交需求、充值并完成订单支付。'
-                      : '根据服务与支付规则，下单前需完成实名和年龄核验。',
+                      ? '身份核验已通过，请返回原页面继续操作。'
+                      : '请使用本人的姓名和身份证号码，仅限年满 18 周岁的用户认证。',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: OriginColors.secondary,
@@ -102,35 +186,55 @@ class _IdentityScreenState extends State<IdentityScreen> {
               ],
             ),
           ),
-          const TwitchSectionHeader(
-            title: '核验流程',
-            accent: TwitchDiscoveryColors.supportMint,
-          ),
-          TwitchCard(
-            backgroundColor: TwitchDiscoveryColors.cardGlass,
-            child: const Column(
-              children: [
-                _IdentityStep(
-                  number: '1',
-                  title: '实名信息',
-                  subtitle: '核对姓名与身份证号码',
-                  showDivider: true,
-                ),
-                _IdentityStep(
-                  number: '2',
-                  title: '活体核身',
-                  subtitle: '通过官方核身服务确认本人操作',
-                  showDivider: true,
-                ),
-                _IdentityStep(
-                  number: '3',
-                  title: '年龄分级',
-                  subtitle: '按法规执行未成年人付费限制',
-                ),
-              ],
+          const SizedBox(height: 16),
+          if (loading)
+            const Center(child: CircularProgressIndicator())
+          else if (state.isLive && summary == null) ...[
+            Text(error ?? '暂时无法获取实名状态'),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  loading = true;
+                  error = null;
+                });
+                _load();
+              },
+              child: const Text('重新加载'),
             ),
-          ),
-          if (!verified && !state.isLive) ...[
+          ] else if (verified) ...[
+            if (summary != null && summary!.realNameMasked.isNotEmpty)
+              TwitchCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('真实姓名    ${summary!.realNameMasked}'),
+                    const SizedBox(height: 12),
+                    Text('身份证号    ${summary!.idCardNoMasked}'),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: '返回',
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ] else ...[
+            if (!state.isLive)
+              const TwitchNoticeBanner(
+                message: '演示环境仅在本地模拟核验，请勿填写真实身份信息。',
+                tone: OriginColors.secondary,
+                icon: Icons.info_outline_rounded,
+              ),
+            if (failed || error != null)
+              TwitchNoticeBanner(
+                message:
+                    error ??
+                    (summary!.verifyRemark.isEmpty
+                        ? '请核对本人姓名和身份证号码后重新提交。'
+                        : summary!.verifyRemark),
+                tone: OriginColors.warning,
+                icon: Icons.info_outline_rounded,
+              ),
             const TwitchSectionHeader(
               title: '实名信息',
               accent: OriginColors.signal,
@@ -142,6 +246,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
                 children: [
                   TextField(
                     controller: nameController,
+                    textInputAction: TextInputAction.next,
                     enabled: !verifying,
                     decoration: const InputDecoration(
                       labelText: '真实姓名',
@@ -156,10 +261,12 @@ class _IdentityScreenState extends State<IdentityScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: idController,
+                    enableSuggestions: false,
+                    autocorrect: false,
                     enabled: !verifying,
                     decoration: const InputDecoration(
                       labelText: '身份证号码',
-                      hintText: '仅用于本次身份核验',
+                      hintText: '请输入身份证号码，末位可为 X',
                       prefixIcon: Icon(
                         Icons.credit_card_rounded,
                         size: 19,
@@ -173,126 +280,78 @@ class _IdentityScreenState extends State<IdentityScreen> {
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: const Text(
-                      '我已阅读并同意个人信息处理授权书',
+                      '我同意将姓名和身份证号码提交给平台及核验服务商，用于实名认证和年龄核验。',
                       style: TextStyle(fontSize: 12.5),
                     ),
                     onChanged: verifying
                         ? null
-                        : (value) => setState(() => authorized = value ?? false),
+                        : (value) =>
+                              setState(() => authorized = value ?? false),
                   ),
                   const SizedBox(height: 10),
                   PrimaryButton(
-                    label: verifying ? '正在核验…' : '开始核验',
-                    icon: Icons.face_retouching_natural_rounded,
+                    label: verifying
+                        ? '正在核验…'
+                        : failed
+                        ? '重新提交'
+                        : '开始核验',
+                    icon: Icons.verified_user_outlined,
                     onPressed: verifying || !authorized ? null : _verify,
                   ),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          TwitchNoticeBanner(
-            message: state.isLive
-                ? '真实核身下一期接入。未完成实名的账号无法在服务端下单或支付。'
-                : '演示环境不会上传真实身份信息，核验流程由本地 Mock 完成。',
-            tone: OriginColors.secondary,
-            icon: Icons.info_outline_rounded,
-          ),
         ],
       ),
     );
   }
 
   Future<void> _verify() async {
-    final state = ClubScope.of(context);
-    if (state.isLive) {
-      showOriginMessage(context, '真实核身下一期接入，当前不会写入实名状态');
+    if (verifying || !authorized || club.noticeSession != owner) return;
+    final name = nameController.text.trim();
+    final id = idController.text.trim().toUpperCase();
+    if (name.isEmpty ||
+        name.length > 64 ||
+        !RegExp(r'^(?:\d{15}|\d{17}[0-9X])$').hasMatch(id)) {
+      showOriginMessage(context, '请检查姓名和身份证号码格式');
       return;
     }
-    if (nameController.text.trim().length < 2 ||
-        idController.text.trim().length < 15) {
-      showOriginMessage(context, '请填写完整的姓名和身份证号码');
-      return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      verifying = true;
+      error = null;
+    });
+    try {
+      if (!club.isLive) {
+        club.bindIdentity();
+      } else {
+        final result = await club.submitRealname(
+          name,
+          id,
+          retry: summary?.status == RealnameStatus.failed,
+        );
+        if (!mounted) return;
+        summary = result;
+        if (result.status == RealnameStatus.unverified) {
+          error = '未获取到认证结果，请刷新后重试';
+        }
+      }
+      if (club.realNameVerified) {
+        nameController.clear();
+        idController.clear();
+      }
+    } catch (failure) {
+      if (!mounted || club.noticeSession != owner) return;
+      error = failure is ApiError ? failure.message : '提交失败，请稍后重试';
+      // A timed-out submission may already have created a profile.
+      try {
+        summary = await club.refreshRealname();
+      } catch (_) {
+        summary = null;
+      }
+    } finally {
+      if (mounted) setState(() => verifying = false);
     }
-    setState(() => verifying = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    ClubScope.of(context).bindIdentity();
-    setState(() => verifying = false);
-    showOriginMessage(context, '实名认证已完成');
-  }
-}
-
-class _IdentityStep extends StatelessWidget {
-  const _IdentityStep({
-    required this.number,
-    required this.title,
-    required this.subtitle,
-    this.showDivider = false,
-  });
-
-  final String number;
-  final String title;
-  final String subtitle;
-  final bool showDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: showDivider
-          ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF202B38))),
-            )
-          : null,
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: TwitchDiscoveryColors.supportMint.withValues(alpha: .14),
-              border: Border.all(
-                color: TwitchDiscoveryColors.supportMint.withValues(alpha: .48),
-              ),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              number,
-              style: const TextStyle(
-                color: TwitchDiscoveryColors.supportMint,
-                fontWeight: FontWeight.w900,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: OriginColors.muted,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

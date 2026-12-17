@@ -133,11 +133,11 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
             child: Row(
               children: [
                 Container(
-                  width: 4,
+                  width: 3.5,
                   height: 16,
                   decoration: BoxDecoration(
-                    color: TwitchDiscoveryColors.companionViolet,
-                    borderRadius: BorderRadius.circular(2),
+                    color: OriginColors.signal,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -148,8 +148,8 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                       const Text(
                         '指定陪玩',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
+                          color: OriginColors.text,
+                          fontSize: 17.5,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -159,14 +159,39 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: TwitchDiscoveryColors.violetText,
+                          color: OriginColors.secondary,
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (widget.team != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: OriginColors.signal.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: OriginColors.signal.withValues(alpha: .42),
+                      ),
+                    ),
+                    child: Text(
+                      '已选 ${picked.length}/${widget.sku.members} 人',
+                      style: const TextStyle(
+                        color: OriginColors.signal,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 IconButton(
                   tooltip: '关闭',
                   onPressed: () => Navigator.pop(context),
@@ -242,7 +267,7 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: Color(0xFF232E3C)),
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
@@ -323,8 +348,11 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                   ),
           ),
           if (total > 15 || page > 1 || widget.team != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFF232E3C))),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -363,45 +391,66 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                         ),
                       ],
                     ),
-                if (widget.team != null) ...[
-                  if (picked.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final p in picked.values)
-                          InputChip(
-                            label: Text(p.name),
-                            onDeleted: () =>
-                                setState(() => picked.remove(p.id)),
+                  if (widget.team != null) ...[
+                    if (picked.isNotEmpty) ...[
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final p in picked.values)
+                            InputChip(
+                              label: Text(
+                                p.name,
+                                style: const TextStyle(
+                                  color: OriginColors.text,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              backgroundColor: OriginColors.raised,
+                              side: BorderSide(
+                                color: OriginColors.signal.withValues(
+                                  alpha: .42,
+                                ),
+                              ),
+                              deleteIconColor: OriginColors.secondary,
+                              onDeleted: () =>
+                                  setState(() => picked.remove(p.id)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed:
+                            picked.isEmpty ||
+                                (widget.requireFullTeam &&
+                                    picked.length != widget.sku.members)
+                            ? null
+                            : () =>
+                                  Navigator.pop(context, picked.values.toList()),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: OriginColors.signal,
+                          foregroundColor: OriginColors.bgDeep,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  SizedBox(
-                    height: 46,
-                    child: FilledButton(
-                      onPressed:
-                          picked.isEmpty ||
-                              (widget.requireFullTeam &&
-                                  picked.length != widget.sku.members)
-                          ? null
-                          : () => Navigator.pop(context, picked.values.toList()),
-                      style: FilledButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        child: Text(
+                          '确认选择（${picked.length}/${widget.sku.members}）',
                         ),
                       ),
-                      child: Text(
-                        '确认选择（${picked.length}/${widget.sku.members}）',
-                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -435,7 +484,7 @@ class _CandidateCard extends StatelessWidget {
     final online = item.availability == CompanionAvailability.online;
     final busy = item.availability == CompanionAvailability.busy;
     final statusColor = online
-        ? TwitchDiscoveryColors.liveHot
+        ? OriginColors.success
         : busy
         ? OriginColors.warning
         : OriginColors.muted;
@@ -449,34 +498,62 @@ class _CandidateCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? OriginColors.signal.withValues(alpha: .08)
-                : TwitchDiscoveryColors.pillBg,
-            borderRadius: BorderRadius.circular(11),
+                : OriginColors.raised,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
                   ? OriginColors.signal
                   : TwitchDiscoveryColors.pillBorder,
+              width: selected ? 1.5 : 1.0,
             ),
           ),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(11),
               child: Row(
                 children: [
-                  Container(
+                  SizedBox(
                     width: 54,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: statusColor, width: 1.4),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6.5),
-                      child: OriginMedia.forCompanion(
-                        item,
-                        alignment: const Alignment(0, -0.25),
-                      ),
+                    height: 62,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: TwitchDiscoveryColors.pillBorder,
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(9),
+                              child: OriginMedia.forCompanion(
+                                item,
+                                alignment: const Alignment(0, -0.25),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: OriginColors.raised,
+                                width: 1.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -492,27 +569,27 @@ class _CandidateCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: OriginColors.text,
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                                horizontal: 7,
+                                vertical: 2.5,
                               ),
                               decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: .15),
-                                borderRadius: BorderRadius.circular(4),
+                                color: statusColor.withValues(alpha: .14),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 item.statusLabel,
                                 style: TextStyle(
                                   color: statusColor,
-                                  fontSize: 10,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -559,7 +636,7 @@ class _CandidateCard extends StatelessWidget {
                                   color: price == null
                                       ? OriginColors.muted
                                       : OriginColors.signal,
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w900,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
@@ -572,17 +649,32 @@ class _CandidateCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  if (multiPick)
+                  if (multiPick || selected)
                     Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Icon(
-                        selected
-                            ? Icons.check_circle_rounded
-                            : Icons.circle_outlined,
-                        color: selected
-                            ? OriginColors.signal
-                            : OriginColors.muted,
-                        size: 20,
+                      padding: const EdgeInsets.only(right: 2),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected
+                              ? OriginColors.signal
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: selected
+                                ? OriginColors.signal
+                                : const Color(0xFF3E4D5F),
+                            width: 1.6,
+                          ),
+                        ),
+                        child: selected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 14,
+                                color: OriginColors.bgDeep,
+                              )
+                            : null,
                       ),
                     ),
                   IconButton(

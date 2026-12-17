@@ -30,11 +30,11 @@ class CompanionListItemCard extends StatelessWidget {
     final price = companion.hourlyPrice;
     final online = companion.availability == CompanionAvailability.online;
     final busy = companion.availability == CompanionAvailability.busy;
-    final ringColor = online
-        ? TwitchDiscoveryColors.liveHot
+    final dotColor = online
+        ? OriginColors.info
         : busy
         ? OriginColors.warning
-        : OriginColors.borderStrong;
+        : OriginColors.muted;
 
     final metaGames = companion.games.join(' · ');
     final summaryText = companion.intro.isNotEmpty
@@ -47,26 +47,26 @@ class CompanionListItemCard extends StatelessWidget {
         color: Colors.transparent,
         child: Ink(
           decoration: BoxDecoration(
-            color: TwitchDiscoveryColors.cardGlass,
+            gradient: online
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [OriginColors.raised, TwitchDiscoveryColors.cardBg],
+                  )
+                : null,
+            color: online ? null : TwitchDiscoveryColors.cardBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: online
-                  ? TwitchDiscoveryColors.violet.withValues(alpha: .54)
-                  : TwitchDiscoveryColors.pillBorder,
-              width: online ? 1.15 : 1.0,
+                  ? TwitchDiscoveryColors.violet.withValues(alpha: .28)
+                  : OriginColors.border,
             ),
-            boxShadow: [
-              const BoxShadow(
-                color: Color(0x4404090D),
-                blurRadius: 14,
-                offset: Offset(0, 5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x3804090D),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
-              if (online)
-                BoxShadow(
-                  color: TwitchDiscoveryColors.violet.withValues(alpha: .10),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                ),
             ],
           ),
           child: InkWell(
@@ -76,12 +76,12 @@ class CompanionListItemCard extends StatelessWidget {
             },
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final avatarWidth = (constraints.maxWidth * 0.30).clamp(
                     84.0,
-                    108.0,
+                    104.0,
                   );
                   return SizedBox(
                     width: constraints.maxWidth,
@@ -102,16 +102,13 @@ class CompanionListItemCard extends StatelessWidget {
                                         'companion-avatar-${companion.id}',
                                       ),
                                       decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(11),
+                                        borderRadius: BorderRadius.circular(10),
                                         border: Border.all(
-                                          color: ringColor,
-                                          width: 1.6,
+                                          color: OriginColors.border,
                                         ),
                                       ),
                                       child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(
-                                          9.5,
-                                        ),
+                                        borderRadius: BorderRadius.circular(9),
                                         child: OriginMedia.forCompanion(
                                           companion,
                                           fit: BoxFit.cover,
@@ -120,7 +117,7 @@ class CompanionListItemCard extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  if (online)
+                                  if (online || busy)
                                     Positioned(
                                       right: -2,
                                       bottom: -2,
@@ -128,11 +125,11 @@ class CompanionListItemCard extends StatelessWidget {
                                         width: 11,
                                         height: 11,
                                         decoration: BoxDecoration(
-                                          color: OriginColors.info,
+                                          color: dotColor,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: OriginColors.bgDeep,
-                                            width: 1.8,
+                                            color: TwitchDiscoveryColors.cardBg,
+                                            width: 2,
                                           ),
                                         ),
                                       ),
@@ -141,7 +138,7 @@ class CompanionListItemCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 11),
                           Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -163,21 +160,26 @@ class CompanionListItemCard extends StatelessWidget {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
+                                                  style: TextStyle(
+                                                    color: online
+                                                        ? OriginColors.text
+                                                        : OriginColors
+                                                              .secondary,
                                                     fontSize: 15.5,
                                                     height: 1.2,
                                                     fontWeight: FontWeight.w900,
                                                   ),
                                                 ),
                                               ),
-                                              const SizedBox(width: 4),
-                                              const Icon(
-                                                Icons.verified_rounded,
-                                                size: 14,
-                                                color: TwitchDiscoveryColors
-                                                    .violetText,
-                                              ),
+                                              if (online) ...[
+                                                const SizedBox(width: 4),
+                                                const Icon(
+                                                  Icons.verified_rounded,
+                                                  size: 14,
+                                                  color: TwitchDiscoveryColors
+                                                      .violetText,
+                                                ),
+                                              ],
                                             ],
                                           ),
                                         ),
@@ -189,10 +191,10 @@ class CompanionListItemCard extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            color: price == null
+                                            color: price == null || !online
                                                 ? OriginColors.secondary
                                                 : OriginColors.signal,
-                                            fontSize: 15,
+                                            fontSize: 14.5,
                                             fontWeight: FontWeight.w900,
                                             fontFeatures: const [
                                               FontFeature.tabularFigures(),
@@ -204,17 +206,39 @@ class CompanionListItemCard extends StatelessWidget {
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
-                                        TwitchLiveBadge(
-                                          compact: true,
-                                          label: online
-                                              ? '实时可约'
-                                              : companion.statusLabel,
-                                          background: online
-                                              ? TwitchDiscoveryColors.liveRed
-                                              : busy
-                                              ? const Color(0xFFB45309)
-                                              : const Color(0xFF283240),
-                                          showDot: online || busy,
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: online
+                                                ? OriginColors.info.withValues(
+                                                    alpha: .15,
+                                                  )
+                                                : busy
+                                                ? OriginColors.warning
+                                                      .withValues(alpha: .14)
+                                                : TwitchDiscoveryColors.pillBg,
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            online
+                                                ? '实时可约'
+                                                : companion.statusLabel,
+                                            style: TextStyle(
+                                              color: online
+                                                  ? OriginColors.info
+                                                  : busy
+                                                  ? OriginColors.warning
+                                                  : OriginColors.muted,
+                                              fontSize: 10,
+                                              height: 1.1,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
                                         ),
                                         const SizedBox(width: 6),
                                         Expanded(
@@ -226,12 +250,13 @@ class CompanionListItemCard extends StatelessWidget {
                                             ].join(' · '),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: TwitchDiscoveryColors
-                                                  .violetText,
-                                              fontSize: 11.5,
+                                            style: TextStyle(
+                                              color: online
+                                                  ? OriginColors.secondary
+                                                  : OriginColors.muted,
+                                              fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              fontFeatures: [
+                                              fontFeatures: const [
                                                 FontFeature.tabularFigures(),
                                               ],
                                             ),
@@ -250,21 +275,22 @@ class CompanionListItemCard extends StatelessWidget {
                                                 );
                                               },
                                               borderRadius:
-                                                  BorderRadius.circular(5),
+                                                  BorderRadius.circular(999),
                                               child: Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
+                                                      horizontal: 7,
+                                                      vertical: 2.5,
                                                     ),
                                                 decoration: BoxDecoration(
                                                   color: TwitchDiscoveryColors
                                                       .pillBg,
                                                   borderRadius:
-                                                      BorderRadius.circular(5),
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
                                                   border: Border.all(
-                                                    color: TwitchDiscoveryColors
-                                                        .pillBorder,
+                                                    color: OriginColors.border,
                                                   ),
                                                 ),
                                                 child: const Row(
@@ -282,10 +308,11 @@ class CompanionListItemCard extends StatelessWidget {
                                                     Text(
                                                       '听听 TA',
                                                       style: TextStyle(
-                                                        color: Colors.white,
+                                                        color: OriginColors
+                                                            .secondary,
                                                         fontSize: 10,
                                                         fontWeight:
-                                                            FontWeight.w800,
+                                                            FontWeight.w700,
                                                       ),
                                                     ),
                                                   ],
@@ -297,14 +324,37 @@ class CompanionListItemCard extends StatelessWidget {
                                       ],
                                     ),
                                     if (companion.specialties.isNotEmpty) ...[
-                                      const SizedBox(height: 5),
+                                      const SizedBox(height: 5.5),
                                       Wrap(
                                         spacing: 5,
                                         runSpacing: 4,
                                         children: [
                                           for (final item
                                               in companion.specialties.take(3))
-                                            TagPill(label: item, compact: true),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6.5,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: TwitchDiscoveryColors
+                                                    .pillBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                item,
+                                                style: TextStyle(
+                                                  color: online
+                                                      ? OriginColors.secondary
+                                                      : OriginColors.muted,
+                                                  fontSize: 10,
+                                                  height: 1.15,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
                                         ],
                                       ),
                                     ],
@@ -315,7 +365,7 @@ class CompanionListItemCard extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: OriginColors.secondary,
+                                          color: OriginColors.muted,
                                           fontSize: 11.5,
                                           height: 1.3,
                                         ),
@@ -350,11 +400,13 @@ class CompanionListItemCard extends StatelessWidget {
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 6,
                                                   ),
-                                              foregroundColor:
-                                                  OriginColors.text,
+                                              backgroundColor:
+                                                  TwitchDiscoveryColors.pillBg,
+                                              foregroundColor: online
+                                                  ? OriginColors.text
+                                                  : OriginColors.secondary,
                                               side: const BorderSide(
-                                                color: TwitchDiscoveryColors
-                                                    .pillBorder,
+                                                color: OriginColors.border,
                                               ),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
@@ -407,6 +459,18 @@ class CompanionListItemCard extends StatelessWidget {
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 6,
                                                   ),
+                                              backgroundColor: online
+                                                  ? OriginColors.signal
+                                                  : OriginColors.raised,
+                                              foregroundColor: online
+                                                  ? OriginColors.bgDeep
+                                                  : OriginColors.secondary,
+                                              side: online
+                                                  ? null
+                                                  : const BorderSide(
+                                                      color:
+                                                          OriginColors.border,
+                                                    ),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(8),
@@ -429,11 +493,13 @@ class CompanionListItemCard extends StatelessWidget {
                                                         TextOverflow.ellipsis,
                                                   ),
                                                 ),
-                                                const SizedBox(width: 3),
-                                                const Icon(
-                                                  Icons.arrow_forward_rounded,
-                                                  size: 13.5,
-                                                ),
+                                                if (online) ...[
+                                                  const SizedBox(width: 3),
+                                                  const Icon(
+                                                    Icons.arrow_forward_rounded,
+                                                    size: 13.5,
+                                                  ),
+                                                ],
                                               ],
                                             ),
                                           ),

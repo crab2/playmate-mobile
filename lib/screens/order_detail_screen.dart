@@ -102,11 +102,11 @@ class _OrderDetailContent extends StatelessWidget {
   ClubOrder _resolved(ClubState state) => state.orderById(order.id) ?? order;
 
   Color _heroAccent(OrderTone tone, String status) {
-    if (status == '服务中') return TwitchDiscoveryColors.violet;
+    if (status == '服务中') return OriginColors.info;
     return switch (tone) {
       OrderTone.warning => OriginColors.signal,
-      OrderTone.accent => TwitchDiscoveryColors.violet,
-      OrderTone.success => TwitchDiscoveryColors.supportMint,
+      OrderTone.accent => OriginColors.signal,
+      OrderTone.success => OriginColors.success,
       OrderTone.danger => OriginColors.danger,
       OrderTone.muted => OriginColors.secondary,
     };
@@ -180,25 +180,21 @@ class _OrderDetailContent extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                      end: const Alignment(0.45, 0.7),
                       colors: [
-                        accent.withValues(alpha: .16),
-                        TwitchDiscoveryColors.cardGlass,
+                        accent.withValues(alpha: .11),
+                        const Color(0xFF111822),
                       ],
                     ),
-                    border: Border.all(color: accent.withValues(alpha: .55)),
-                    boxShadow: [
-                      const BoxShadow(
-                        color: Color(0x5204090D),
-                        blurRadius: 18,
-                        offset: Offset(0, 8),
-                      ),
+                    border: Border.all(color: accent.withValues(alpha: .25)),
+                    boxShadow: const [
                       BoxShadow(
-                        color: accent.withValues(alpha: .12),
-                        blurRadius: 20,
+                        color: Color(0x6604090D),
+                        blurRadius: 16,
+                        offset: Offset(0, 8),
                       ),
                     ],
                   ),
@@ -207,9 +203,10 @@ class _OrderDetailContent extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          StatusPill(
+                          _DetailStatusBadge(
                             label: displayStatus,
                             tone: effectiveTone,
+                            inService: displayStatus == '服务中',
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -222,7 +219,7 @@ class _OrderDetailContent extends StatelessWidget {
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 4,
-                                    vertical: 2,
+                                    vertical: 3,
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -233,19 +230,19 @@ class _OrderDetailContent extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
-                                            color: OriginColors.secondary,
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
+                                            color: OriginColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
                                             fontFeatures: [
                                               FontFeature.tabularFigures(),
                                             ],
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
+                                      const SizedBox(width: 5),
                                       const Icon(
                                         Icons.copy_rounded,
-                                        size: 13,
+                                        size: 14,
                                         color: OriginColors.muted,
                                       ),
                                     ],
@@ -260,9 +257,9 @@ class _OrderDetailContent extends StatelessWidget {
                       Text(
                         _statusTitle(displayStatus),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: OriginColors.text,
                           fontSize: 22,
-                          height: 1.2,
+                          height: 1.24,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -277,49 +274,56 @@ class _OrderDetailContent extends StatelessWidget {
                             : order.description,
                         style: const TextStyle(
                           color: OriginColors.secondary,
-                          fontSize: 13,
-                          height: 1.48,
+                          fontSize: 13.5,
+                          height: 1.5,
                         ),
                       ),
                     ],
                   ),
                 ),
-            const TwitchSectionHeader(
-              title: '服务安排',
-              accent: TwitchDiscoveryColors.supportMint,
-            ),
-            TwitchCard(
-              backgroundColor: TwitchDiscoveryColors.cardGlass,
+            const _DetailSectionHeader(title: '服务安排'),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF111822),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0x12FFFFFF)),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TwitchInfoRow(
-                    icon: Icons.sports_esports_rounded,
-                    iconColor: OriginColors.signal,
+                  _DetailInfoRow(
+                    icon: Icons.sports_esports_outlined,
                     label: '服务',
                     value: order.serviceName,
                     showDivider: true,
                   ),
-                  TwitchInfoRow(
-                    icon: Icons.timer_outlined,
-                    iconColor: TwitchDiscoveryColors.violetText,
+                  _DetailInfoRow(
+                    icon: Icons.verified_user_outlined,
                     label: '规格',
                     value: order.skuName,
                     showDivider: true,
                   ),
-                  TwitchInfoRow(
-                    icon: Icons.calendar_month_rounded,
-                    iconColor: TwitchDiscoveryColors.supportMint,
+                  _DetailInfoRow(
+                    icon: Icons.schedule_rounded,
                     label: '预约',
                     value: order.appointment,
                     showDivider: true,
                   ),
-                  TwitchInfoRow(
+                  _DetailInfoRow(
                     icon: Icons.person_outline_rounded,
-                    iconColor: TwitchDiscoveryColors.violetText,
                     label: '陪玩',
                     valueLeading: order.playmateName.isEmpty && isMatching
                         ? const OrderMatchingInlinePulseDot()
+                        : order.playmateName.isNotEmpty
+                        ? Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: OriginColors.info,
+                              shape: BoxShape.circle,
+                            ),
+                          )
                         : null,
                     valueColor: order.playmateName.isEmpty && isMatching
                         ? OriginColors.accentLight
@@ -327,38 +331,48 @@ class _OrderDetailContent extends StatelessWidget {
                     value: order.playmateName.isNotEmpty
                         ? order.playmateName
                         : (isMatching ? '正在匹配' : '待确认'),
+                    showDivider:
+                        order.serviceTiming != null &&
+                        order.serviceTiming!.status !=
+                            OrderServiceTimingStatus.notStarted,
                   ),
                   if (order.serviceTiming case final timing?
                       when timing.status != OrderServiceTimingStatus.notStarted)
                     _ServiceElapsedRow(timing: timing),
                   if (order.team.length > 1) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final member in order.team)
-                          TagPill(label: member.name, active: true),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 10),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final member in order.team)
+                            TagPill(label: member.name, active: true),
+                        ],
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
-            const TwitchSectionHeader(
-              title: '报价信息',
-              accent: OriginColors.signal,
-            ),
-            TwitchCard(
-              backgroundColor: TwitchDiscoveryColors.cardGlass,
-              borderColor: order.status == '待支付'
-                  ? OriginColors.signal.withValues(alpha: .65)
-                  : TwitchDiscoveryColors.pillBorder,
-              glowColor: order.status == '待支付' ? OriginColors.signal : null,
+            const _DetailSectionHeader(title: '报价信息'),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: OriginColors.raised,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: order.status == '待支付'
+                      ? OriginColors.signal.withValues(alpha: .24)
+                      : const Color(0x12FFFFFF),
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
                       Expanded(
                         child: Text(
@@ -369,7 +383,7 @@ class _OrderDetailContent extends StatelessWidget {
                               : '预计指导价',
                           style: const TextStyle(
                             color: OriginColors.secondary,
-                            fontSize: 13,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -378,9 +392,9 @@ class _OrderDetailContent extends StatelessWidget {
                           ? const Text(
                               '待选定陪玩',
                               style: TextStyle(
-                                color: TwitchDiscoveryColors.violetText,
+                                color: OriginColors.info,
                                 fontSize: 16,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                               ),
                             )
                           : Text.rich(
@@ -402,7 +416,7 @@ class _OrderDetailContent extends StatelessWidget {
                                     style: const TextStyle(
                                       color: OriginColors.secondary,
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -413,53 +427,40 @@ class _OrderDetailContent extends StatelessWidget {
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.pillBg,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: TwitchDiscoveryColors.pillBorder,
-                      ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '报价说明',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          order.isOpenAudition
-                              ? '试音不扣款，选定陪玩后获取实时报价。'
-                              : order.canPay
-                              ? '请核对当前陪玩及服务规格，最终金额和有效期以服务端报价为准。'
-                              : order.isPaid
-                              ? '已按确认的服务报价支付。'
-                              : '提交不扣款，陪玩确认后再核对最终报价并支付。',
-                          style: const TextStyle(
-                            color: OriginColors.secondary,
-                            fontSize: 12.5,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
+                    decoration: BoxDecoration(
+                      color: TwitchDiscoveryColors.deckSurface,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      order.isOpenAudition
+                          ? '报价说明：试音不扣款，选定陪玩后获取实时报价。'
+                          : order.canPay
+                          ? '报价说明：请核对当前陪玩及服务规格，最终金额和有效期以服务端报价为准。'
+                          : order.isPaid
+                          ? '报价说明：已按确认的服务报价支付。'
+                          : '报价说明：提交不扣款，陪玩确认后再核对最终报价并支付。',
+                      style: const TextStyle(
+                        color: OriginColors.muted,
+                        fontSize: 12,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const TwitchSectionHeader(
-              title: '处理进度',
-              accent: TwitchDiscoveryColors.companionViolet,
-            ),
-            TwitchCard(
-              backgroundColor: TwitchDiscoveryColors.cardGlass,
+            const _DetailSectionHeader(title: '处理进度'),
+            Container(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF111822),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0x12FFFFFF)),
+              ),
               child: Column(
                 key: const Key('order-progress-list'),
                 children: _buildProgressItems(
@@ -472,19 +473,21 @@ class _OrderDetailContent extends StatelessWidget {
               ),
             ),
             if (review != null) ...[
-              const TwitchSectionHeader(
-                title: '我的评价',
-                accent: OriginColors.warning,
-              ),
+              const _DetailSectionHeader(title: '我的评价'),
               _ReviewSummary(review: review),
             ],
             if (hasRequirementSnapshots) ...[
-              const TwitchSectionHeader(
-                title: '需求快照',
-                accent: TwitchDiscoveryColors.supportMint,
-              ),
-              TwitchCard(
-                backgroundColor: TwitchDiscoveryColors.cardGlass,
+              const _DetailSectionHeader(title: '需求快照'),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: TwitchDiscoveryColors.deckSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0x0BFFFFFF)),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -508,63 +511,77 @@ class _OrderDetailContent extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
-            TwitchCard(
-              backgroundColor: TwitchDiscoveryColors.cardGlass,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              onTap: () => pushScreen(context, AfterSaleScreen(order: order)),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.supportMint.withValues(
-                        alpha: .14,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: TwitchDiscoveryColors.supportMint.withValues(
-                          alpha: .42,
-                        ),
-                      ),
+            Material(
+              color: Colors.transparent,
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF111822),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0x0FFFFFFF)),
+                ),
+                child: InkWell(
+                  onTap: () =>
+                      pushScreen(context, AfterSaleScreen(order: order)),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
                     ),
-                    child: const Icon(
-                      Icons.support_agent_rounded,
-                      color: TwitchDiscoveryColors.supportMint,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Text(
-                          effectiveStatus == '已完成' || order.status == '服务中'
-                              ? '查看售后与支持'
-                              : '联系订单客服',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: OriginColors.info.withValues(alpha: .11),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.headset_mic_rounded,
+                            color: OriginColors.info,
+                            size: 20,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          '遇到服务时长、履约中断或争议问题可快速反馈',
-                          style: TextStyle(
-                            color: OriginColors.muted,
-                            fontSize: 11.5,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                effectiveStatus == '已完成' ||
+                                        order.status == '服务中'
+                                    ? '查看售后与支持'
+                                    : '联系订单客服',
+                                style: const TextStyle(
+                                  color: OriginColors.text,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                '遇到服务时长、履约中断或争议问题可快速反馈',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: OriginColors.muted,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: OriginColors.muted,
+                          size: 20,
                         ),
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: OriginColors.muted,
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -731,12 +748,12 @@ class _OrderDetailContent extends StatelessWidget {
               () => state.rematchRemoteOrder(order, removeCandidateId: id),
             ),
             child: Container(
-              height: 44,
+              height: 42,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: TwitchDiscoveryColors.pillBg,
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+                border: Border.all(color: const Color(0x14FFFFFF)),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -748,8 +765,8 @@ class _OrderDetailContent extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: OriginColors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -763,7 +780,7 @@ class _OrderDetailContent extends StatelessWidget {
       }
       secondaryActions.add(
         SizedBox(
-          height: 44,
+          height: 42,
           child: OutlinedButton(
             onPressed: state.orderBusy
                 ? null
@@ -773,8 +790,15 @@ class _OrderDetailContent extends StatelessWidget {
                     () => state.rematchRemoteOrder(order),
                   ),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 44),
+              minimumSize: const Size(0, 42),
               padding: const EdgeInsets.symmetric(horizontal: 10),
+              backgroundColor: TwitchDiscoveryColors.pillBg,
+              foregroundColor: OriginColors.text,
+              side: const BorderSide(color: Color(0x14FFFFFF)),
+              textStyle: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             child: const Text('重新匹配', maxLines: 1),
           ),
@@ -784,7 +808,7 @@ class _OrderDetailContent extends StatelessWidget {
     if (order.canCancel) {
       secondaryActions.add(
         SizedBox(
-          height: 44,
+          height: 42,
           child: OutlinedButton(
             onPressed: state.orderBusy
                 ? null
@@ -794,11 +818,16 @@ class _OrderDetailContent extends StatelessWidget {
                     () => state.cancelRemoteOrder(order),
                   ),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 44),
+              minimumSize: const Size(0, 42),
               padding: const EdgeInsets.symmetric(horizontal: 10),
+              backgroundColor: OriginColors.danger.withValues(alpha: .09),
               foregroundColor: OriginColors.danger,
               side: BorderSide(
-                color: OriginColors.danger.withValues(alpha: .55),
+                color: OriginColors.danger.withValues(alpha: .22),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
             child: const Text('取消订单', maxLines: 1),
@@ -1028,6 +1057,164 @@ const _orderProgressSteps = <(String, String)>[
   ('已完成', '验收完成，订单已结单'),
 ];
 
+class _DetailSectionHeader extends StatelessWidget {
+  const _DetailSectionHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 14,
+            decoration: BoxDecoration(
+              color: OriginColors.signal,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            title,
+            style: const TextStyle(
+              color: OriginColors.text,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailStatusBadge extends StatelessWidget {
+  const _DetailStatusBadge({
+    required this.label,
+    required this.tone,
+    this.inService = false,
+  });
+
+  final String label;
+  final OrderTone tone;
+  final bool inService;
+
+  Color get _color {
+    if (inService) return OriginColors.info;
+    return switch (tone) {
+      OrderTone.warning => OriginColors.warning,
+      OrderTone.accent => OriginColors.signal,
+      OrderTone.success => OriginColors.success,
+      OrderTone.danger => OriginColors.danger,
+      OrderTone.muted => OriginColors.secondary,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _color;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailInfoRow extends StatelessWidget {
+  const _DetailInfoRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueLeading,
+    this.valueColor,
+    this.showDivider = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Widget? valueLeading;
+  final Color? valueColor;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final valueText = Text(
+      value,
+      textAlign: TextAlign.right,
+      style: TextStyle(
+        color: valueColor ?? OriginColors.text,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: showDivider
+          ? const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0x0DFFFFFF))),
+            )
+          : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(icon, size: 17, color: OriginColors.muted),
+          const SizedBox(width: 9),
+          Text(
+            label,
+            style: const TextStyle(
+              color: OriginColors.muted,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: valueLeading == null
+                ? valueText
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      valueLeading!,
+                      const SizedBox(width: 6),
+                      Flexible(child: valueText),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TimelineItem extends StatelessWidget {
   const _TimelineItem({
     required this.index,
@@ -1056,11 +1243,11 @@ class _TimelineItem extends StatelessWidget {
     };
     final titleColor = switch (state) {
       _TimelineItemState.completed => OriginColors.text,
-      _TimelineItemState.current => OriginColors.accentLight,
+      _TimelineItemState.current => OriginColors.signal,
       _TimelineItemState.upcoming => OriginColors.muted,
     };
     final descriptionColor = state == _TimelineItemState.upcoming
-        ? OriginColors.muted.withValues(alpha: .72)
+        ? OriginColors.muted.withValues(alpha: .65)
         : OriginColors.secondary;
 
     return Semantics(
@@ -1071,7 +1258,7 @@ class _TimelineItem extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 24,
+              width: 22,
               child: Column(
                 children: [
                   _TimelineMarker(
@@ -1082,16 +1269,16 @@ class _TimelineItem extends StatelessWidget {
                   if (!last)
                     Expanded(
                       child: Container(
-                        width: 2,
+                        width: 1.5,
                         color: state == _TimelineItemState.completed
-                            ? OriginColors.signal.withValues(alpha: .72)
-                            : TwitchDiscoveryColors.pillBorder,
+                            ? OriginColors.signal.withValues(alpha: .55)
+                            : const Color(0xFF232E3C),
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Padding(
                 padding: EdgeInsets.only(bottom: last ? 12 : 18),
@@ -1099,13 +1286,16 @@ class _TimelineItem extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(
                           child: Text(
                             title,
                             style: TextStyle(
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                              fontWeight: state == _TimelineItemState.upcoming
+                                  ? FontWeight.w500
+                                  : FontWeight.w700,
                               color: titleColor,
                             ),
                           ),
@@ -1153,9 +1343,9 @@ class _TimelineMarker extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentDot = DecoratedBox(
       decoration: BoxDecoration(
-        color: OriginColors.signal.withValues(alpha: .14),
+        color: OriginColors.bg,
         shape: BoxShape.circle,
-        border: Border.all(color: OriginColors.signal, width: 2),
+        border: Border.all(color: OriginColors.signal, width: 2.2),
       ),
       child: Center(
         child: Container(
@@ -1170,17 +1360,17 @@ class _TimelineMarker extends StatelessWidget {
     );
     return SizedBox(
       key: Key('order-progress-step-$index-${state.name}'),
-      width: 20,
-      height: 20,
+      width: 18,
+      height: 18,
       child: switch (state) {
-        _TimelineItemState.completed => DecoratedBox(
-          decoration: const BoxDecoration(
+        _TimelineItemState.completed => const DecoratedBox(
+          decoration: BoxDecoration(
             color: OriginColors.signal,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.check_rounded,
-            size: 14,
+            size: 13,
             color: OriginColors.bgDeep,
           ),
         ),
@@ -1188,12 +1378,12 @@ class _TimelineMarker extends StatelessWidget {
           pulse ? OrderMatchingTimelinePulseRing(child: currentDot) : currentDot,
         _TimelineItemState.upcoming => Center(
           child: Container(
-            width: 12,
-            height: 12,
+            width: 10,
+            height: 10,
             decoration: BoxDecoration(
-              color: TwitchDiscoveryColors.pillBg,
+              color: OriginColors.surfaceRaised,
               shape: BoxShape.circle,
-              border: Border.all(color: OriginColors.borderStrong),
+              border: Border.all(color: OriginColors.border),
             ),
           ),
         ),
@@ -1211,23 +1401,22 @@ class _CurrentStepLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final badge = Container(
       key: const Key('order-progress-current-label'),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
         color: OriginColors.signal.withValues(alpha: .14),
-        border: Border.all(color: OriginColors.signal.withValues(alpha: .55)),
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: const Text(
         '当前',
         style: TextStyle(
-          color: OriginColors.accentLight,
-          fontSize: 10,
+          color: OriginColors.signal,
+          fontSize: 10.5,
           fontWeight: FontWeight.w800,
         ),
       ),
     );
     if (!glint) return badge;
-    return OrderMatchingGlintSurface(borderRadius: 5, child: badge);
+    return OrderMatchingGlintSurface(borderRadius: 4, child: badge);
   }
 }
 
@@ -1240,18 +1429,18 @@ class _SnapshotRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 78,
+            width: 76,
             child: Text(
               label,
               style: const TextStyle(
                 color: OriginColors.muted,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -1259,8 +1448,8 @@ class _SnapshotRow extends StatelessWidget {
             child: Text(
               value,
               style: const TextStyle(
-                color: OriginColors.text,
-                fontSize: 13,
+                color: OriginColors.secondary,
+                fontSize: 12.5,
                 height: 1.45,
               ),
             ),
@@ -1313,7 +1502,7 @@ class _ServiceElapsedRowState extends State<_ServiceElapsedRow> {
   @override
   Widget build(BuildContext context) {
     final elapsed = widget.timing.elapsed;
-    return TwitchInfoRow(
+    return _DetailInfoRow(
       key: const Key('order-service-elapsed'),
       icon: Icons.timelapse_rounded,
       label: widget.timing.status == OrderServiceTimingStatus.paused
@@ -1331,10 +1520,14 @@ class _ReviewSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TwitchCard(
+    return Container(
       key: const Key('order-review-summary'),
-      backgroundColor: TwitchDiscoveryColors.cardGlass,
-      borderColor: OriginColors.warning.withValues(alpha: .42),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111822),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: OriginColors.warning.withValues(alpha: .24)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1369,16 +1562,15 @@ class _ReviewSummary extends StatelessWidget {
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(11),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.pillBg,
+                color: TwitchDiscoveryColors.deckSurface,
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: TwitchDiscoveryColors.pillBorder),
               ),
               child: Text(
                 review.comment,
                 style: const TextStyle(
-                  color: OriginColors.text,
+                  color: OriginColors.secondary,
                   fontSize: 13,
                   height: 1.5,
                 ),

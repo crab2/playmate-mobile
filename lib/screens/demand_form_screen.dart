@@ -199,15 +199,20 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
               ),
             ],
             TwitchCard(
-              borderColor: TwitchDiscoveryColors.violet.withValues(alpha: .55),
-              glowColor: TwitchDiscoveryColors.violet,
+              borderColor: TwitchDiscoveryColors.pillBorder,
               child: Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      width: 68,
-                      height: 68,
+                  Container(
+                    width: 66,
+                    height: 66,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: TwitchDiscoveryColors.pillBorder,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
                       child: OriginMedia(
                         url: service.coverUrl,
                         asset: service.coverAsset,
@@ -224,7 +229,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                         Text(
                           service.name,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w900,
                           ),
@@ -237,7 +242,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                             fontSize: 12,
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
                           runSpacing: 4,
@@ -254,14 +259,13 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                             if (widget.companion != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
+                                  horizontal: 7,
+                                  vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.violet.withValues(
-                                    alpha: .18,
-                                  ),
-                                  borderRadius: BorderRadius.circular(5),
+                                  color: TwitchDiscoveryColors.violet
+                                      .withValues(alpha: .15),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   '指定 · ${widget.companion!.name}',
@@ -275,12 +279,12 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                             else
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
+                                  horizontal: 7,
+                                  vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.pillBg,
-                                  borderRadius: BorderRadius.circular(5),
+                                  color: OriginColors.raised,
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   widget.purchaseMode == 'AUDITION'
@@ -306,6 +310,8 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                       color: OriginColors.signal,
+                      fontSize: 14.5,
+                      height: 1.25,
                       fontWeight: FontWeight.w900,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
@@ -396,7 +402,9 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                               key: Key('demand-focus-chip-$focus'),
                               label: focus,
                               selected: selectedFocus.contains(focus),
-                              selectedColor: TwitchDiscoveryColors.violet,
+                              selectedColor: OriginColors.signal,
+                              selectedTextColor: OriginColors.signal,
+                              outlinedSelected: true,
                               onTap: () => setState(
                                 () => selectedFocus.contains(focus)
                                     ? selectedFocus.remove(focus)
@@ -448,34 +456,63 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
               padding: EdgeInsets.only(top: 6, bottom: 10),
             ),
             TwitchCard(
-              backgroundColor: TwitchDiscoveryColors.pillBg,
+              backgroundColor: TwitchDiscoveryColors.cardBg,
+              borderColor: TwitchDiscoveryColors.pillBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '玩家本人参与承诺',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: TwitchDiscoveryColors.supportMint.withValues(
+                            alpha: .12,
+                          ),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: const Icon(
+                          Icons.shield_outlined,
+                          color: TwitchDiscoveryColors.supportMint,
+                          size: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        '玩家本人参与承诺',
+                        style: TextStyle(
+                          color: OriginColors.text,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 8),
                   const Text(
                     '本人将在服务过程中在线并亲自操作，不向陪玩提供账号密码，不要求代打或结果承诺。',
                     style: TextStyle(
                       color: OriginColors.secondary,
-                      fontSize: 13,
-                      height: 1.45,
+                      fontSize: 12.5,
+                      height: 1.5,
                     ),
                   ),
+                  const SizedBox(height: 4),
                   CheckboxListTile(
                     key: const Key('demand-agree'),
                     value: agreed,
+                    activeColor: OriginColors.signal,
+                    checkColor: OriginColors.bgDeep,
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: const Text(
                       '我已阅读并同意服务规则',
-                      style: TextStyle(fontSize: 13),
+                      style: TextStyle(
+                        color: OriginColors.text,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     onChanged: (value) =>
                         setState(() => agreed = value ?? false),
@@ -509,7 +546,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
       labelText: label,
       hintText: hintText,
       filled: true,
-      fillColor: TwitchDiscoveryColors.pillBg,
+      fillColor: OriginColors.raised,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: TwitchDiscoveryColors.pillBorder),
@@ -517,6 +554,10 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: TwitchDiscoveryColors.pillBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: OriginColors.signal, width: 1.2),
       ),
     );
   }
@@ -582,7 +623,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
       if (!await ensureSignedIn(context) || !mounted) return;
     }
     if (!state.realNameVerified) {
-      await pushScreen(context, const IdentityScreen());
+      await showIdentityPrompt(context);
       return;
     }
     final pending = state.hasPendingCreate;

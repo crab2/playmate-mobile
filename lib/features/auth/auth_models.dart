@@ -23,6 +23,12 @@ class RegisterCodeDelivery {
   final int retryAfterSeconds;
 }
 
+typedef RegistrationDocument = ({String version, String text});
+typedef RegistrationAgreements = ({
+  RegistrationDocument user,
+  RegistrationDocument privacy,
+});
+
 class RegisterCommand {
   const RegisterCommand({
     required this.mobile,
@@ -31,7 +37,8 @@ class RegisterCommand {
     required this.sendToken,
     required this.verificationCode,
     required this.requestNo,
-    this.agreementAccepted = true,
+    required this.agreementAccepted,
+    required this.agreements,
   });
 
   final String mobile;
@@ -41,6 +48,7 @@ class RegisterCommand {
   final String verificationCode;
   final String requestNo;
   final bool agreementAccepted;
+  final RegistrationAgreements agreements;
 }
 
 class ResetPasswordCommand {

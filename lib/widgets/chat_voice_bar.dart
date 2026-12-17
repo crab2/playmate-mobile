@@ -43,10 +43,13 @@ class ChatVoiceBar extends StatelessWidget {
     final busy = state.chatBusyByRoom[room.id] == true;
 
     if (isActiveHere) {
-      return _ActiveRoomVoiceCard(
-        state: state,
-        room: room,
-        call: call,
+      return ListenableBuilder(
+        listenable: state.speakers,
+        builder: (_, _) => _ActiveRoomVoiceCard(
+          state: state,
+          room: room,
+          call: call,
+        ),
       );
     }
 

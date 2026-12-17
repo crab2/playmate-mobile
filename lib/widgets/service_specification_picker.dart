@@ -149,33 +149,24 @@ class _SpecOptionPill extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 38),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
             decoration: BoxDecoration(
-              color: selected
-                  ? OriginColors.signal.withValues(alpha: .15)
-                  : TwitchDiscoveryColors.pillBg,
+              color: selected ? OriginColors.signal : OriginColors.raised,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(
                 color: selected
                     ? OriginColors.signal
                     : TwitchDiscoveryColors.pillBorder,
-                width: selected ? 1.3 : 1.0,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected) ...[
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    size: 14,
-                    color: OriginColors.signal,
-                  ),
-                  const SizedBox(width: 5),
-                ],
                 Text(
                   label,
                   style: TextStyle(
-                    color: selected ? Colors.white : OriginColors.secondary,
-                    fontSize: 13,
+                    color: selected
+                        ? OriginColors.bgDeep
+                        : OriginColors.secondary,
+                    fontSize: 12.5,
                     height: 1.15,
                     fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],

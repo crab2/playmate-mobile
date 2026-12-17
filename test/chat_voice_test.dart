@@ -541,6 +541,20 @@ void main() {
     );
     voice.simulateRemoteJoin('rtc-pm-1');
     await Future<void>.delayed(Duration.zero);
+    var globalUpdates = 0;
+    var speakerUpdates = 0;
+    state.addListener(() => globalUpdates++);
+    state.speakers.addListener(() => speakerUpdates++);
+    voice._events.add(
+      VoiceEngineEvent(
+        kind: VoiceEngineEventKind.speakingChanged,
+        speakingUserIds: {'rtc-pm-1'},
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(state.isSpeakingRtcUser('rtc-pm-1'), isTrue);
+    expect(speakerUpdates, 1);
+    expect(globalUpdates, 0);
     peerOnline = false;
     voice.simulateRemoteLeave('rtc-pm-1');
     await Future<void>.delayed(Duration.zero);

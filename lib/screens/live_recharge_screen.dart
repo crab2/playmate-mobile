@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/api/api_error.dart';
 import '../core/app_state.dart';
+import 'identity_screen.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/auth/auth_models.dart';
@@ -171,7 +172,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
           return;
         }
       } else if (error.code == rechargeRealnameRequired) {
-        _error = '请在 PC 客户端完成实名认证后，回到这里继续充值。';
+        if (mounted) await showIdentityPrompt(context);
         return;
       } else if (!rechargeInputRejected.contains(error.code)) {
         rethrow;

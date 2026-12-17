@@ -108,7 +108,9 @@ class _ServiceRequirementInputState extends State<ServiceRequirementInput> {
                     key: Key('order-field-${field.key}-$option'),
                     label: option,
                     selected: isSelected,
-                    selectedColor: TwitchDiscoveryColors.violet,
+                    selectedColor: OriginColors.signal,
+                    selectedTextColor: OriginColors.signal,
+                    outlinedSelected: true,
                     onTap: () {
                       final next = {...selected};
                       if (!isSelected) {

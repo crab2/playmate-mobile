@@ -129,8 +129,43 @@ class DiscoveryViewModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget segment({
+      required IconData icon,
+      required String label,
+      required bool active,
+    }) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: active ? OriginColors.surfaceRaised : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: active ? Border.all(color: const Color(0x14FFFFFF)) : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: active ? accentColor : OriginColors.muted,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? OriginColors.text : OriginColors.muted,
+                fontSize: 11,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return TactilePressScale(
-      pressedScale: 0.93,
+      pressedScale: 0.94,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -140,38 +175,25 @@ class DiscoveryViewModeToggle extends StatelessWidget {
             onToggle();
           },
           borderRadius: BorderRadius.circular(999),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Container(
+            padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: galleryMode
-                  ? accentColor.withValues(alpha: .16)
-                  : TwitchDiscoveryColors.pillBg,
+              color: TwitchDiscoveryColors.deckSurface,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: galleryMode
-                    ? accentColor
-                    : TwitchDiscoveryColors.pillBorder,
-              ),
+              border: Border.all(color: OriginColors.border),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  galleryMode
-                      ? Icons.view_agenda_rounded
-                      : Icons.view_carousel_rounded,
-                  size: 14,
-                  color: galleryMode ? accentColor : OriginColors.secondary,
+                segment(
+                  icon: Icons.view_list_rounded,
+                  label: '列表',
+                  active: !galleryMode,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  galleryMode ? '清单' : '滑卡',
-                  style: TextStyle(
-                    color: galleryMode ? accentColor : OriginColors.secondary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+                segment(
+                  icon: Icons.view_carousel_rounded,
+                  label: '滑卡',
+                  active: galleryMode,
                 ),
               ],
             ),
@@ -241,11 +263,16 @@ class _ServiceSpotlightDeckState extends State<ServiceSpotlightDeck> {
     final actionBar = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardGlass,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: TwitchDiscoveryColors.serviceLime.withValues(alpha: .34),
-        ),
+        color: TwitchDiscoveryColors.cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: OriginColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x3804090D),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -256,9 +283,7 @@ class _ServiceSpotlightDeckState extends State<ServiceSpotlightDeck> {
                 decoration: BoxDecoration(
                   color: TwitchDiscoveryColors.pillBg,
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: TwitchDiscoveryColors.pillBorder,
-                  ),
+                  border: Border.all(color: OriginColors.border),
                 ),
                 child: ServiceConsultButton(
                   compact: true,
@@ -716,24 +741,24 @@ class _ServiceSpotlightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = focusT.clamp(0.0, 1.0);
     final borderColor = Color.lerp(
-      Colors.white.withValues(alpha: .16),
-      TwitchDiscoveryColors.serviceLime.withValues(alpha: .66),
+      OriginColors.border,
+      TwitchDiscoveryColors.serviceLime.withValues(alpha: .42),
       t,
     )!;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor, width: 1.0 + t * 0.35),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1.0 + t * 0.2),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: .42),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Color(0x5204090D),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(15),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -774,14 +799,14 @@ class _ServiceSpotlightCard extends StatelessWidget {
                               if (service.featured)
                                 const TwitchLiveBadge(
                                   label: '热门首选',
-                                  background: TwitchDiscoveryColors.liveRed,
+                                  background: TwitchDiscoveryColors.liveHot,
                                 )
                               else
                                 TwitchFrostedStatPill(label: service.game),
                               const Spacer(),
                               TwitchFrostedStatPill(
                                 icon: Icons.local_fire_department_rounded,
-                                iconColor: TwitchDiscoveryColors.serviceLime,
+                                iconColor: TwitchDiscoveryColors.liveHot,
                                 label: '已售 ${service.soldCount ?? '—'}',
                               ),
                             ],
@@ -796,16 +821,19 @@ class _ServiceSpotlightCard extends StatelessWidget {
                                   vertical: compactCard ? 2 : 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.violet
-                                      .withValues(alpha: .88),
+                                  color: const Color(0xD917202C),
                                   borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: TwitchDiscoveryColors.violet
+                                        .withValues(alpha: .45),
+                                  ),
                                 ),
                                 child: Text(
                                   '${service.game} · ${service.category}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: TwitchDiscoveryColors.violetText,
                                     fontSize: compactCard ? 9.5 : 10.5,
                                     fontWeight: FontWeight.w800,
                                   ),

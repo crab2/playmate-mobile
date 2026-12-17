@@ -347,11 +347,11 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
         Row(
           children: [
             Container(
-              width: 4,
-              height: 17,
+              width: 3.5,
+              height: 16,
               decoration: BoxDecoration(
                 color: TwitchDiscoveryColors.companionViolet,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
             const SizedBox(width: 8),
@@ -361,7 +361,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 16.5,
                   fontWeight: FontWeight.w900,
                 ),
@@ -374,13 +374,13 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                 key: ValueKey('companion-count-$displayCount'),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
-                  vertical: 3,
+                  vertical: 2.5,
                 ),
                 decoration: BoxDecoration(
-                  color: TwitchDiscoveryColors.violet.withValues(alpha: .16),
+                  color: OriginColors.raised,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: TwitchDiscoveryColors.violet.withValues(alpha: .5),
+                    color: TwitchDiscoveryColors.violet.withValues(alpha: .32),
                   ),
                 ),
                 child: Text(
@@ -416,12 +416,12 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
           key: const Key('companions-filter-panel'),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 9),
           decoration: BoxDecoration(
-            color: const Color(0xCF0E151E),
-            borderRadius: BorderRadius.circular(13),
+            color: TwitchDiscoveryColors.deckSurface,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: filtered
-                  ? TwitchDiscoveryColors.companionViolet.withValues(alpha: .42)
-                  : TwitchDiscoveryColors.pillBorder,
+                  ? TwitchDiscoveryColors.violet.withValues(alpha: .38)
+                  : OriginColors.border,
             ),
           ),
           child: Column(
@@ -450,6 +450,9 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                     pillKey: const Key('companion-games'),
                     label: game.isEmpty ? '全部游戏' : (games[game] ?? game),
                     selected: game.isNotEmpty,
+                    selectedColor: TwitchDiscoveryColors.violet,
+                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    outlinedSelected: true,
                     leadingIcon: Icons.sports_esports_rounded,
                     trailingIcon: Icons.expand_more_rounded,
                     onTap: _pickGameSheet,
@@ -458,7 +461,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '在线可约',
                     selected: filter == 'AVAILABLE',
-                    selectedColor: TwitchDiscoveryColors.liveRed,
+                    selectedColor: OriginColors.signal,
+                    selectedTextColor: OriginColors.bgDeep,
                     onTap: () => _changeFilters(
                       () => filter = filter == 'AVAILABLE' ? '' : 'AVAILABLE',
                     ),
@@ -467,6 +471,9 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '高评分',
                     selected: sort == 'RATING_DESC',
+                    selectedColor: TwitchDiscoveryColors.violet,
+                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    outlinedSelected: true,
                     onTap: () => _changeFilters(
                       () => sort = sort == 'RATING_DESC'
                           ? 'RECOMMENDED'
@@ -477,6 +484,9 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '接单多',
                     selected: sort == 'ORDERS_DESC',
+                    selectedColor: TwitchDiscoveryColors.violet,
+                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    outlinedSelected: true,
                     onTap: () => _changeFilters(
                       () => sort = sort == 'ORDERS_DESC'
                           ? 'RECOMMENDED'
@@ -487,6 +497,9 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '低价起',
                     selected: sort == 'PRICE_ASC',
+                    selectedColor: TwitchDiscoveryColors.violet,
+                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    outlinedSelected: true,
                     onTap: () => _changeFilters(
                       () => sort = sort == 'PRICE_ASC'
                           ? 'RECOMMENDED'

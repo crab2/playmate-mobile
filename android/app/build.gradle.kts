@@ -43,6 +43,7 @@ android {
 
     buildTypes {
         release {
+            proguardFiles("proguard-rules.pro")
             // A debug key is sufficient for installable test APKs.
             signingConfig = signingConfigs.getByName(
                 if (releaseKeystorePath.isNullOrBlank()) "debug" else "release"

@@ -6,6 +6,7 @@ import '../core/api/http_transport.dart' show UploadCancelToken;
 import '../core/api/json_codec.dart';
 import '../core/api/realtime_socket.dart';
 import '../core/app_state.dart';
+import 'identity_screen.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/auth/auth_models.dart';
@@ -79,7 +80,7 @@ Future<void> openCompanionChat(
     return;
   }
   if (state.isLive && !state.realNameVerified) {
-    showOriginMessage(context, '请先在「我的 → 身份」完成实名认证');
+    await showIdentityPrompt(context);
     return;
   }
   await pushScreen(
@@ -991,7 +992,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       return;
     }
     if (!state.realNameVerified) {
-      showOriginMessage(context, '请先完成实名认证');
+      await showIdentityPrompt(context);
       return;
     }
     final chatRoomId = activeRoom.chatRoomId;

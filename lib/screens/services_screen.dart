@@ -259,11 +259,11 @@ class _ServicesScreenState extends State<ServicesScreen> {
         Row(
           children: [
             Container(
-              width: 4,
-              height: 17,
+              width: 3.5,
+              height: 16,
               decoration: BoxDecoration(
                 color: TwitchDiscoveryColors.serviceLime,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
             const SizedBox(width: 8),
@@ -273,7 +273,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
                 ),
@@ -307,12 +307,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
             compactHeader ? 7 : 9,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xCF0E151E),
-            borderRadius: BorderRadius.circular(13),
+            color: TwitchDiscoveryColors.deckSurface,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: changed
-                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .38)
-                  : TwitchDiscoveryColors.pillBorder,
+                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .36)
+                  : OriginColors.border,
             ),
           ),
           child: Column(
@@ -357,7 +357,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 options: filters.categories,
                 selected: category,
                 selectedColor: TwitchDiscoveryColors.violet,
-                selectedTextColor: Colors.white,
+                selectedTextColor: TwitchDiscoveryColors.violetText,
+                outlinedSelected: true,
                 compact: compactHeader,
                 onSelect: (v) => _change(() => category = v),
               ),
@@ -413,15 +414,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
             else
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
+                  horizontal: 9,
                   vertical: 2.5,
                 ),
                 decoration: BoxDecoration(
-                  color: TwitchDiscoveryColors.pillBg,
+                  color: OriginColors.raised,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: TwitchDiscoveryColors.pillBorder,
-                  ),
+                  border: Border.all(color: OriginColors.border),
                 ),
                 child: const Text(
                   '先聊后付 · 随时退改',
@@ -551,10 +550,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                               height: 36,
                               decoration: BoxDecoration(
                                 color: TwitchDiscoveryColors.pillBg,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: TwitchDiscoveryColors.pillBorder,
-                                ),
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(color: OriginColors.border),
                               ),
                               child: ServiceConsultButton(
                                 compact: true,
@@ -577,7 +574,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                                     horizontal: 10,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(9),
                                   ),
                                   textStyle: const TextStyle(
                                     fontSize: 12.5,
@@ -642,6 +639,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     required Color selectedColor,
     required Color selectedTextColor,
     required ValueChanged<String> onSelect,
+    bool outlinedSelected = false,
     bool compact = false,
   }) {
     final entries = {'': '全部', ...options}.entries.toList();
@@ -670,6 +668,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   selected: selected == entries[i].key,
                   selectedColor: selectedColor,
                   selectedTextColor: selectedTextColor,
+                  outlinedSelected: outlinedSelected,
                   compact: compact,
                   onTap: () => onSelect(entries[i].key),
                 ),
@@ -707,13 +706,13 @@ class _SortPillButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: active
-                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .16)
-                  : TwitchDiscoveryColors.pillBg,
+                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .14)
+                  : TwitchDiscoveryColors.deckSurface,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: active
-                    ? TwitchDiscoveryColors.serviceLime
-                    : TwitchDiscoveryColors.pillBorder,
+                    ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .55)
+                    : OriginColors.border,
               ),
             ),
             child: Row(

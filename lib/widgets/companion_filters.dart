@@ -40,13 +40,13 @@ class CompanionFilter extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: active
-                ? TwitchDiscoveryColors.violet.withValues(alpha: .16)
-                : TwitchDiscoveryColors.pillBg,
+                ? OriginColors.surfaceRaised
+                : OriginColors.raised,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: active
-                  ? TwitchDiscoveryColors.violet
-                  : TwitchDiscoveryColors.pillBorder,
+                  ? TwitchDiscoveryColors.violet.withValues(alpha: .55)
+                  : OriginColors.border,
             ),
           ),
           child: Row(
@@ -74,8 +74,8 @@ class CompanionFilter extends StatelessWidget {
                       options[value] ?? value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: active ? Colors.white : OriginColors.text,
+                      style: const TextStyle(
+                        color: OriginColors.text,
                         fontSize: 12,
                         height: 1.15,
                         fontWeight: FontWeight.w800,
@@ -89,7 +89,7 @@ class CompanionFilter extends StatelessWidget {
                 size: 16,
                 color: active
                     ? TwitchDiscoveryColors.violetText
-                    : OriginColors.secondary,
+                    : OriginColors.muted,
               ),
             ],
           ),

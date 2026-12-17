@@ -276,9 +276,9 @@ class _OrdersPinnedHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: Color(0xDE070B10),
+        color: Color(0xF2070B10),
         border: Border(
-          bottom: BorderSide(color: Color(0xFF1F2B38)),
+          bottom: BorderSide(color: Color(0xFF1D2734)),
         ),
       ),
       child: SafeArea(
@@ -296,10 +296,10 @@ class _OrdersPinnedHeader extends StatelessWidget {
                     height: 18,
                     decoration: BoxDecoration(
                       color: OriginColors.signal,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 9),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,8 +307,8 @@ class _OrdersPinnedHeader extends StatelessWidget {
                         Text(
                           '我的订单',
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
+                            color: OriginColors.text,
+                            fontSize: 18.5,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -318,7 +318,7 @@ class _OrdersPinnedHeader extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: OriginColors.secondary,
+                            color: OriginColors.muted,
                             fontSize: 12,
                           ),
                         ),
@@ -329,14 +329,12 @@ class _OrdersPinnedHeader extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 6,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.pillBg,
+                      color: OriginColors.raised,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: TwitchDiscoveryColors.pillBorder,
-                      ),
+                      border: Border.all(color: OriginColors.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -355,9 +353,9 @@ class _OrdersPinnedHeader extends StatelessWidget {
                         Text(
                           '$totalCount 笔订单',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.secondary,
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -407,12 +405,12 @@ class _OrderFilterBar extends StatelessWidget {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return Container(
-      height: 46,
+      height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.deckBg,
-        border: Border.all(color: TwitchDiscoveryColors.pillBorder),
-        borderRadius: BorderRadius.circular(11),
+        color: TwitchDiscoveryColors.deckSurface,
+        border: Border.all(color: const Color(0xFF232E3C)),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -439,33 +437,23 @@ class _OrderFilterBar extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 1),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              TwitchDiscoveryColors.violet.withValues(
-                                alpha: .24,
-                              ),
-                              TwitchDiscoveryColors.violet.withValues(
-                                alpha: .08,
-                              ),
-                            ],
-                          ),
+                          color: OriginColors.surfaceRaised,
                           border: Border.all(
-                            color: TwitchDiscoveryColors.violet.withValues(
-                              alpha: .65,
-                            ),
+                            color: const Color(0x14FFFFFF),
                           ),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Align(
                           alignment: Alignment.bottomCenter,
-                          child: Container(
-                            width: 24,
-                            height: 2.5,
-                            decoration: BoxDecoration(
-                              color: OriginColors.signal,
-                              borderRadius: BorderRadius.circular(2),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Container(
+                              width: 20,
+                              height: 2.5,
+                              decoration: BoxDecoration(
+                                color: OriginColors.signal,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
                             ),
                           ),
                         ),
@@ -505,11 +493,11 @@ class _OrderFilterBar extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: selected
-                                            ? Colors.white
-                                            : OriginColors.secondary,
+                                            ? OriginColors.text
+                                            : OriginColors.muted,
                                         fontSize: 12,
                                         fontWeight: selected
-                                            ? FontWeight.w900
+                                            ? FontWeight.w800
                                             : FontWeight.w700,
                                       ),
                                     ),
@@ -517,9 +505,9 @@ class _OrderFilterBar extends StatelessWidget {
                                   if (option.count case final count?) ...[
                                     const SizedBox(width: 4),
                                     Container(
-                                      height: 17,
+                                      height: 16,
                                       constraints: const BoxConstraints(
-                                        minWidth: 17,
+                                        minWidth: 16,
                                       ),
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 4,
@@ -528,8 +516,10 @@ class _OrderFilterBar extends StatelessWidget {
                                       decoration: BoxDecoration(
                                         color: selected
                                             ? OriginColors.signal
-                                            : TwitchDiscoveryColors.pillBg,
-                                        borderRadius: BorderRadius.circular(4),
+                                            : OriginColors.raised,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
                                       ),
                                       child: Text(
                                         '$count',
@@ -539,7 +529,7 @@ class _OrderFilterBar extends StatelessWidget {
                                               : OriginColors.secondary,
                                           fontSize: 10,
                                           height: 1,
-                                          fontWeight: FontWeight.w900,
+                                          fontWeight: FontWeight.w800,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures(),
                                           ],
@@ -598,51 +588,50 @@ class _OrderCard extends StatelessWidget {
             ? '支付已完成，等待陪玩确认开始。'
             : order.description);
     final borderColor = pendingPay
-        ? OriginColors.signal.withValues(alpha: .65)
+        ? OriginColors.signal.withValues(alpha: .25)
         : inService
-        ? TwitchDiscoveryColors.violet.withValues(alpha: .65)
+        ? OriginColors.info.withValues(alpha: .26)
         : pendingAcceptance
-        ? OriginColors.warning.withValues(alpha: .55)
-        : const Color(0xFF2D3C4E);
+        ? OriginColors.warning.withValues(alpha: .28)
+        : OriginColors.border;
+    final cardGradient = pendingPay
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [OriginColors.surfaceRaised, Color(0xFF111822)],
+          )
+        : inService || pendingAcceptance
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [OriginColors.raised, Color(0xFF111822)],
+          )
+        : null;
     final timeText = _formatOrderTimestamp(order.updatedAt);
 
     return Material(
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF192331), Color(0xFF131B26)],
-          ),
+          color: cardGradient == null ? const Color(0xFF111822) : null,
+          gradient: cardGradient,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: borderColor,
-            width: pendingPay || inService ? 1.2 : 1.0,
-          ),
+          border: Border.all(color: borderColor),
           boxShadow: [
-            const BoxShadow(
-              color: Color(0x47020509),
-              blurRadius: 10,
-              offset: Offset(0, 4),
+            BoxShadow(
+              color: pendingPay
+                  ? const Color(0x5204090D)
+                  : const Color(0x3804090D),
+              blurRadius: pendingPay ? 16 : 10,
+              offset: Offset(0, pendingPay ? 6 : 4),
             ),
-            if (pendingPay)
-              BoxShadow(
-                color: OriginColors.signal.withValues(alpha: .08),
-                blurRadius: 12,
-              )
-            else if (inService)
-              BoxShadow(
-                color: TwitchDiscoveryColors.violet.withValues(alpha: .10),
-                blurRadius: 12,
-              ),
           ],
         ),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -655,20 +644,20 @@ class _OrderCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: OriginColors.muted,
-                          fontSize: 11.5,
+                          fontSize: 12,
                           height: 1.2,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.2,
+                          fontWeight: FontWeight.w500,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    StatusPill(
+                    _OrderStatusBadge(
                       label: effectiveStatus,
                       tone: overrideStatus == null
                           ? order.tone
                           : OrderTone.success,
+                      inService: inService,
                     ),
                   ],
                 ),
@@ -678,32 +667,40 @@ class _OrderCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16.5,
-                    height: 1.25,
-                    fontWeight: FontWeight.w900,
+                    color: OriginColors.text,
+                    fontSize: 16,
+                    height: 1.3,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 _OrderMetaLine(
                   skuName: order.skuName,
                   playmateName: order.playmateName,
                   memberCount: order.memberCount,
+                  highlightPlaymate: pendingPay || inService,
                 ),
                 if (summaryText.isNotEmpty) ...[
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 6),
                   Text(
                     summaryText,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF8A99A8),
+                      color: OriginColors.muted,
                       fontSize: 12,
-                      height: 1.4,
+                      height: 1.45,
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFF232E3C),
+                  ),
+                ),
                 _OrderCardFooter(
                   amount: order.amount,
                   currency: currency,
@@ -722,16 +719,73 @@ class _OrderCard extends StatelessWidget {
   }
 }
 
+class _OrderStatusBadge extends StatelessWidget {
+  const _OrderStatusBadge({
+    required this.label,
+    required this.tone,
+    this.inService = false,
+  });
+
+  final String label;
+  final OrderTone tone;
+  final bool inService;
+
+  Color get _color {
+    if (inService) return OriginColors.info;
+    return switch (tone) {
+      OrderTone.warning => OriginColors.warning,
+      OrderTone.accent => OriginColors.signal,
+      OrderTone.success => OriginColors.success,
+      OrderTone.danger => OriginColors.danger,
+      OrderTone.muted => OriginColors.secondary,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _color;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .10),
+        border: Border.all(color: color.withValues(alpha: .30)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _OrderMetaLine extends StatelessWidget {
   const _OrderMetaLine({
     required this.skuName,
     required this.playmateName,
     required this.memberCount,
+    this.highlightPlaymate = false,
   });
 
   final String skuName;
   final String playmateName;
   final int memberCount;
+  final bool highlightPlaymate;
 
   @override
   Widget build(BuildContext context) {
@@ -746,10 +800,10 @@ class _OrderMetaLine extends StatelessWidget {
           Text(
             skuName,
             style: const TextStyle(
-              color: Color(0xFFD2DDDD),
-              fontSize: 13,
+              color: OriginColors.secondary,
+              fontSize: 12.5,
               height: 1.3,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         if (hasPlaymate) ...[
@@ -758,7 +812,7 @@ class _OrderMetaLine extends StatelessWidget {
               '·',
               style: TextStyle(
                 color: OriginColors.muted,
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -767,20 +821,22 @@ class _OrderMetaLine extends StatelessWidget {
             children: [
               const Icon(
                 Icons.person_outline_rounded,
-                size: 14,
-                color: TwitchDiscoveryColors.violetText,
+                size: 14.5,
+                color: OriginColors.muted,
               ),
-              const SizedBox(width: 3),
+              const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   '陪玩 $playmateName',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: TwitchDiscoveryColors.violetText,
+                  style: TextStyle(
+                    color: highlightPlaymate
+                        ? OriginColors.info
+                        : OriginColors.secondary,
                     fontSize: 12.5,
                     height: 1.3,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -792,7 +848,7 @@ class _OrderMetaLine extends StatelessWidget {
               '·',
               style: TextStyle(
                 color: OriginColors.muted,
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -832,13 +888,8 @@ class _OrderCardFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPrimaryCta =
-        highlightPrice ||
-        inService ||
-        actionText == '去验收' ||
-        actionText == '去评价' ||
-        actionText == '进入订单房';
-    final useVioletCta = inService || actionText == '进入订单房';
+    final useLimeCta = highlightPrice || actionText == '去验收';
+    final useMintCta = !useLimeCta && (inService || actionText == '进入订单房');
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -858,8 +909,8 @@ class _OrderCardFooter extends StatelessWidget {
                       style: TextStyle(
                         color: highlightPrice
                             ? OriginColors.signal
-                            : Colors.white,
-                        fontSize: 20,
+                            : OriginColors.text,
+                        fontSize: 22,
                         height: 1.1,
                         fontWeight: FontWeight.w900,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -867,12 +918,10 @@ class _OrderCardFooter extends StatelessWidget {
                     ),
                     TextSpan(
                       text: ' $currency',
-                      style: TextStyle(
-                        color: highlightPrice
-                            ? OriginColors.signal.withValues(alpha: .85)
-                            : OriginColors.secondary,
+                      style: const TextStyle(
+                        color: OriginColors.secondary,
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -886,7 +935,7 @@ class _OrderCardFooter extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: OriginColors.muted,
-                    fontSize: 11,
+                    fontSize: 11.5,
                     height: 1.15,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
@@ -896,24 +945,41 @@ class _OrderCardFooter extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        if (isPrimaryCta)
+        if (useLimeCta)
           FilledButton.icon(
             onPressed: onAction,
             icon: const Icon(Icons.chevron_right_rounded, size: 17),
             iconAlignment: IconAlignment.end,
             label: Text(actionText),
             style: FilledButton.styleFrom(
-              minimumSize: const Size(48, 40),
-              backgroundColor: useVioletCta
-                  ? TwitchDiscoveryColors.violet
-                  : OriginColors.signal,
-              foregroundColor: useVioletCta
-                  ? Colors.white
-                  : OriginColors.bgDeep,
+              minimumSize: const Size(48, 38),
+              backgroundColor: OriginColors.signal,
+              foregroundColor: OriginColors.bgDeep,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w900,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+            ),
+          )
+        else if (useMintCta)
+          OutlinedButton.icon(
+            onPressed: onAction,
+            icon: const Icon(Icons.chevron_right_rounded, size: 17),
+            iconAlignment: IconAlignment.end,
+            label: Text(actionText),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 38),
+              foregroundColor: OriginColors.info,
+              backgroundColor: OriginColors.info.withValues(alpha: .14),
+              side: BorderSide(color: OriginColors.info.withValues(alpha: .40)),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(9),
@@ -927,10 +993,10 @@ class _OrderCardFooter extends StatelessWidget {
             iconAlignment: IconAlignment.end,
             label: Text(actionText),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(48, 40),
+              minimumSize: const Size(48, 38),
               foregroundColor: OriginColors.text,
-              backgroundColor: const Color(0xFF1D2836),
-              side: const BorderSide(color: Color(0xFF334357)),
+              backgroundColor: OriginColors.surfaceRaised,
+              side: const BorderSide(color: OriginColors.borderStrong),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontSize: 13,

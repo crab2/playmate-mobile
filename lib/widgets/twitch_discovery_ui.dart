@@ -95,12 +95,12 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
                 items.length <= 1
                     ? 0
                     : -0.68 + (clamped / (items.length - 1)) * 1.36,
-                -0.8,
+                -0.9,
               ),
-              radius: 1.4,
+              radius: 1.5,
               colors: [
-                activeAccent.withValues(alpha: .16),
-                const Color(0x9E070B10),
+                activeAccent.withValues(alpha: .08),
+                const Color(0xF2070B10),
               ],
             ),
           ),
@@ -127,7 +127,7 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 6),
                     _GlidingChannelIndicator(
                       count: items.length,
                       progress: clamped,
@@ -136,7 +136,11 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
                   ],
                 ),
               ),
-              const Divider(height: 1, thickness: 1, color: OriginColors.border),
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: Color(0xFF1D2734),
+              ),
             ],
           ),
         );
@@ -179,39 +183,37 @@ class _ChannelPlate<T> extends StatelessWidget {
               HapticFeedback.selectionClick();
               onTap();
             },
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(11),
             child: AnimatedContainer(
             duration: duration,
             curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 58),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: active
-                    ? [
-                        accent.withValues(alpha: .24),
-                        accent.withValues(alpha: .07),
-                      ]
-                    : const [
-                        TwitchDiscoveryColors.deckSurface,
-                        Color(0xFF0A1018),
+              borderRadius: BorderRadius.circular(11),
+              gradient: active
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color.lerp(OriginColors.surfaceRaised, accent, .09)!,
+                        OriginColors.raised,
                       ],
-              ),
+                    )
+                  : null,
+              color: active ? null : TwitchDiscoveryColors.deckSurface,
               border: Border.all(
                 color: active
-                    ? accent.withValues(alpha: .85)
-                    : TwitchDiscoveryColors.pillBorder,
-                width: active ? 1.4 : 1.0,
+                    ? accent.withValues(alpha: .52)
+                    : OriginColors.border,
+                width: active ? 1.1 : 1.0,
               ),
               boxShadow: active
-                  ? [
+                  ? const [
                       BoxShadow(
-                        color: accent.withValues(alpha: .20),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
+                        color: Color(0x3304090D),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
                       ),
                     ]
                   : null,
@@ -226,7 +228,7 @@ class _ChannelPlate<T> extends StatelessWidget {
                     Icon(
                       item.icon,
                       size: 16,
-                      color: active ? accent : OriginColors.secondary,
+                      color: active ? accent : OriginColors.muted,
                     ),
                     const SizedBox(width: 5),
                     Flexible(
@@ -236,14 +238,14 @@ class _ChannelPlate<T> extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: active
-                              ? Colors.white
-                              : const Color(0xFFE3EAE8),
-                          fontSize: 16,
+                              ? OriginColors.text
+                              : OriginColors.secondary,
+                          fontSize: 15.5,
                           height: 1.15,
                           fontWeight: active
                               ? FontWeight.w900
                               : FontWeight.w800,
-                          letterSpacing: 0.2,
+                          letterSpacing: 0.1,
                         ),
                       ),
                     ),
@@ -256,21 +258,13 @@ class _ChannelPlate<T> extends StatelessWidget {
                   children: [
                     if (item.showLiveDot) ...[
                       Container(
-                        width: 6,
-                        height: 6,
+                        width: 5.5,
+                        height: 5.5,
                         decoration: BoxDecoration(
                           color: active
                               ? accent
                               : TwitchDiscoveryColors.liveHot,
                           shape: BoxShape.circle,
-                          boxShadow: active
-                              ? [
-                                  BoxShadow(
-                                    color: accent.withValues(alpha: .6),
-                                    blurRadius: 6,
-                                  ),
-                                ]
-                              : null,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -281,12 +275,13 @@ class _ChannelPlate<T> extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: active ? accent : OriginColors.secondary,
+                          color: active ? accent : OriginColors.muted,
                           fontSize: 10.5,
                           height: 1.1,
                           fontWeight: active
                               ? FontWeight.w800
                               : FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
@@ -315,13 +310,13 @@ class _GlidingChannelIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (count <= 0) return const SizedBox(height: 3.5);
+    if (count <= 0) return const SizedBox(height: 3);
     const gap = 8.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final totalWidth = constraints.maxWidth;
         final itemWidth = (totalWidth - (gap * (count - 1))) / count;
-        final barWidth = (itemWidth * 0.72).clamp(28.0, itemWidth);
+        final barWidth = (itemWidth * 0.44).clamp(32.0, 52.0);
         final leftCenter = itemWidth / 2;
         final stride = itemWidth + gap;
         final centerX = lerpDouble(
@@ -332,7 +327,7 @@ class _GlidingChannelIndicator extends StatelessWidget {
         final left = (centerX - barWidth / 2).clamp(0.0, totalWidth - barWidth);
 
         return SizedBox(
-          height: 3.5,
+          height: 3,
           width: double.infinity,
           child: Stack(
             children: [
@@ -340,19 +335,11 @@ class _GlidingChannelIndicator extends StatelessWidget {
                 left: left,
                 top: 0,
                 width: barWidth,
-                height: 3.5,
+                height: 2.5,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(3),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: color.withValues(alpha: .55),
-                        blurRadius: 8,
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ),
@@ -430,8 +417,8 @@ class TwitchSearchToolbar extends StatelessWidget {
               ),
               prefixIcon: Icon(
                 Icons.search_rounded,
-                color: OriginColors.secondary,
-                size: compact ? 18 : 20,
+                color: OriginColors.muted,
+                size: compact ? 18 : 19,
               ),
               prefixIconConstraints: compact
                   ? const BoxConstraints(minWidth: 36, minHeight: 34)
@@ -448,20 +435,19 @@ class TwitchSearchToolbar extends StatelessWidget {
                       ),
                     ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: const BorderSide(
-                  color: TwitchDiscoveryColors.pillBorder,
-                ),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: OriginColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: const BorderSide(
-                  color: TwitchDiscoveryColors.pillBorder,
-                ),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: OriginColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide(color: accentColor, width: 1.5),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(
+                  color: accentColor.withValues(alpha: .72),
+                  width: 1.4,
+                ),
               ),
             ),
           ),
@@ -499,8 +485,10 @@ class _FilterIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = activeCount > 0;
-    final boxSize = compact ? 38.0 : 44.0;
-    final radius = compact ? 10.0 : 12.0;
+    final boxSize = compact ? 36.0 : 42.0;
+    const radius = 10.0;
+    final brightAccent =
+        accentColor == OriginColors.signal || accentColor == OriginColors.info;
     return Tooltip(
       message: tooltip,
       child: TactilePressScale(
@@ -510,7 +498,7 @@ class _FilterIconButton extends StatelessWidget {
           children: [
             Material(
               color: active
-                  ? accentColor.withValues(alpha: .16)
+                  ? accentColor.withValues(alpha: .14)
                   : TwitchDiscoveryColors.pillBg,
               borderRadius: BorderRadius.circular(radius),
               child: InkWell(
@@ -526,14 +514,14 @@ class _FilterIconButton extends StatelessWidget {
                     borderRadius: BorderRadius.circular(radius),
                     border: Border.all(
                       color: active
-                          ? accentColor
-                          : TwitchDiscoveryColors.pillBorder,
+                          ? accentColor.withValues(alpha: .62)
+                          : OriginColors.border,
                     ),
                   ),
                   child: Icon(
                     Icons.tune_rounded,
-                    size: compact ? 18 : 20,
-                    color: active ? Colors.white : OriginColors.secondary,
+                    size: compact ? 18 : 19,
+                    color: active ? accentColor : OriginColors.secondary,
                   ),
                 ),
               ),
@@ -543,21 +531,22 @@ class _FilterIconButton extends StatelessWidget {
                 top: -4,
                 right: -4,
                 child: Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  height: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  constraints: const BoxConstraints(minWidth: 17),
+                  height: 17,
+                  padding: const EdgeInsets.symmetric(horizontal: 4.5),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: TwitchDiscoveryColors.violet,
-                    borderRadius: BorderRadius.circular(9),
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: OriginColors.bg, width: 1.5),
                   ),
                   child: Text(
                     '$activeCount',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: brightAccent ? OriginColors.bgDeep : Colors.white,
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -578,6 +567,7 @@ class TwitchCategoryPill extends StatelessWidget {
     required this.onTap,
     this.selectedColor = TwitchDiscoveryColors.violet,
     this.selectedTextColor = Colors.white,
+    this.outlinedSelected = false,
     this.leadingIcon,
     this.trailingIcon,
     this.compact = false,
@@ -588,12 +578,22 @@ class TwitchCategoryPill extends StatelessWidget {
   final VoidCallback onTap;
   final Color selectedColor;
   final Color selectedTextColor;
+  final bool outlinedSelected;
   final IconData? leadingIcon;
   final IconData? trailingIcon;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final bgColor = selected
+        ? (outlinedSelected ? OriginColors.surfaceRaised : selectedColor)
+        : TwitchDiscoveryColors.pillBg;
+    final borderColor = selected
+        ? (outlinedSelected
+              ? selectedColor.withValues(alpha: .58)
+              : selectedColor)
+        : OriginColors.border;
+    final fgColor = selected ? selectedTextColor : OriginColors.secondary;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -603,17 +603,13 @@ class TwitchCategoryPill extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           constraints: BoxConstraints(minHeight: compact ? 28 : 34),
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 13,
+            horizontal: compact ? 10 : 12.5,
             vertical: compact ? 4.5 : 7,
           ),
           decoration: BoxDecoration(
-            color: selected ? selectedColor : TwitchDiscoveryColors.pillBg,
+            color: bgColor,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected
-                  ? selectedColor
-                  : TwitchDiscoveryColors.pillBorder,
-            ),
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -622,17 +618,17 @@ class TwitchCategoryPill extends StatelessWidget {
                 Icon(
                   leadingIcon,
                   size: compact ? 13 : 14,
-                  color: selected ? selectedTextColor : OriginColors.secondary,
+                  color: fgColor,
                 ),
                 const SizedBox(width: 4),
               ],
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? selectedTextColor : const Color(0xFFD6E0DE),
-                  fontSize: compact ? 11.5 : 12.5,
+                  color: fgColor,
+                  fontSize: compact ? 11.5 : 12,
                   height: 1.15,
-                  fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
                 ),
               ),
               if (trailingIcon != null) ...[
@@ -640,7 +636,7 @@ class TwitchCategoryPill extends StatelessWidget {
                 Icon(
                   trailingIcon,
                   size: compact ? 14 : 15,
-                  color: selected ? selectedTextColor : OriginColors.secondary,
+                  color: fgColor,
                 ),
               ],
             ],
@@ -870,21 +866,21 @@ class TwitchSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 4,
+            width: 3.5,
             height: 16,
             decoration: BoxDecoration(
               color: accent,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 9),
           Flexible(
             child: Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
+                color: OriginColors.text,
                 fontSize: 16.5,
                 fontWeight: FontWeight.w900,
               ),
@@ -895,9 +891,9 @@ class TwitchSectionHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: .16),
+                color: OriginColors.raised,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: accent.withValues(alpha: .48)),
+                border: Border.all(color: accent.withValues(alpha: .36)),
               ),
               child: Text(
                 badgeText!,
@@ -961,16 +957,18 @@ class TwitchCard extends StatelessWidget {
       color: backgroundColor ?? TwitchDiscoveryColors.cardBg,
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(
-        color: borderColor ?? TwitchDiscoveryColors.pillBorder,
+        color:
+            borderColor ??
+            (glowColor != null
+                ? glowColor!.withValues(alpha: .32)
+                : TwitchDiscoveryColors.pillBorder),
       ),
-      boxShadow: [
-        const BoxShadow(
-          color: Color(0x5204090D),
-          blurRadius: 18,
-          offset: Offset(0, 8),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x3D04090D),
+          blurRadius: 14,
+          offset: Offset(0, 5),
         ),
-        if (glowColor != null)
-          BoxShadow(color: glowColor!.withValues(alpha: .14), blurRadius: 16),
       ],
     );
     if (onTap == null) {
@@ -1037,8 +1035,8 @@ class TwitchSegmentedControl<T> extends StatelessWidget {
       height: height,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.deckBg,
-        border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+        color: TwitchDiscoveryColors.deckSurface,
+        border: Border.all(color: const Color(0xFF232E3C)),
         borderRadius: BorderRadius.circular(11),
       ),
       child: LayoutBuilder(
@@ -1066,27 +1064,21 @@ class TwitchSegmentedControl<T> extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 1),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              highlightColor.withValues(alpha: .24),
-                              highlightColor.withValues(alpha: .08),
-                            ],
-                          ),
-                          border: Border.all(
-                            color: highlightColor.withValues(alpha: .65),
-                          ),
+                          color: OriginColors.surfaceRaised,
+                          border: Border.all(color: const Color(0x14FFFFFF)),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Align(
                           alignment: Alignment.bottomCenter,
-                          child: Container(
-                            width: 24,
-                            height: 2.5,
-                            decoration: BoxDecoration(
-                              color: accentColor,
-                              borderRadius: BorderRadius.circular(2),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Container(
+                              width: 20,
+                              height: 2.5,
+                              decoration: BoxDecoration(
+                                color: accentColor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
                             ),
                           ),
                         ),
@@ -1183,9 +1175,9 @@ class TwitchBottomActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xF5070C13),
+        color: Color(0xF2070B10),
         border: Border(
-          top: BorderSide(color: TwitchDiscoveryColors.pillBorder),
+          top: BorderSide(color: OriginColors.border),
         ),
       ),
       child: SafeArea(
@@ -1247,28 +1239,26 @@ class TwitchServiceOfferCard extends StatelessWidget {
         color: Colors.transparent,
         child: Ink(
           decoration: BoxDecoration(
-            color: TwitchDiscoveryColors.cardGlass,
+            gradient: service.featured
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [OriginColors.raised, TwitchDiscoveryColors.cardBg],
+                  )
+                : null,
+            color: service.featured ? null : TwitchDiscoveryColors.cardBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: service.featured
-                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .52)
-                  : TwitchDiscoveryColors.pillBorder,
-              width: service.featured ? 1.15 : 1.0,
+                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .28)
+                  : OriginColors.border,
             ),
-            boxShadow: [
-              const BoxShadow(
-                color: Color(0x4404090D),
-                blurRadius: 14,
-                offset: Offset(0, 5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x3804090D),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
-              if (service.featured)
-                BoxShadow(
-                  color: TwitchDiscoveryColors.serviceLime.withValues(
-                    alpha: .10,
-                  ),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                ),
             ],
           ),
           child: InkWell(
@@ -1278,7 +1268,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
             },
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1286,10 +1276,10 @@ class TwitchServiceOfferCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(10),
                         child: SizedBox(
-                          width: 74,
-                          height: 74,
+                          width: 76,
+                          height: 76,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
@@ -1305,8 +1295,8 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
                                     colors: [
-                                      Color(0x18070B10),
-                                      Color(0x70070B10),
+                                      Color(0x14070B10),
+                                      Color(0x66070B10),
                                     ],
                                   ),
                                 ),
@@ -1317,19 +1307,19 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                   top: 4,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 5,
-                                      vertical: 1.5,
+                                      horizontal: 5.5,
+                                      vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: TwitchDiscoveryColors.liveRed,
+                                      color: TwitchDiscoveryColors.liveHot,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: const Text(
                                       '热门',
                                       style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9,
-                                        height: 1.1,
+                                        color: OriginColors.text,
+                                        fontSize: 9.5,
+                                        height: 1.05,
                                         fontWeight: FontWeight.w900,
                                       ),
                                     ),
@@ -1339,7 +1329,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 11),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1353,7 +1343,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: OriginColors.text,
                                       fontSize: 15,
                                       height: 1.25,
                                       fontWeight: FontWeight.w900,
@@ -1371,7 +1361,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                         style: const TextStyle(
                                           color:
                                               TwitchDiscoveryColors.serviceLime,
-                                          fontSize: 17,
+                                          fontSize: 16,
                                           fontWeight: FontWeight.w900,
                                           fontFeatures: [
                                             FontFeature.tabularFigures(),
@@ -1382,7 +1372,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                         TextSpan(
                                           text: ' $currency起',
                                           style: const TextStyle(
-                                            fontSize: 10.5,
+                                            fontSize: 11,
                                             color: OriginColors.secondary,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -1400,27 +1390,22 @@ class TwitchServiceOfferCard extends StatelessWidget {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
+                                    horizontal: 6.5,
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: TwitchDiscoveryColors.violet
-                                        .withValues(alpha: .22),
+                                    color: TwitchDiscoveryColors.pillBg,
                                     borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: TwitchDiscoveryColors.violet
-                                          .withValues(alpha: .48),
-                                    ),
                                   ),
                                   child: Text(
                                     '${service.game} · ${service.category}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w800,
+                                      color: TwitchDiscoveryColors.violetText,
+                                      fontSize: 10.5,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -1434,14 +1419,14 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                   children: [
                                     const Icon(
                                       Icons.local_fire_department_rounded,
-                                      size: 11.5,
-                                      color: TwitchDiscoveryColors.serviceLime,
+                                      size: 12,
+                                      color: TwitchDiscoveryColors.liveHot,
                                     ),
                                     const SizedBox(width: 2),
                                     Text(
                                       '已售 ${service.soldCount ?? '—'}',
                                       style: const TextStyle(
-                                        color: OriginColors.secondary,
+                                        color: OriginColors.muted,
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
                                         fontFeatures: [
@@ -1454,14 +1439,14 @@ class TwitchServiceOfferCard extends StatelessWidget {
                               ],
                             ),
                             if (service.shortDescription.isNotEmpty) ...[
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 4.5),
                               Text(
                                 service.shortDescription,
-                                maxLines: 2,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: OriginColors.secondary,
-                                  fontSize: 12,
+                                  color: OriginColors.muted,
+                                  fontSize: 11.5,
                                   height: 1.32,
                                 ),
                               ),
@@ -1472,8 +1457,26 @@ class TwitchServiceOfferCard extends StatelessWidget {
                                 spacing: 5,
                                 runSpacing: 4,
                                 children: [
-                                  for (final tag in service.tags)
-                                    TagPill(label: tag, compact: true),
+                                  for (final tag in service.tags.take(3))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6.5,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: TwitchDiscoveryColors.pillBg,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        tag,
+                                        style: const TextStyle(
+                                          color: OriginColors.secondary,
+                                          fontSize: 10,
+                                          height: 1.15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ],
@@ -1483,9 +1486,9 @@ class TwitchServiceOfferCard extends StatelessWidget {
                     ],
                   ),
                   if (footerActions != null) ...[
-                    const SizedBox(height: 8),
-                    const Divider(height: 1),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 9),
+                    const Divider(height: 1, color: Color(0xFF232E3C)),
+                    const SizedBox(height: 9),
                     footerActions!,
                   ],
                 ],

@@ -82,6 +82,7 @@ class _VoiceRoomFloatingOverlayState extends State<VoiceRoomFloatingOverlay> {
           widget.child,
           if (showBubble)
             VoiceRoomFloatingBubbleLayer(
+              animate: Theme.of(context).platform != TargetPlatform.iOS,
               initialDockedRight: _dockedRight,
               initialVerticalRatio: _verticalRatio,
               onDockChanged: (dockedRight, verticalRatio) {

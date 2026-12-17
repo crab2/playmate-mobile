@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/api/api_error.dart';
 import '../core/app_state.dart';
+import 'identity_screen.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/chat/chat_attachment_models.dart';
@@ -1196,6 +1197,10 @@ class _AuditionQuoteSheetState extends State<_AuditionQuoteSheet> {
         unresolved ||
         quote?.valid != true ||
         quotedOrder == null) {
+      return;
+    }
+    if (widget.state.isLive && !widget.state.realNameVerified) {
+      await showIdentityPrompt(context);
       return;
     }
     setState(() => paying = true);

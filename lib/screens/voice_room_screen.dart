@@ -49,7 +49,6 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   final List<RoomChatMessage> _messages = [];
   final Set<String> _favoritedStickerIds = {};
   String? _favoriteBusyMessageId;
-  Timer? _ticker;
   String? _selectedCompanionId;
   bool _handledPop = false;
   bool _confirmStartOpen = false;
@@ -67,14 +66,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         state.expandVoiceRoom();
       }
     });
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
   }
 
   @override
   void dispose() {
-    _ticker?.cancel();
     _messageController.dispose();
     super.dispose();
   }
@@ -94,18 +89,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     final liveRoom = session.live;
     final seats = _seatsFor(state, session, liveRoom);
     final speakingCount = seats.where((seat) => seat.speaking).length;
-    final activeSpeakers = speakingCount > 0
-        ? speakingCount
-        : state.speakingRtcUserIds.length;
+    final animate = Theme.of(context).platform != TargetPlatform.iOS;
     final statusLine = _statusLine(state, session, isPreSale, liveRoom);
     final activeOrder = state.activeVoiceRoomOrder;
     final isFulfillmentRoom =
         liveRoom &&
         session.kind == VoiceRoomKind.order &&
         state.activeOrderRoom?.roomPurpose != 'AUDITION';
-    final elapsed = isFulfillmentRoom
-        ? activeOrder?.serviceTiming?.elapsed
-        : DateTime.now().difference(session.startedAt);
     final startStage = state.voiceRoomStartStage;
     final startOrder = state.voiceRoomStartOrder;
     _observeServiceStartTransition(activeOrder, startStage);
@@ -127,10 +117,20 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           body: Stack(
             fit: StackFit.expand,
             children: [
-              VoiceRoomAuroraBackdrop(
-                voiceOnline: state.isVoiceOnline,
-                speakingCount: activeSpeakers,
-              ),
+              if (animate && speakingCount == 0)
+                ValueListenableBuilder<Set<String>>(
+                  valueListenable: state.speakers,
+                  builder: (_, ids, _) => VoiceRoomAuroraBackdrop(
+                    voiceOnline: state.isVoiceOnline,
+                    speakingCount: ids.length,
+                  ),
+                )
+              else
+                VoiceRoomAuroraBackdrop(
+                  animate: animate,
+                  voiceOnline: state.isVoiceOnline,
+                  speakingCount: speakingCount,
+                ),
               SafeArea(
                 child: Column(
                   children: [
@@ -138,9 +138,12 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       session: session,
                       isPreSale: isPreSale,
                       gameLabel: _gameLabel(state, session),
-                      timer: elapsed == null
-                          ? '—'
-                          : formatServiceElapsed(elapsed),
+                      timer: _TimerPill(
+                        startedAt: isFulfillmentRoom ? null : session.startedAt,
+                        timing: isFulfillmentRoom
+                            ? activeOrder?.serviceTiming
+                            : null,
+                      ),
                       onClose: _minimize,
                       onEnd: _confirmExitRoom,
                       onMembers: () => _showMembers(seats),
@@ -209,8 +212,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                       onSend: _sendMessage,
                       shortcuts: roomChatShortcuts,
                       userId: state.currentUser?.id ?? '',
-                      stickerRepository:
-                          liveRoom && state.isLive ? state.memeStickers : null,
+                      stickerRepository: liveRoom && state.isLive
+                          ? state.memeStickers
+                          : null,
                       onSelectSticker: liveRoom && state.isLive
                           ? _sendSticker
                           : null,
@@ -774,7 +778,7 @@ class _RoomHeader extends StatelessWidget {
   final VoiceRoomSession session;
   final bool isPreSale;
   final String gameLabel;
-  final String timer;
+  final Widget timer;
   final VoidCallback onClose;
   final VoidCallback onEnd;
   final VoidCallback onMembers;
@@ -813,7 +817,7 @@ class _RoomHeader extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        _TimerPill(timer: timer),
+                        RepaintBoundary(child: timer),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -841,10 +845,7 @@ class _RoomHeader extends StatelessWidget {
                 key: const Key('minimize-voice-room'),
                 tooltip: '最小化语音房',
                 onPressed: onClose,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: Colors.white,
-                ),
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
               ),
             ],
           ),
@@ -912,13 +913,75 @@ class _RoomHeader extends StatelessWidget {
   }
 }
 
-class _TimerPill extends StatelessWidget {
-  const _TimerPill({required this.timer});
+class _TimerPill extends StatefulWidget {
+  const _TimerPill({this.startedAt, this.timing});
 
-  final String timer;
+  final DateTime? startedAt;
+  final OrderServiceTiming? timing;
+
+  @override
+  State<_TimerPill> createState() => _TimerPillState();
+}
+
+class _TimerPillState extends State<_TimerPill> with WidgetsBindingObserver {
+  Timer? _timer;
+  bool _visible = false;
+  bool _resumed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.of(context);
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(_TimerPill oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTimer();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    _syncTimer();
+    if (_resumed) setState(() {});
+  }
+
+  void _syncTimer() {
+    final running =
+        widget.startedAt != null ||
+        widget.timing?.status == OrderServiceTimingStatus.running;
+    if (_visible && running && _resumed) {
+      _timer ??= Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => setState(() {}),
+      );
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final start = widget.startedAt;
+    final elapsed = start == null
+        ? widget.timing?.elapsed
+        : DateTime.now().difference(start);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -926,7 +989,7 @@ class _TimerPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        timer,
+        elapsed == null ? '—' : formatServiceElapsed(elapsed),
         key: const Key('voice-room-timer'),
         style: const TextStyle(
           color: _RoomTone.goldText,
@@ -1077,10 +1140,7 @@ class _MicSeat extends StatelessWidget {
                           ? _RoomTone.online
                           : OriginColors.muted,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: OriginColors.bgDeep,
-                        width: 2,
-                      ),
+                      border: Border.all(color: OriginColors.bgDeep, width: 2),
                     ),
                   ),
                 ),
