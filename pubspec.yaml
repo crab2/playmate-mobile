@@ -40,7 +40,7 @@ dependencies:
   shared_preferences: ^2.5.3
   uuid: ^4.5.1
   permission_handler: ^12.0.1
-  tencent_rtc_sdk: ^12.8.1
+  tencent_rtc_sdk: ^13.2.3
   video_player: ^2.11.1
   url_launcher: ^6.3.2
   flutter_markdown_plus: ^1.0.12

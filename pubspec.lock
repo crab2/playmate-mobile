@@ -721,10 +721,10 @@ packages:
     dependency: "direct main"
     description:
       name: tencent_rtc_sdk
-      sha256: "0c667c546ee382a4b542b26524971be976df885b7d0bc179758b09d72a8517c9"
+      sha256: "a0fce5f13c2455c8b3985b5e48ba010a02081bda7573f73e7bec89f923fea1e1"
       url: "https://pub.dev"
     source: hosted
-    version: "12.9.1"
+    version: "13.2.3"
   term_glyph:
     dependency: transitive
     description:
