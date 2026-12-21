@@ -162,16 +162,31 @@ jobs:
           if int(minimum.split(".")[0]) < 15:
               sys.exit("::error::TestFlight requires a deployment target of iOS 15 or later.")
           PY
-          # Dart FFI resolves these TRTC functions from Runner's export table at runtime.
-          runner_binary=$(mktemp "$RUNNER_TEMP/playmate-runner.XXXXXXXX")
-          trap 'rm -f "$runner_binary"' EXIT
-          unzip -p "$ipa" Payload/Runner.app/Runner > "$runner_binary"
-          exports=$(xcrun dyld_info -arch arm64 -exports "$runner_binary" | awk '{print $2}')
+          # DynamicLibrary.process() sees Runner and its loaded libraries. LiteAV 13.2
+          # ships a dynamic framework, while older builds linked it into Runner.
+          check_dir=$(mktemp -d "$RUNNER_TEMP/playmate-trtc.XXXXXXXX")
+          trap 'rm -rf "$check_dir"' EXIT
+          unzip -p "$ipa" Payload/Runner.app/Runner > "$check_dir/Runner"
+          liteav=TXLiteAVSDK_Professional
+          framework="$liteav.framework/$liteav"
+          links=$(xcrun otool -arch arm64 -L "$check_dir/Runner" | awk '{print $1}')
+          binaries=("$check_dir/Runner")
+          if grep -Fxq "@rpath/$framework" <<< "$links"; then
+            if ! unzip -p "$ipa" "Payload/Runner.app/Frameworks/$framework" > "$check_dir/$liteav"; then
+              echo "::error::Runner links $framework but it is missing from the IPA."
+              exit 1
+            fi
+            binaries+=("$check_dir/$liteav")
+          fi
+          for binary in "${binaries[@]}"; do
+            echo "Checking arm64 TRTC exports in ${binary##*/}"
+            xcrun dyld_info -arch arm64 -exports "$binary" | awk '{print $2}' >> "$check_dir/exports"
+          done
           for symbol in _LiteavFFIInitApiDL _LiteavFFIRegisterTRTCCloudObserver \
             _trtc_cloud_get_instance _trtc_cloud_enter_room \
             _trtc_cloud_start_local_audio _trtc_cloud_stop_local_audio; do
-            if ! grep -Fxq "$symbol" <<< "$exports"; then
-              echo "::error::iOS Runner is missing required TRTC export $symbol. Check the symbol stripping settings."
+            if ! grep -Fxq "$symbol" "$check_dir/exports"; then
+              echo "::error::Missing TRTC export $symbol. Check LiteAV linkage and symbol stripping."
               exit 1
             fi
           done
