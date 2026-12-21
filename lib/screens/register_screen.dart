@@ -244,7 +244,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const TwitchSectionHeader(
             title: '填写注册信息',
-            accent: OriginColors.signal,
+            accent: OriginColors.accent,
           ),
           TwitchCard(
             backgroundColor: TwitchDiscoveryColors.cardGlass,
@@ -314,10 +314,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             : _sendCode,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
-                          foregroundColor: OriginColors.signal,
+                          foregroundColor: OriginColors.accent,
                           side: BorderSide(
                             color: validMobile && retryAfter == 0
-                                ? OriginColors.signal.withValues(alpha: .7)
+                                ? OriginColors.accent.withValues(alpha: .55)
                                 : TwitchDiscoveryColors.pillBorder,
                           ),
                           shape: RoundedRectangleBorder(

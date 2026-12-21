@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../core/voice_room_models.dart';
+import '../widgets/discovery_interactions.dart';
 import '../widgets/incoming_call_overlay.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/voice_room_floating_bubble.dart';
@@ -118,63 +119,87 @@ class _CompanionNavigationBar extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: Color(0xF5070C13),
+        color: Color(0xFAFFFFFF),
         border: Border(top: BorderSide(color: OriginColors.border)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x99000000),
-            blurRadius: 28,
-            offset: Offset(0, -8),
+            color: Color(0x0A0F172A),
+            blurRadius: 16,
+            offset: Offset(0, -4),
           ),
         ],
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 70,
+          height: 68,
           child: Row(
             children: List.generate(items.length, (itemIndex) {
               final active = itemIndex == index;
               return Expanded(
-                child: InkResponse(
-                  key: Key('companion-tab-$itemIndex'),
-                  onTap: () => onSelect(itemIndex),
-                  radius: 28,
-                  child: Semantics(
-                    selected: active,
-                    label: items[itemIndex].$2,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 36,
-                          height: 32,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: active ? accent : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
+                child: TactilePressScale(
+                  pressedScale: 0.91,
+                  hapticOnPress: true,
+                  child: InkResponse(
+                    key: Key('companion-tab-$itemIndex'),
+                    onTap: () => onSelect(itemIndex),
+                    radius: 30,
+                    child: Semantics(
+                      selected: active,
+                      label: items[itemIndex].$2,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            width: active ? 52 : 44,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient: active
+                                  ? const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        CompanionColors.accentLight,
+                                        CompanionColors.accent,
+                                      ],
+                                    )
+                                  : null,
+                              color: active ? null : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: active
+                                  ? [
+                                      BoxShadow(
+                                        color: accent.withValues(alpha: 0.24),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Icon(
+                              items[itemIndex].$1,
+                              size: 21,
+                              color: active ? Colors.white : OriginColors.muted,
+                            ),
                           ),
-                          child: Icon(
-                            items[itemIndex].$1,
-                            size: 21,
-                            color: active
-                                ? OriginColors.bgDeep
-                                : OriginColors.muted,
+                          const SizedBox(height: 3.5),
+                          Text(
+                            items[itemIndex].$2,
+                            style: TextStyle(
+                              color: active
+                                  ? CompanionColors.accentDeep
+                                  : OriginColors.muted,
+                              fontSize: 11,
+                              fontWeight: active
+                                  ? FontWeight.w900
+                                  : FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          items[itemIndex].$2,
-                          style: TextStyle(
-                            color: active ? accent : OriginColors.muted,
-                            fontSize: 11,
-                            fontWeight: active
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

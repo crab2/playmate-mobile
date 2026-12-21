@@ -28,8 +28,8 @@ class GameBackdropMotion extends ChangeNotifier {
   double _stageMorph = 0.0;
   double _verticalDragTension = 0.0;
   double _carouselDrift = 0.0;
-  Color _wishPrimaryColor = const Color(0xFFFF5C9A);
-  Color _wishSecondaryColor = const Color(0xFF9146FF);
+  Color _wishPrimaryColor = const Color(0xFF65A30D);
+  Color _wishSecondaryColor = const Color(0xFF0D9488);
   double _wishBloom = 0.0;
 
   double get verticalScroll => _verticalScroll;

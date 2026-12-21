@@ -160,9 +160,7 @@ class _GiftSuccessOverlayContentState extends State<_GiftSuccessOverlayContent>
                                 gradient: RadialGradient(
                                   colors: [
                                     OriginColors.hot.withValues(alpha: .36),
-                                    TwitchDiscoveryColors.violet.withValues(
-                                      alpha: .16,
-                                    ),
+                                    OriginColors.signal.withValues(alpha: .20),
                                     Colors.transparent,
                                   ],
                                 ),
@@ -227,7 +225,7 @@ class _GiftSuccessOverlayContentState extends State<_GiftSuccessOverlayContent>
                                 child: Text(
                                   '× ${formatGroupedInt(receipt.quantity)}',
                                   style: const TextStyle(
-                                    color: OriginColors.bgDeep,
+                                    color: OriginColors.ink,
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w900,
                                     fontFeatures: [
@@ -256,7 +254,7 @@ class _GiftSuccessOverlayContentState extends State<_GiftSuccessOverlayContent>
                       '你送给 ${receipt.receiverName}$multiCopy',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: OriginColors.secondary,
+                        color: Colors.white70,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                       ),

@@ -169,17 +169,13 @@ class _GiftSheetState extends State<_GiftSheet> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.violet.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: TwitchDiscoveryColors.violet.withValues(
-                          alpha: .5,
-                        ),
-                      ),
+                      color: OriginColors.goldSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: OriginColors.warningBorder),
                     ),
                     child: const Icon(
                       Icons.card_giftcard_rounded,
-                      color: TwitchDiscoveryColors.violetText,
+                      color: OriginColors.gold,
                       size: 20,
                     ),
                   ),
@@ -193,7 +189,7 @@ class _GiftSheetState extends State<_GiftSheet> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 17,
                             fontWeight: FontWeight.w900,
                           ),
@@ -266,7 +262,7 @@ class _GiftSheetState extends State<_GiftSheet> {
                           const Text(
                             '赠送数量',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: OriginColors.text,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                             ),
@@ -342,7 +338,8 @@ class _GiftSheetState extends State<_GiftSheet> {
                               TwitchCategoryPill(
                                 label: '× $preset',
                                 selected: qty == preset,
-                                selectedColor: TwitchDiscoveryColors.violet,
+                                selectedColor: OriginColors.signal,
+                                selectedTextColor: OriginColors.ink,
                                 onTap: () => _setQty(preset),
                               ),
                           ],
@@ -363,7 +360,7 @@ class _GiftSheetState extends State<_GiftSheet> {
                     border: Border.all(
                       color: insufficient
                           ? OriginColors.warning.withValues(alpha: .6)
-                          : OriginColors.signal.withValues(alpha: .42),
+                          : OriginColors.limeSoftBorder,
                     ),
                   ),
                   child: Row(
@@ -383,7 +380,7 @@ class _GiftSheetState extends State<_GiftSheet> {
                         style: TextStyle(
                           color: insufficient
                               ? OriginColors.warning
-                              : OriginColors.signal,
+                              : OriginColors.accent,
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
                           fontFeatures: const [FontFeature.tabularFigures()],

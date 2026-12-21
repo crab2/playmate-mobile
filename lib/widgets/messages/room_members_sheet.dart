@@ -28,8 +28,8 @@ Future<void> showRoomMembersSheet(
             maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
           ),
           decoration: const BoxDecoration(
-            color: Color(0xFF0E151E),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+            color: OriginColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(top: BorderSide(color: TwitchDiscoveryColors.pillBorder)),
           ),
           child: Column(
@@ -108,10 +108,10 @@ Future<void> showRoomMembersSheet(
                             role: member.role,
                           );
                           final roleColor = member.role == '客服'
-                              ? TwitchDiscoveryColors.supportMint
+                              ? OriginColors.info
                               : member.role == '陪玩'
-                              ? TwitchDiscoveryColors.companionViolet
-                              : OriginColors.signal;
+                              ? OriginColors.infoDeep
+                              : OriginColors.accent;
                           final hasAvatar =
                               member.avatarUrl.startsWith('http://') ||
                               member.avatarUrl.startsWith('https://');
@@ -125,7 +125,7 @@ Future<void> showRoomMembersSheet(
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: member.voiceOnline
-                                    ? OriginColors.signal.withValues(alpha: .45)
+                                    ? OriginColors.accent.withValues(alpha: .45)
                                     : TwitchDiscoveryColors.pillBorder,
                               ),
                             ),
@@ -194,10 +194,10 @@ Future<void> showRoomMembersSheet(
                                             ),
                                             decoration: BoxDecoration(
                                               color: roleColor.withValues(
-                                                alpha: .15,
+                                                alpha: .14,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(5),
+                                                  BorderRadius.circular(999),
                                             ),
                                             child: Text(
                                               member.role,
@@ -219,7 +219,7 @@ Future<void> showRoomMembersSheet(
                                             : '文字房成员',
                                         style: TextStyle(
                                           color: member.voiceOnline
-                                              ? OriginColors.signal
+                                              ? OriginColors.accent
                                               : OriginColors.muted,
                                           fontSize: 11.5,
                                         ),
@@ -231,7 +231,7 @@ Future<void> showRoomMembersSheet(
                                   const Icon(
                                     Icons.graphic_eq_rounded,
                                     size: 18,
-                                    color: OriginColors.signal,
+                                    color: OriginColors.accent,
                                   ),
                               ],
                             ),

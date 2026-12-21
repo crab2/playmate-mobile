@@ -3,12 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'origin_ui.dart';
-import 'twitch_discovery_ui.dart';
 
-/// 推荐服务层叠轮播中的单张服务卡片：
-/// - 根据 [focusT]（`1.0` 为居中主卡，`0.0` 为左右叠放副卡）平滑插值边框高亮、
-///   柔光阴影、暗层遮罩与底部行动按钮显隐；
-/// - 居中聚焦时点击进入服务详情，处于两侧副卡位时点击可将其切换居中。
+/// 推荐服务层叠轮播中的单张服务卡片（Apple App Store 扁平上下分栏卡）：
+/// - 上半区完整展示游戏封面与克制纯色半透徽标，无暗色渐变遮罩；
+/// - 下半区采用纯白平面信息栏承载游戏名、副标题、标签与扁平主操作胶囊，无渐变、无外发光阴影。
 class HomeServiceCoverCard extends StatelessWidget {
   const HomeServiceCoverCard({
     super.key,
@@ -33,11 +31,11 @@ class HomeServiceCoverCard extends StatelessWidget {
     final isFocused = t > 0.6;
     final visibleTags = service.tags.take(2).toList();
     final borderColor = Color.lerp(
-      Colors.white.withValues(alpha: 0.16),
-      OriginColors.signal.withValues(alpha: 0.58),
+      const Color(0xFFE5E5EA),
+      const Color(0xFFC7C7CC),
       t,
     )!;
-    final dimAlpha = (1.0 - t) * 0.48;
+    final dimAlpha = (1.0 - t) * 0.36;
 
     return Semantics(
       button: true,
@@ -49,105 +47,127 @@ class HomeServiceCoverCard extends StatelessWidget {
         color: Colors.transparent,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            color: OriginColors.surface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: borderColor,
-              width: 0.9 + t * 0.35,
+              width: 0.5 + t * 0.5,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.34 + t * 0.18),
-                blurRadius: 12 + t * 10,
-                offset: Offset(0, 4 + t * 4),
-              ),
-              if (t > 0.25)
-                BoxShadow(
-                  color: OriginColors.signal.withValues(alpha: 0.14 * t),
-                  blurRadius: 18 * t,
-                  offset: const Offset(0, 4),
-                ),
-            ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(15.5),
             child: InkWell(
               key: cardKey,
               onTap: onTap,
+              splashColor: const Color(0x0A000000),
+              highlightColor: const Color(0x06000000),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  OriginMedia(
-                    url: service.coverUrl,
-                    asset: service.coverAsset,
-                    fit: BoxFit.cover,
-                    semanticLabel: '${service.game} 服务',
-                  ),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0x3D080D14),
-                          Color(0x78080D14),
-                          Color(0xEB080C12),
-                        ],
-                        stops: [0.0, 0.46, 1.0],
-                      ),
-                    ),
-                  ),
-                  if (dimAlpha > 0.01)
-                    IgnorePointer(
-                      child: ColoredBox(
-                        color: OriginColors.bgDeep.withValues(alpha: dimAlpha),
-                      ),
-                    ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      compact ? 9 : 11,
-                      compact ? 8 : 10,
-                      compact ? 9 : 11,
-                      compact ? 8 : 10,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6.5,
-                                  vertical: 2.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.violet
-                                      .withValues(alpha: 0.90),
-                                  borderRadius: BorderRadius.circular(5.5),
-                                ),
-                                child: Text(
-                                  '热推 · ${service.category}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    height: 1.1,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
+                            const ColoredBox(color: Color(0xFFE5E5EA)),
+                            OriginMedia(
+                              url: service.coverUrl,
+                              asset: service.coverAsset,
+                              fit: BoxFit.cover,
+                              semanticLabel: '${service.game} 服务',
                             ),
-                            const SizedBox(width: 6),
-                            TwitchFrostedStatPill(
-                              textColor: OriginColors.signal,
-                              label: '${service.startingPrice} $currencyName',
+                            Positioned(
+                              left: compact ? 8 : 10,
+                              right: compact ? 8 : 10,
+                              top: compact ? 7 : 9,
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xCC1C1C1E),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 5,
+                                            height: 5,
+                                            decoration: const BoxDecoration(
+                                              color: OriginColors.signal,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4.5),
+                                          Flexible(
+                                            child: Text(
+                                              '热推 · ${service.category}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9.5,
+                                                height: 1.1,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xCC1C1C1E),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${service.startingPrice} $currencyName',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: OriginColors.signal,
+                                        fontSize: 10.5,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                      ),
+                      Container(
+                        color: OriginColors.surface,
+                        padding: EdgeInsets.fromLTRB(
+                          compact ? 9 : 11,
+                          compact ? 6 : 7.5,
+                          compact ? 9 : 11,
+                          compact ? 7 : 8.5,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
                               child: Column(
@@ -159,26 +179,27 @@ class HomeServiceCoverCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: compact ? 13.5 : 15,
+                                      color: const Color(0xFF1C1C1E),
+                                      fontSize: compact ? 13 : 14.5,
                                       height: 1.15,
-                                      fontWeight: FontWeight.w900,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.25,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 1.5),
                                   Text(
                                     service.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: const Color(0xFFD5E1DD),
+                                      color: const Color(0xFF636366),
                                       fontSize: compact ? 10 : 11,
                                       height: 1.2,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w400,
                                     ),
                                   ),
                                   if (!compact && visibleTags.isNotEmpty) ...[
-                                    const SizedBox(height: 5),
+                                    const SizedBox(height: 4.5),
                                     Row(
                                       children: [
                                         for (
@@ -192,26 +213,22 @@ class HomeServiceCoverCard extends StatelessWidget {
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 5.5,
-                                                    vertical: 1.8,
+                                                    vertical: 2,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xB80E1622),
+                                                color: const Color(0xFFF2F2F7),
                                                 borderRadius:
-                                                    BorderRadius.circular(4.5),
-                                                border: Border.all(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.14),
-                                                ),
+                                                    BorderRadius.circular(5),
                                               ),
                                               child: Text(
                                                 visibleTags[i],
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
-                                                  color: OriginColors.secondary,
+                                                  color: Color(0xFF636366),
                                                   fontSize: 8.5,
                                                   height: 1.05,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                             ),
@@ -224,25 +241,17 @@ class HomeServiceCoverCard extends StatelessWidget {
                               ),
                             ),
                             if (t > 0.15) ...[
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               Opacity(
                                 opacity: ((t - 0.15) / 0.85).clamp(0.0, 1.0),
                                 child: Container(
                                   padding: EdgeInsets.symmetric(
-                                    horizontal: compact ? 7 : 8.5,
-                                    vertical: compact ? 4.5 : 5.5,
+                                    horizontal: compact ? 9 : 11,
+                                    vertical: compact ? 5 : 6,
                                   ),
                                   decoration: BoxDecoration(
                                     color: OriginColors.signal,
-                                    borderRadius: BorderRadius.circular(7.5),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: OriginColors.signal.withValues(
-                                          alpha: 0.28,
-                                        ),
-                                        blurRadius: 8,
-                                      ),
-                                    ],
+                                    borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -250,17 +259,17 @@ class HomeServiceCoverCard extends StatelessWidget {
                                       Text(
                                         '去预约',
                                         style: TextStyle(
-                                          color: OriginColors.bgDeep,
-                                          fontSize: 10,
+                                          color: Color(0xFF1C1C1E),
+                                          fontSize: 10.5,
                                           height: 1.1,
-                                          fontWeight: FontWeight.w900,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                       SizedBox(width: 1.5),
                                       Icon(
                                         Icons.arrow_forward_rounded,
                                         size: 11.5,
-                                        color: OriginColors.bgDeep,
+                                        color: Color(0xFF1C1C1E),
                                       ),
                                     ],
                                   ),
@@ -269,9 +278,17 @@ class HomeServiceCoverCard extends StatelessWidget {
                             ],
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                  if (dimAlpha > 0.01)
+                    IgnorePointer(
+                      child: ColoredBox(
+                        color: const Color(0xFFF2F2F7).withValues(
+                          alpha: dimAlpha,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

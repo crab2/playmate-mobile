@@ -136,7 +136,7 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                   width: 3.5,
                   height: 16,
                   decoration: BoxDecoration(
-                    color: OriginColors.signal,
+                    color: OriginColors.accent,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -174,16 +174,14 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: OriginColors.signal.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(
-                        color: OriginColors.signal.withValues(alpha: .42),
-                      ),
+                      color: OriginColors.limeSoft,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: OriginColors.limeSoftBorder),
                     ),
                     child: Text(
                       '已选 ${picked.length}/${widget.sku.members} 人',
                       style: const TextStyle(
-                        color: OriginColors.signal,
+                        color: OriginColors.accentDeep,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -206,7 +204,7 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
               controller: searchController,
               fieldKey: const Key('candidate-search'),
               hintText: '搜索昵称或标签',
-              accentColor: TwitchDiscoveryColors.companionViolet,
+              accentColor: OriginColors.accent,
               onChanged: _search,
               onClear: () {
                 searchController.clear();
@@ -267,7 +265,7 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF232E3C)),
+          const Divider(height: 1, color: OriginColors.divider),
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
@@ -350,7 +348,7 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
           if (total > 15 || page > 1 || widget.team != null)
             Container(
               decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFF232E3C))),
+                border: Border(top: BorderSide(color: OriginColors.divider)),
               ),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
@@ -407,11 +405,11 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              backgroundColor: OriginColors.raised,
-                              side: BorderSide(
-                                color: OriginColors.signal.withValues(
-                                  alpha: .42,
-                                ),
+                              backgroundColor: OriginColors.limeSoft.withValues(
+                                alpha: .55,
+                              ),
+                              side: const BorderSide(
+                                color: OriginColors.limeSoftBorder,
                               ),
                               deleteIconColor: OriginColors.secondary,
                               onDeleted: () =>
@@ -433,7 +431,10 @@ class _ServiceCandidatePickerState extends State<ServiceCandidatePicker> {
                                   Navigator.pop(context, picked.values.toList()),
                         style: FilledButton.styleFrom(
                           backgroundColor: OriginColors.signal,
-                          foregroundColor: OriginColors.bgDeep,
+                          foregroundColor: OriginColors.ink,
+                          side: const BorderSide(
+                            color: OriginColors.limeBorder,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -497,12 +498,12 @@ class _CandidateCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             color: selected
-                ? OriginColors.signal.withValues(alpha: .08)
-                : OriginColors.raised,
+                ? OriginColors.limeSoft.withValues(alpha: .55)
+                : OriginColors.surface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
-                  ? OriginColors.signal
+                  ? OriginColors.accent
                   : TwitchDiscoveryColors.pillBorder,
               width: selected ? 1.5 : 1.0,
             ),
@@ -635,7 +636,7 @@ class _CandidateCard extends StatelessWidget {
                                 style: TextStyle(
                                   color: price == null
                                       ? OriginColors.muted
-                                      : OriginColors.signal,
+                                      : OriginColors.accent,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,
                                   fontFeatures: const [
@@ -663,8 +664,8 @@ class _CandidateCard extends StatelessWidget {
                               : Colors.transparent,
                           border: Border.all(
                             color: selected
-                                ? OriginColors.signal
-                                : const Color(0xFF3E4D5F),
+                                ? OriginColors.accent
+                                : OriginColors.borderInput,
                             width: 1.6,
                           ),
                         ),

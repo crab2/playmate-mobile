@@ -169,10 +169,10 @@ class CompanionProfileScreen extends StatelessWidget {
                 label: const Text('退出当前身份'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: OriginColors.danger,
-                  backgroundColor: OriginColors.danger.withValues(alpha: .06),
-                  side: const BorderSide(color: Color(0x66FF6B7A)),
+                  backgroundColor: OriginColors.dangerSoft,
+                  side: const BorderSide(color: OriginColors.dangerBorder),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
               ),
@@ -235,9 +235,16 @@ class _CompanionCardGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardGlass,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+        color: OriginColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: OriginColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),

@@ -60,7 +60,7 @@ class _VoiceRoomFloatingOverlayState extends State<VoiceRoomFloatingOverlay> {
     state.expandVoiceRoom();
     final theme = state.workspace == UserWorkspace.companion
         ? OriginTheme.companion()
-        : OriginTheme.dark();
+        : OriginTheme.light();
     navigator.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => Theme(data: theme, child: const VoiceRoomScreen()),
@@ -465,9 +465,7 @@ class _FloatingVoiceDisc extends StatelessWidget {
         : microphoneMuted
         ? Icons.mic_off_rounded
         : Icons.graphic_eq_rounded;
-    final badgeIconColor = microphoneMuted && voiceOnline
-        ? Colors.white
-        : OriginColors.bgDeep;
+    final badgeIconColor = Colors.white;
     final hasAvatar = avatarUrl.isNotEmpty || avatarAsset.isNotEmpty;
     final semanticLabel = companionName.isEmpty
         ? '语音房已最小化，点击返回语音房'
@@ -489,18 +487,18 @@ class _FloatingVoiceDisc extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF0E1324),
+                    color: OriginColors.surface,
                     boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.52),
+                      const BoxShadow(
+                        color: OriginColors.elevatedShadow,
                         blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        offset: Offset(0, 6),
                       ),
                       BoxShadow(
                         color: badgeColor.withValues(
-                          alpha: dragging ? 0.36 : 0.24,
+                          alpha: dragging ? 0.30 : 0.20,
                         ),
-                        blurRadius: dragging ? 18 : 14,
+                        blurRadius: dragging ? 16 : 12,
                         spreadRadius: 1,
                       ),
                     ],
@@ -550,7 +548,7 @@ class _FloatingVoiceDisc extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: badgeColor,
                     border: Border.all(
-                      color: OriginColors.bgDeep,
+                      color: OriginColors.surface,
                       width: 2,
                     ),
                     boxShadow: [
@@ -584,9 +582,9 @@ class _FallbackVoiceDiscArt extends StatelessWidget {
           center: const Alignment(-0.3, -0.35),
           radius: 1.0,
           colors: [
-            VoiceRoomAuroraPalette.deepIndigo.withValues(alpha: 0.92),
-            const Color(0xFF12182C),
-            const Color(0xFF0A0D1A),
+            OriginColors.infoSoft,
+            OriginColors.limeSoft,
+            OriginColors.surface,
           ],
         ),
       ),
@@ -615,7 +613,7 @@ class _AuroraRingPainter extends CustomPainter {
     final trackPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
-      ..color = Colors.white.withValues(alpha: 0.12);
+      ..color = OriginColors.border;
     canvas.drawCircle(center, radius, trackPaint);
 
     final sweepColors = muted

@@ -12,8 +12,8 @@ class HomeBackdropController extends ChangeNotifier {
   double _verticalDragTension = 0.0;
   bool _hasLiveStage = false;
   double _wishCarouselDrift = 0.0;
-  Color _wishPrimaryColor = const Color(0xFFFF5C9A);
-  Color _wishSecondaryColor = const Color(0xFF9146FF);
+  Color _wishPrimaryColor = const Color(0xFF65A30D);
+  Color _wishSecondaryColor = const Color(0xFF0D9488);
   int _wishPulseToken = 0;
 
   double get stageMorph => _stageMorph;

@@ -16,7 +16,7 @@ class ChatMessageContent extends StatelessWidget {
     super.key,
     required this.message,
     this.apiBaseUrl,
-    this.accent = TwitchDiscoveryColors.companionViolet,
+    this.accent = OriginColors.accent,
     this.favoritedStickerIds = const {},
     this.favoriteBusyMessageId,
     this.onFavoriteSticker,
@@ -75,7 +75,11 @@ class ChatMessageContent extends StatelessWidget {
     }
     return Text(
       message.displayContent,
-      style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.45),
+      style: const TextStyle(
+        color: OriginColors.text,
+        fontSize: 14,
+        height: 1.45,
+      ),
     );
   }
 }
@@ -309,7 +313,7 @@ class _ChatImageBubble extends StatelessWidget {
                     child: Text(
                       '重试',
                       style: TextStyle(
-                        color: OriginColors.signal,
+                        color: OriginColors.accent,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                       ),
@@ -399,7 +403,7 @@ class _ChatFileCard extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 22, color: OriginColors.signal),
+        Icon(icon, size: 22, color: OriginColors.accent),
         const SizedBox(width: 8),
         Flexible(
           child: Column(
@@ -411,7 +415,7 @@ class _ChatFileCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -463,16 +467,13 @@ class _RoomGiftMessageCardState extends State<RoomGiftMessageCard> {
       key: const Key('room-gift-message-card'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            OriginColors.hot.withValues(alpha: .18),
-            TwitchDiscoveryColors.violet.withValues(alpha: .16),
-          ],
+          colors: [OriginColors.goldSoft, OriginColors.limeWash],
         ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: OriginColors.hot.withValues(alpha: .42)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: OriginColors.warningBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -481,8 +482,9 @@ class _RoomGiftMessageCardState extends State<RoomGiftMessageCard> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: .24),
+              color: OriginColors.surface,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: OriginColors.hotBorder),
             ),
             child: Center(
               child: receipt.giftIcon.trim().isNotEmpty
@@ -490,7 +492,7 @@ class _RoomGiftMessageCardState extends State<RoomGiftMessageCard> {
                       icon: receipt.giftIcon,
                       apiBaseUrl: widget.apiBaseUrl,
                       size: 34,
-                      selected: true,
+                      selected: false,
                     )
                   : const Icon(
                       Icons.card_giftcard_rounded,
@@ -513,7 +515,7 @@ class _RoomGiftMessageCardState extends State<RoomGiftMessageCard> {
                     Text(
                       receipt.giftName,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
@@ -521,7 +523,7 @@ class _RoomGiftMessageCardState extends State<RoomGiftMessageCard> {
                     Text(
                       qtyLabel,
                       style: const TextStyle(
-                        color: OriginColors.signal,
+                        color: OriginColors.accent,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         fontFeatures: [FontFeature.tabularFigures()],

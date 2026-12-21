@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/companion_workspace_models.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'discovery_interactions.dart';
 import 'origin_ui.dart';
 import 'twitch_discovery_ui.dart';
 
@@ -25,40 +26,48 @@ class ProfileIdentityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isPlayerLime = accent == OriginColors.accent;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: .12),
-            TwitchDiscoveryColors.cardGlass,
-          ],
+          colors: isPlayerLime
+              ? const [OriginColors.limeWash, OriginColors.surface]
+              : const [OriginColors.mintWash, OriginColors.surface],
         ),
-        border: Border.all(color: accent.withValues(alpha: .42)),
-        boxShadow: [
-          const BoxShadow(
-            color: Color(0x5204090D),
-            blurRadius: 18,
-            offset: Offset(0, 6),
+        border: Border.all(
+          color: isPlayerLime
+              ? OriginColors.limeSoftBorder
+              : CompanionColors.softBorder,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
-          BoxShadow(color: accent.withValues(alpha: .10), blurRadius: 18),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: 56,
-            height: 56,
-            padding: const EdgeInsets.all(2),
+            width: 58,
+            height: 58,
+            padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: accent.withValues(alpha: .65), width: 1.5),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isPlayerLime
+                    ? OriginColors.signal
+                    : CompanionColors.accent,
+                width: 2,
+              ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(13),
               child: avatar,
             ),
           ),
@@ -72,18 +81,21 @@ class ProfileIdentityCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8.5,
+                    vertical: 2.5,
+                  ),
                   decoration: BoxDecoration(
-                    color: TwitchDiscoveryColors.pillBg,
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+                    color: OriginColors.surface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: OriginColors.border),
                   ),
                   child: Text(
                     idLabel,
@@ -140,21 +152,33 @@ class ProfileWorkspacePanel extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: accent.withValues(alpha: .4)),
+                  color: accent == OriginColors.accent
+                      ? OriginColors.limeSoft
+                      : CompanionColors.soft,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: accent == OriginColors.accent
+                        ? OriginColors.limeSoftBorder
+                        : CompanionColors.softBorder,
+                  ),
                 ),
-                child: Icon(Icons.swap_horiz_rounded, color: accent, size: 19),
+                child: Icon(
+                  Icons.swap_horiz_rounded,
+                  color: accent == OriginColors.accent
+                      ? OriginColors.accentDeep
+                      : CompanionColors.accentDeep,
+                  size: 19,
+                ),
               ),
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
                   '身份与工作区',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 15.5,
                     fontWeight: FontWeight.w900,
                   ),
@@ -176,9 +200,9 @@ class ProfileWorkspacePanel extends StatelessWidget {
             height: 46,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: TwitchDiscoveryColors.deckBg,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+              color: OriginColors.deck,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: OriginColors.border),
             ),
             child: Row(
               children: [
@@ -232,23 +256,37 @@ class _WorkspaceOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = switch (workspace) {
-      UserWorkspace.player => OriginColors.signal,
-      UserWorkspace.companion => CompanionColors.accent,
+    final (fill, onFill, textTint) = switch (workspace) {
+      UserWorkspace.player => (
+        OriginColors.signal,
+        OriginColors.ink,
+        OriginColors.accent,
+      ),
+      UserWorkspace.companion => (
+        CompanionColors.accent,
+        Colors.white,
+        CompanionColors.accentDeep,
+      ),
     };
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
-        onTap: selected ? null : onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(5),
-          ),
+      child: TactilePressScale(
+        pressedScale: 0.96,
+        enabled: !selected && onTap != null,
+        child: InkWell(
+          onTap: selected ? null : onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? fill : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: selected && workspace == UserWorkspace.player
+                  ? Border.all(color: OriginColors.limeBorder)
+                  : null,
+            ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -256,10 +294,10 @@ class _WorkspaceOption extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: selected
-                      ? OriginColors.bgDeep
+                      ? onFill
                       : onTap == null
                       ? OriginColors.muted
-                      : accent,
+                      : textTint,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -267,12 +305,13 @@ class _WorkspaceOption extends StatelessWidget {
                 const SizedBox(width: 4),
                 Icon(
                   Icons.verified_rounded,
-                  color: selected ? OriginColors.bgDeep : accent,
+                  color: selected ? onFill : textTint,
                   size: 15,
                 ),
               ],
             ],
           ),
+        ),
         ),
       ),
     );
@@ -302,20 +341,24 @@ class ProfileAccountPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isPlayerLime = accent == OriginColors.accent;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardGlass,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withValues(alpha: .52)),
-        boxShadow: [
-          const BoxShadow(
-            color: Color(0x5204090D),
-            blurRadius: 18,
-            offset: Offset(0, 8),
+        color: OriginColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isPlayerLime
+              ? OriginColors.limeSoftBorder
+              : CompanionColors.softBorder,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
-          BoxShadow(color: accent.withValues(alpha: .12), blurRadius: 18),
         ],
       ),
       child: Column(
@@ -340,7 +383,7 @@ class ProfileAccountPanel extends StatelessWidget {
           Text(
             '$balance',
             style: const TextStyle(
-              color: Colors.white,
+              color: OriginColors.text,
               fontSize: 34,
               height: 1.05,
               fontWeight: FontWeight.w900,
@@ -403,14 +446,26 @@ class ProfileMenuAction extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.pillBg,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+                color: accent == OriginColors.accent
+                    ? OriginColors.limeSoft
+                    : CompanionColors.soft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: accent == OriginColors.accent
+                      ? OriginColors.limeSoftBorder
+                      : CompanionColors.softBorder,
+                ),
               ),
-              child: Icon(icon, color: accent, size: 20),
+              child: Icon(
+                icon,
+                color: accent == OriginColors.accent
+                    ? OriginColors.accentDeep
+                    : CompanionColors.accentDeep,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -419,7 +474,10 @@ class ProfileMenuAction extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(
+                      color: OriginColors.text,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(

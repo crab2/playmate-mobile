@@ -34,16 +34,16 @@ void drawFindScene(Canvas canvas, Size size, GameBackdropMotion motion) {
     startFrac: Offset(-0.18 + channelShift, 0.26),
     endFrac: Offset(1.16 + channelShift, 0.11),
     archHeightFrac: 0.08,
-    depthSpreadFrac: 0.16,
-    cols: 30,
-    rows: 8,
-    meshAlpha: 0.050,
-    dotAlpha: 0.19,
-    dotBaseSize: 1.32,
+    depthSpreadFrac: 0.15,
+    cols: 24,
+    rows: 7,
+    meshAlpha: 0.020,
+    dotAlpha: 0.068,
+    dotBaseSize: 1.18,
     waveFrequency: 4.5,
-    waveAmplitude: 6.2,
+    waveAmplitude: 5.5,
     phaseOffset: channel * 0.85,
-    ridgeGlowAlpha: 0.032,
+    ridgeGlowAlpha: 0.015,
     denseSubDots: false,
   );
 
@@ -56,21 +56,21 @@ void drawFindScene(Canvas canvas, Size size, GameBackdropMotion motion) {
     troughColor: trough,
     startFrac: Offset(-0.18 + channelShift, 0.84),
     endFrac: Offset(1.18 + channelShift, 0.44),
-    archHeightFrac: 0.17,
-    depthSpreadFrac: 0.30,
-    cols: 38,
-    rows: 14,
-    meshAlpha: 0.085,
-    dotAlpha: 0.34,
-    dotBaseSize: 1.54,
+    archHeightFrac: 0.16,
+    depthSpreadFrac: 0.28,
+    cols: 32,
+    rows: 11,
+    meshAlpha: 0.030,
+    dotAlpha: 0.105,
+    dotBaseSize: 1.32,
     waveFrequency: 5.1,
-    waveAmplitude: 8.8,
+    waveAmplitude: 7.8,
     phaseOffset: 0.6 + channel * 0.9,
-    ridgeGlowAlpha: 0.055,
-    denseSubDots: true,
+    ridgeGlowAlpha: 0.024,
+    denseSubDots: false,
   );
 
-  drawSoftReadingMask(canvas, size, centerAlpha: 0.26, edgeAlpha: 0.24);
+  drawSoftReadingMask(canvas, size, centerAlpha: 0.34, edgeAlpha: 0.28);
   drawSubtlePointerRipple(
     canvas,
     size,
@@ -82,21 +82,21 @@ void drawFindScene(Canvas canvas, Size size, GameBackdropMotion motion) {
 }
 
 Color _channelRidgeColor(double channel) {
-  const supportMint = Color(0xFF42C4AA);
-  const serviceCyanLime = Color(0xFF6FB392);
-  const companionViolet = Color(0xFF8373EB);
+  const supportMint = Color(0xFF0D9488);
+  const serviceLime = Color(0xFF65A30D);
+  const companionViolet = Color(0xFF7C3AED);
   if (channel <= 1.0) {
-    return Color.lerp(supportMint, serviceCyanLime, channel)!;
+    return Color.lerp(supportMint, serviceLime, channel)!;
   }
-  return Color.lerp(serviceCyanLime, companionViolet, channel - 1.0)!;
+  return Color.lerp(serviceLime, companionViolet, channel - 1.0)!;
 }
 
 Color _channelTroughColor(double channel) {
-  const supportBlue = Color(0xFF3A6DD4);
-  const serviceIndigo = Color(0xFF4767CC);
-  const companionRose = Color(0xFF984B7E);
+  const supportSky = Color(0xFF38BDF8);
+  const serviceMint = Color(0xFF14B8A6);
+  const companionLavender = Color(0xFFA78BFA);
   if (channel <= 1.0) {
-    return Color.lerp(supportBlue, serviceIndigo, channel)!;
+    return Color.lerp(supportSky, serviceMint, channel)!;
   }
-  return Color.lerp(serviceIndigo, companionRose, channel - 1.0)!;
+  return Color.lerp(serviceMint, companionLavender, channel - 1.0)!;
 }

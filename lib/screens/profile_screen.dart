@@ -88,12 +88,12 @@ class ProfileScreen extends StatelessWidget {
                       label: Text(state.isLive ? '退出登录' : '退出当前身份'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: OriginColors.danger,
-                        backgroundColor: OriginColors.danger.withValues(
-                          alpha: .06,
+                        backgroundColor: OriginColors.dangerSoft,
+                        side: const BorderSide(
+                          color: OriginColors.dangerBorder,
                         ),
-                        side: const BorderSide(color: Color(0x66FF6B7A)),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                     ),
@@ -171,9 +171,16 @@ class _ProfileCardGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardGlass,
-        borderRadius: BorderRadius.circular(12),
+        color: OriginColors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
@@ -188,23 +195,18 @@ class _LoginPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: TwitchDiscoveryColors.violet.withValues(alpha: .55),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AssetPlate(asset: 'assets/icons/account.png', size: 62),
-          const SizedBox(height: 13),
           Text('登录俱乐部账号', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 6),
-          const Text('登录后查看会员等级、账户余额与会员卡', textAlign: TextAlign.center),
-          const SizedBox(height: 18),
+          const Text(
+            '登录后查看会员等级、账户余额与会员卡',
+            style: TextStyle(color: OriginColors.secondary, fontSize: 13),
+          ),
+          const SizedBox(height: 20),
           PrimaryButton(
             label: '登录 / 注册',
             icon: Icons.login_rounded,
@@ -231,13 +233,22 @@ class _BindingPanelState extends State<_BindingPanel> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: TwitchDiscoveryColors.violet.withValues(alpha: .55),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [OriginColors.limeWash, OriginColors.surface],
         ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: OriginColors.limeSoftBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         children: [

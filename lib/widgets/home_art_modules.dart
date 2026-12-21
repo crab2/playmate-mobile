@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../core/theme.dart';
 import '../features/ranking/ranking_models.dart';
-import 'ranking_art_widgets.dart';
+import 'discovery_interactions.dart';
 
 export 'home_ranking_dual_row.dart';
 
-/// 首页顶部广告 Banner 轮播模块（使用定制电竞/黑金美术底图）。
+/// 首页顶部活动主推 Banner 轮播模块（扁平无描边无投影电竞海报风格）：
+/// - 全幅高饱和度 3D 电竞海报底图 + 背景巨幅英文水印 + 取景角标大字标题；
+/// - 模块无外描边、无投影阴影，底部居中极简分页指示点。
 class HomePromoBannerCarousel extends StatefulWidget {
   const HomePromoBannerCarousel({
     super.key,
     required this.ads,
     required this.onTapAd,
-    this.height = 146,
+    this.height = 126,
   });
 
   final List<HomePromoAd> ads;
@@ -35,6 +37,16 @@ class _HomePromoBannerCarouselState extends State<HomePromoBannerCarousel> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final ad in widget.ads) {
+      if (ad.artAsset.isNotEmpty) {
+        precacheImage(AssetImage(ad.artAsset), context);
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -52,28 +64,14 @@ class _HomePromoBannerCarouselState extends State<HomePromoBannerCarousel> {
   @override
   Widget build(BuildContext context) {
     if (widget.ads.isEmpty) return const SizedBox.shrink();
-    final activeAd = widget.ads[_currentIndex.clamp(0, widget.ads.length - 1)];
+    final safeIdx = _currentIndex.clamp(0, widget.ads.length - 1);
 
-    return Container(
+    return SizedBox(
       key: const Key('home-promo-banner-module'),
       height: widget.height,
       width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: activeAd.accentColor.withValues(alpha: .42),
-          width: 1.1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: activeAd.accentColor.withValues(alpha: .16),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(14),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -84,7 +82,7 @@ class _HomePromoBannerCarouselState extends State<HomePromoBannerCarousel> {
               onPageChanged: (index) => setState(() => _currentIndex = index),
               itemBuilder: (context, index) {
                 final ad = widget.ads[index];
-                return _PromoBannerSlide(
+                return _PromoBannerPosterSlide(
                   ad: ad,
                   index: index,
                   onTap: () => widget.onTapAd(ad),
@@ -93,44 +91,33 @@ class _HomePromoBannerCarouselState extends State<HomePromoBannerCarousel> {
             ),
             if (widget.ads.length > 1)
               Positioned(
-                right: 12,
-                bottom: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xB8070B10),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: .14),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < widget.ads.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 5),
-                        GestureDetector(
-                          key: Key('home-promo-dot-$i'),
-                          onTap: () => _jumpTo(i),
-                          behavior: HitTestBehavior.opaque,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: i == _currentIndex ? 16 : 6,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: i == _currentIndex
-                                  ? activeAd.accentColor
-                                  : Colors.white.withValues(alpha: .35),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
+                left: 0,
+                right: 0,
+                bottom: 8,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < widget.ads.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 5),
+                      GestureDetector(
+                        key: Key('home-promo-dot-$i'),
+                        onTap: () => _jumpTo(i),
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          width: i == safeIdx ? 15 : 5,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: i == safeIdx
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.42),
+                            borderRadius: BorderRadius.circular(999),
                           ),
                         ),
-                      ],
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
           ],
@@ -140,8 +127,8 @@ class _HomePromoBannerCarouselState extends State<HomePromoBannerCarousel> {
   }
 }
 
-class _PromoBannerSlide extends StatelessWidget {
-  const _PromoBannerSlide({
+class _PromoBannerPosterSlide extends StatelessWidget {
+  const _PromoBannerPosterSlide({
     required this.ad,
     required this.index,
     required this.onTap,
@@ -153,170 +140,257 @@ class _PromoBannerSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: Key('home-promo-slide-$index'),
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ArtBackdropLayer(
-              asset: ad.artAsset,
-              fallbackColors: [
-                const Color(0xFF0A0F18),
-                ad.secondaryColor.withValues(alpha: .36),
-                const Color(0xFF070B10),
-              ],
-              scrimColors: const [
-                Color(0xEE070B10),
-                Color(0xC8070B10),
-                Color(0x38070B10),
-              ],
-              scrimStops: const [0, .54, 1],
-              alignment: Alignment.centerRight,
-              imageOpacity: 0.94,
-            ),
-            CustomPaint(
-              painter: TacticalStageOverlayPainter(
-                primaryGlow: ad.accentColor,
-                secondaryGlow: ad.secondaryColor,
-                diamondLattice: index == 1,
+    final (
+      fallbackGradient,
+      scrimColor,
+      kickerColor,
+      watermarkText,
+    ) = switch (index % 3) {
+      0 => (
+        const [Color(0xFF065F46), Color(0xFF15803D), Color(0xFF65A30D)],
+        const Color(0xFF053B2B),
+        const Color(0xFFD9F99D),
+        'ORIGIN ACE',
+      ),
+      1 => (
+        const [Color(0xFF9A3412), Color(0xFFC2410C), Color(0xFFD97706)],
+        const Color(0xFF6E2109),
+        const Color(0xFFFEF08A),
+        'VIP HONOR',
+      ),
+      _ => (
+        const [Color(0xFF0F766E), Color(0xFF0284C7), Color(0xFF14B8A6)],
+        const Color(0xFF0A4A5C),
+        const Color(0xFF99F6E4),
+        'FAST SQUAD',
+      ),
+    };
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth < 330 || constraints.maxHeight < 116;
+        final rightReserve = (constraints.maxWidth * 0.35).clamp(96.0, 178.0);
+
+        return TactilePressScale(
+          pressedScale: 0.988,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: fallbackGradient,
+                  ),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(15, 13, 15, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ad.accentColor.withValues(alpha: .18),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: ad.accentColor.withValues(alpha: .65),
-                          ),
-                        ),
-                        child: Text(
-                          ad.tag,
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: Image.asset(
+                    ad.artAsset,
+                    key: Key('home-promo-banner-art-$index'),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerRight,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+              // 左侧扁平海报暗调托底，保证纯白取景框大标题高对比醒目
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          scrimColor.withValues(alpha: 0.54),
+                          scrimColor.withValues(alpha: 0.22),
+                          scrimColor.withValues(alpha: 0.0),
+                        ],
+                        stops: const [0.0, 0.54, 0.76],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // 海报背景巨幅英文水印层
+              Positioned(
+                left: 10,
+                top: -4,
+                right: 10,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      watermarkText,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        fontSize: compact ? 38 : 46,
+                        height: 1.0,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: Key('home-promo-slide-$index'),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onTap();
+                  },
+                  splashColor: Colors.white.withValues(alpha: 0.10),
+                  highlightColor: Colors.white.withValues(alpha: 0.05),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 14 : 18,
+                      compact ? 10 : 12,
+                      rightReserve,
+                      compact ? 16 : 18,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${ad.tag}  ·  ${ad.ctaLabel} ›',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: ad.accentColor,
-                            fontSize: 10,
-                            height: 1.1,
-                            fontWeight: FontWeight.w900,
+                            color: kickerColor,
+                            fontSize: compact ? 10 : 11,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
+                        SizedBox(height: compact ? 5 : 6),
+                        _BracketFramedHeadline(
+                          title: ad.title,
+                          compact: compact,
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x99070B10),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: .16),
-                          ),
-                        ),
-                        child: const Text(
-                          '精选活动',
-                          style: TextStyle(
-                            color: OriginColors.secondary,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  FractionallySizedBox(
-                    widthFactor: 0.72,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          ad.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            height: 1.15,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: compact ? 5 : 6),
                         Text(
                           ad.subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFD2DDD9),
-                            fontSize: 11.5,
-                            height: 1.25,
-                            fontWeight: FontWeight.w600,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.86),
+                            fontSize: compact ? 9.5 : 10.5,
+                            height: 1.2,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ad.accentColor,
-                      borderRadius: BorderRadius.circular(7),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ad.accentColor.withValues(alpha: .32),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          ad.ctaLabel,
-                          style: const TextStyle(
-                            color: OriginColors.bgDeep,
-                            fontSize: 11,
-                            height: 1.1,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 13,
-                          color: OriginColors.bgDeep,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 赛事海报四角取景框大字标题（对标赛事海报 `[ 全民争霸赛 ]` 视觉符号，纯扁平无阴影）。
+class _BracketFramedHeadline extends StatelessWidget {
+  const _BracketFramedHeadline({
+    required this.title,
+    required this.compact,
+  });
+
+  final String title;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: const _CornerBracketsPainter(),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 10,
+          vertical: compact ? 3.5 : 4.5,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            title,
+            maxLines: 1,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: compact ? 16.5 : 19.5,
+              height: 1.12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.2,
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _CornerBracketsPainter extends CustomPainter {
+  const _CornerBracketsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.92)
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+
+    const arm = 6.5;
+    final w = size.width;
+    final h = size.height;
+
+    // 左上
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, arm)
+        ..lineTo(0, 0)
+        ..lineTo(arm, 0),
+      paint,
+    );
+    // 右上
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - arm, 0)
+        ..lineTo(w, 0)
+        ..lineTo(w, arm),
+      paint,
+    );
+    // 左下
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h - arm)
+        ..lineTo(0, h)
+        ..lineTo(arm, h),
+      paint,
+    );
+    // 右下
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - arm, h)
+        ..lineTo(w, h)
+        ..lineTo(w, h - arm),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CornerBracketsPainter oldDelegate) => false;
 }

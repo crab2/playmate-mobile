@@ -5,7 +5,6 @@ import '../core/companion_workspace_models.dart';
 import '../core/theme.dart';
 import '../widgets/companion_ui.dart';
 import '../widgets/origin_ui.dart';
-import '../widgets/twitch_discovery_ui.dart';
 import 'voice_room_screen.dart';
 
 class CompanionFulfillmentScreen extends StatefulWidget {
@@ -116,7 +115,7 @@ class _CompanionFulfillmentScreenState
       CompanionOrderStage.inProgress => CompanionOrderCard(
         order: order,
         statusLabel: order.statusLabel ?? '服务中',
-        statusColor: TwitchDiscoveryColors.violetText,
+        statusColor: CompanionColors.accent,
         secondaryLabel: '完成服务',
         onSecondary: () => _confirmCompletion(context, state, order),
         primaryLabel: '进入订单语音',

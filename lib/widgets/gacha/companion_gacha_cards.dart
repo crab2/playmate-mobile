@@ -137,19 +137,11 @@ class MysteryGachaCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           child: Container(
             decoration: BoxDecoration(
+              color: OriginColors.surface,
               borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  const Color(0xFF171C28),
-                  const Color(0xFF0D121B),
-                  secondaryColor.withValues(alpha: 0.14),
-                ],
-              ),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 1.0,
+                color: const Color(0xFFE5E5EA),
+                width: 0.5,
               ),
             ),
             child: ClipRRect(
@@ -169,15 +161,20 @@ class MysteryGachaCard extends StatelessWidget {
                       height: 48,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: accentColor.withValues(alpha: 0.14),
+                        color: accentColor.withValues(alpha: 0.16),
                         border: Border.all(
-                          color: accentColor.withValues(alpha: 0.42),
+                          color: accentColor.computeLuminance() > 0.55
+                              ? Color.lerp(accentColor, OriginColors.ink, 0.35)!
+                                    .withValues(alpha: 0.45)
+                              : accentColor.withValues(alpha: 0.42),
                           width: 1.0,
                         ),
                       ),
                       child: Icon(
                         Icons.auto_awesome_rounded,
-                        color: accentColor.withValues(alpha: 0.92),
+                        color: accentColor.computeLuminance() > 0.55
+                            ? Color.lerp(accentColor, OriginColors.ink, 0.42)
+                            : accentColor.withValues(alpha: 0.92),
                         size: 20,
                       ),
                     ),
@@ -232,7 +229,7 @@ class RevealedCompanionGachaCard extends StatelessWidget {
 
     final metaParts = <String>[
       if (companion.games.isNotEmpty) companion.games.first,
-      '${companion.rating.toStringAsFixed(1)}★',
+      if (companion.rating > 0) '${companion.rating.toStringAsFixed(1)}★',
       if (companion.specialties.isNotEmpty) companion.specialties.first,
     ];
     final metaLine = metaParts.join(' · ');
@@ -240,7 +237,7 @@ class RevealedCompanionGachaCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: isFocused
-          ? '${companion.name}，${companion.statusLabel}，$matchPercent% 契合，评分 ${companion.rating}，点击查看主页'
+          ? '${companion.name}，${companion.statusLabel}，$matchPercent% 契合${companion.rating > 0 ? '，评分 ${companion.rating}' : ''}，点击查看主页'
           : '${companion.name}，点击切换为当前推荐卡片',
       child: SizedBox(
         height: cardHeight,
@@ -248,103 +245,88 @@ class RevealedCompanionGachaCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             child: Container(
               decoration: BoxDecoration(
+                color: OriginColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: Color.lerp(
-                    Colors.white.withValues(alpha: 0.12),
-                    Color.lerp(Colors.white, prompt.accentColor, 0.22)!
-                        .withValues(alpha: 0.30),
+                    const Color(0xFFE5E5EA),
+                    const Color(0xFFD1D1D6),
                     focusT,
                   )!,
-                  width: 1.0,
+                  width: 0.5 + focusT * 0.5,
                 ),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(19),
-                child: Stack(
-                  fit: StackFit.expand,
+                borderRadius: BorderRadius.circular(19.5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    OriginMedia.forCompanion(
-                      companion,
-                      alignment: const Alignment(0, -0.22),
-                    ),
-                    // 底部自然渐隐暗幕，保障文字清晰且不遮挡人物主体
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0x18070B10),
-                            Colors.transparent,
-                            Color(0xBA080C12),
-                            Color(0xF5070B10),
-                          ],
-                          stops: [0.0, 0.45, 0.78, 1.0],
-                        ),
-                      ),
-                    ),
-                    // 左上角克制磨砂状态胶囊（随滑入焦点平滑浮现）
-                    if (badgeOpacity > 0.01)
-                      Positioned(
-                        left: 12,
-                        top: 12,
-                        child: Opacity(
-                          opacity: badgeOpacity,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x9E0B1016),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.12),
-                                width: 0.8,
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          OriginMedia.forCompanion(
+                            companion,
+                            alignment: const Alignment(0, -0.22),
+                          ),
+                          // 左上角扁平状态胶囊（随滑入焦点平滑浮现）
+                          if (badgeOpacity > 0.01)
+                            Positioned(
+                              left: 12,
+                              top: 12,
+                              child: Opacity(
+                                opacity: badgeOpacity,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: OriginColors.surface,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          color: statusDotColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        companion.statusLabel,
+                                        style: const TextStyle(
+                                          color: Color(0xFF1C1C1E),
+                                          fontSize: 11,
+                                          height: 1.05,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: statusDotColor,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  companion.statusLabel,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    height: 1.05,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                        ],
                       ),
-                    // 底部极简 2 行核心信息：姓名 + 契合度 / 游戏 · 评分 · 专长
-                    Positioned(
-                      left: 14,
-                      right: 14,
-                      bottom: 14,
+                    ),
+                    // 底部纯白扁平信息栏：姓名 + 契合度 / 游戏 · 评分 · 专长
+                    Container(
+                      color: OriginColors.surface,
+                      padding: const EdgeInsets.fromLTRB(13, 10, 13, 11),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(
                                 child: Text(
@@ -352,10 +334,11 @@ class RevealedCompanionGachaCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15 + focusT * 4,
+                                    color: const Color(0xFF1C1C1E),
+                                    fontSize: 14.5 + focusT * 2.5,
                                     height: 1.15,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.25,
                                   ),
                                 ),
                               ),
@@ -363,34 +346,42 @@ class RevealedCompanionGachaCard extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Opacity(
                                   opacity: badgeOpacity,
-                                  child: Text(
-                                    '$matchPercent% 契合',
-                                    style: TextStyle(
-                                      color: prompt.accentColor,
-                                      fontSize: 12.5,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEFF9D1),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '$matchPercent% 契合',
+                                      style: const TextStyle(
+                                        color: OriginColors.accentDeep,
+                                        fontSize: 10.5,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ],
                             ],
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 3.5),
                           Text(
                             metaLine,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: OriginColors.secondary.withValues(
-                                alpha: 0.74 + focusT * 0.18,
-                              ),
-                              fontSize: 10.5 + focusT * 1.5,
+                              color: const Color(0xFF636366),
+                              fontSize: 10.5 + focusT * 1.0,
                               height: 1.2,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w400,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],

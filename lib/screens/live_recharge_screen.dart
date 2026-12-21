@@ -327,16 +327,14 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xDC1B2219), Color(0xDC111822)],
+              colors: [OriginColors.surface, Color(0xFFF6FDE4)],
             ),
-            border: Border.all(
-              color: OriginColors.signal.withValues(alpha: .52),
-            ),
-            boxShadow: [
+            border: Border.all(color: OriginColors.limeSoftBorder),
+            boxShadow: const [
               BoxShadow(
-                color: OriginColors.signal.withValues(alpha: .10),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
+                color: OriginColors.cardShadow,
+                blurRadius: 14,
+                offset: Offset(0, 5),
               ),
             ],
           ),
@@ -346,15 +344,13 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: OriginColors.signal.withValues(alpha: .16),
+                  color: OriginColors.limeSoft,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: OriginColors.signal.withValues(alpha: .52),
-                  ),
+                  border: Border.all(color: OriginColors.limeSoftBorder),
                 ),
                 child: const Icon(
                   Icons.diamond_rounded,
-                  color: OriginColors.signal,
+                  color: OriginColors.accent,
                   size: 24,
                 ),
               ),
@@ -375,7 +371,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                     Text(
                       '${club.playerAvailableBalance ?? '—'} ${club.playerCurrencyName}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -431,7 +427,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
       children: [
         const TwitchSectionHeader(
           title: '充值金额与方式',
-          accent: OriginColors.signal,
+          accent: OriginColors.accent,
           padding: EdgeInsets.only(top: 2, bottom: 10),
         ),
         TwitchCard(
@@ -446,7 +442,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                   decimal: true,
                 ),
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -468,7 +464,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                         label: '¥$preset',
                         selected: _amount.text.trim() == preset,
                         selectedColor: OriginColors.signal,
-                        selectedTextColor: OriginColors.bgDeep,
+                        selectedTextColor: OriginColors.ink,
                         onTap: () => setState(() => _amount.text = preset),
                       ),
                   ],
@@ -492,7 +488,8 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                     TwitchCategoryPill(
                       label: wallet.label,
                       selected: _wallet == wallet,
-                      selectedColor: TwitchDiscoveryColors.violet,
+                      selectedColor: OriginColors.signal,
+                      selectedTextColor: OriginColors.ink,
                       onTap: canEdit
                           ? () => setState(() => _wallet = wallet)
                           : () {},
@@ -538,7 +535,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
       borderColor: status == RechargeStatus.paid
           ? OriginColors.success.withValues(alpha: .55)
           : pending
-          ? OriginColors.signal.withValues(alpha: .55)
+          ? OriginColors.limeSoftBorder
           : TwitchDiscoveryColors.pillBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -549,7 +546,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                 child: Text(
                   '充值进度',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 16.5,
                     fontWeight: FontWeight.w900,
                   ),
@@ -573,7 +570,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                   Text(
                     '支付金额 ¥${formatRechargeFen(fen)}${order.wallet == null ? '' : ' · ${order.wallet!.label}'}',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: OriginColors.text,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       fontFeatures: [FontFeature.tabularFigures()],
@@ -595,7 +592,7 @@ class _LiveRechargePanelState extends State<LiveRechargePanel>
                   Text(
                     '已到账 $arrival $currency',
                     style: const TextStyle(
-                      color: OriginColors.signal,
+                      color: OriginColors.accent,
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
                       fontFeatures: [FontFeature.tabularFigures()],

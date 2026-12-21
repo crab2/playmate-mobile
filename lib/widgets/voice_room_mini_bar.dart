@@ -69,12 +69,15 @@ class _VoiceRoomMiniBarState extends State<VoiceRoomMiniBar> {
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
               colors: [
-                accent.withValues(alpha: .14),
-                TwitchDiscoveryColors.cardBg,
+                Color.alphaBlend(
+                  accent.withValues(alpha: .08),
+                  OriginColors.surface,
+                ),
+                OriginColors.surface,
               ],
             ),
             border: Border(
-              top: BorderSide(color: accent.withValues(alpha: .55)),
+              top: BorderSide(color: accent.withValues(alpha: .35)),
             ),
           ),
           child: Row(
@@ -108,7 +111,7 @@ class _VoiceRoomMiniBarState extends State<VoiceRoomMiniBar> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w900,
                       ),

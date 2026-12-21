@@ -47,25 +47,19 @@ class CompanionListItemCard extends StatelessWidget {
         color: Colors.transparent,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: online
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [OriginColors.raised, TwitchDiscoveryColors.cardBg],
-                  )
-                : null,
-            color: online ? null : TwitchDiscoveryColors.cardBg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: online
-                  ? TwitchDiscoveryColors.violet.withValues(alpha: .28)
-                  : OriginColors.border,
-            ),
+            color: OriginColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: OriginColors.border),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x3804090D),
-                blurRadius: 12,
+                color: OriginColors.cardShadow,
+                blurRadius: 14,
                 offset: Offset(0, 4),
+              ),
+              BoxShadow(
+                color: OriginColors.cardShadowSoft,
+                blurRadius: 3,
+                offset: Offset(0, 1),
               ),
             ],
           ),
@@ -74,7 +68,7 @@ class CompanionListItemCard extends StatelessWidget {
               HapticFeedback.selectionClick();
               onTap();
             },
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
               child: LayoutBuilder(
@@ -102,13 +96,13 @@ class CompanionListItemCard extends StatelessWidget {
                                         'companion-avatar-${companion.id}',
                                       ),
                                       decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(13),
                                         border: Border.all(
                                           color: OriginColors.border,
                                         ),
                                       ),
                                       child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(9),
+                                        borderRadius: BorderRadius.circular(12),
                                         child: OriginMedia.forCompanion(
                                           companion,
                                           fit: BoxFit.cover,
@@ -175,9 +169,8 @@ class CompanionListItemCard extends StatelessWidget {
                                                 const SizedBox(width: 4),
                                                 const Icon(
                                                   Icons.verified_rounded,
-                                                  size: 14,
-                                                  color: TwitchDiscoveryColors
-                                                      .violetText,
+                                                  size: 14.5,
+                                                  color: OriginColors.info,
                                                 ),
                                               ],
                                             ],
@@ -193,7 +186,7 @@ class CompanionListItemCard extends StatelessWidget {
                                           style: TextStyle(
                                             color: price == null || !online
                                                 ? OriginColors.secondary
-                                                : OriginColors.signal,
+                                                : OriginColors.accentDeep,
                                             fontSize: 14.5,
                                             fontWeight: FontWeight.w900,
                                             fontFeatures: const [
@@ -203,25 +196,30 @@ class CompanionListItemCard extends StatelessWidget {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 4.5),
                                     Row(
                                       children: [
                                         Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
+                                            horizontal: 7,
+                                            vertical: 2.5,
                                           ),
                                           decoration: BoxDecoration(
                                             color: online
-                                                ? OriginColors.info.withValues(
-                                                    alpha: .15,
-                                                  )
+                                                ? OriginColors.infoSoft
                                                 : busy
-                                                ? OriginColors.warning
-                                                      .withValues(alpha: .14)
-                                                : TwitchDiscoveryColors.pillBg,
+                                                ? OriginColors.warningSoft
+                                                : OriginColors.raised,
                                             borderRadius: BorderRadius.circular(
-                                              4,
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: online
+                                                  ? OriginColors.infoBorder
+                                                  : busy
+                                                  ? OriginColors.warningBorder
+                                                  : OriginColors.border,
+                                              width: 0.8,
                                             ),
                                           ),
                                           child: Text(
@@ -230,7 +228,7 @@ class CompanionListItemCard extends StatelessWidget {
                                                 : companion.statusLabel,
                                             style: TextStyle(
                                               color: online
-                                                  ? OriginColors.info
+                                                  ? OriginColors.infoDeep
                                                   : busy
                                                   ? OriginColors.warning
                                                   : OriginColors.muted,
@@ -334,14 +332,13 @@ class CompanionListItemCard extends StatelessWidget {
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 6.5,
-                                                    vertical: 2,
+                                                    horizontal: 7.5,
+                                                    vertical: 2.5,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: TwitchDiscoveryColors
-                                                    .pillBg,
+                                                color: OriginColors.raised,
                                                 borderRadius:
-                                                    BorderRadius.circular(4),
+                                                    BorderRadius.circular(999),
                                               ),
                                               child: Text(
                                                 item,
@@ -410,7 +407,7 @@ class CompanionListItemCard extends StatelessWidget {
                                               ),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
-                                                    BorderRadius.circular(8),
+                                                    BorderRadius.circular(11),
                                               ),
                                               textStyle: const TextStyle(
                                                 fontSize: 12,
@@ -463,17 +460,16 @@ class CompanionListItemCard extends StatelessWidget {
                                                   ? OriginColors.signal
                                                   : OriginColors.raised,
                                               foregroundColor: online
-                                                  ? OriginColors.bgDeep
+                                                  ? OriginColors.ink
                                                   : OriginColors.secondary,
-                                              side: online
-                                                  ? null
-                                                  : const BorderSide(
-                                                      color:
-                                                          OriginColors.border,
-                                                    ),
+                                              side: BorderSide(
+                                                color: online
+                                                    ? OriginColors.limeBorder
+                                                    : OriginColors.border,
+                                              ),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
-                                                    BorderRadius.circular(8),
+                                                    BorderRadius.circular(11),
                                               ),
                                               textStyle: const TextStyle(
                                                 fontSize: 12,

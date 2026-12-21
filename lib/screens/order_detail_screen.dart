@@ -104,8 +104,8 @@ class _OrderDetailContent extends StatelessWidget {
   Color _heroAccent(OrderTone tone, String status) {
     if (status == '服务中') return OriginColors.info;
     return switch (tone) {
-      OrderTone.warning => OriginColors.signal,
-      OrderTone.accent => OriginColors.signal,
+      OrderTone.warning => OriginColors.warning,
+      OrderTone.accent => OriginColors.accent,
       OrderTone.success => OriginColors.success,
       OrderTone.danger => OriginColors.danger,
       OrderTone.muted => OriginColors.secondary,
@@ -151,7 +151,7 @@ class _OrderDetailContent extends StatelessWidget {
       body: OrderMatchingMotionScope(
         active: isMatching,
         child: RefreshIndicator(
-          color: OriginColors.signal,
+          color: OriginColors.accent,
           onRefresh: () async {
             try {
               await state.refreshOrder(order.id);
@@ -185,16 +185,16 @@ class _OrderDetailContent extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: const Alignment(0.45, 0.7),
                       colors: [
-                        accent.withValues(alpha: .11),
-                        const Color(0xFF111822),
+                        accent.withValues(alpha: .10),
+                        OriginColors.surface,
                       ],
                     ),
-                    border: Border.all(color: accent.withValues(alpha: .25)),
+                    border: Border.all(color: accent.withValues(alpha: .28)),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x6604090D),
-                        blurRadius: 16,
-                        offset: Offset(0, 8),
+                        color: OriginColors.cardShadow,
+                        blurRadius: 14,
+                        offset: Offset(0, 5),
                       ),
                     ],
                   ),
@@ -285,9 +285,16 @@ class _OrderDetailContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFF111822),
+                color: OriginColors.surface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0x12FFFFFF)),
+                border: Border.all(color: OriginColors.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,13 +366,20 @@ class _OrderDetailContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: OriginColors.raised,
+                color: OriginColors.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: order.status == '待支付'
-                      ? OriginColors.signal.withValues(alpha: .24)
-                      : const Color(0x12FFFFFF),
+                      ? OriginColors.limeSoftBorder
+                      : OriginColors.border,
                 ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +417,7 @@ class _OrderDetailContent extends StatelessWidget {
                                   TextSpan(
                                     text: '${order.amount}',
                                     style: const TextStyle(
-                                      color: OriginColors.signal,
+                                      color: OriginColors.accent,
                                       fontSize: 26,
                                       fontWeight: FontWeight.w900,
                                       fontFeatures: [
@@ -457,9 +471,16 @@ class _OrderDetailContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF111822),
+                color: OriginColors.surface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0x12FFFFFF)),
+                border: Border.all(color: OriginColors.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 key: const Key('order-progress-list'),
@@ -484,9 +505,9 @@ class _OrderDetailContent extends StatelessWidget {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: TwitchDiscoveryColors.deckSurface,
+                  color: OriginColors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0x0BFFFFFF)),
+                  border: Border.all(color: OriginColors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -515,9 +536,16 @@ class _OrderDetailContent extends StatelessWidget {
               color: Colors.transparent,
               child: Ink(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111822),
+                  color: OriginColors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0x0FFFFFFF)),
+                  border: Border.all(color: OriginColors.border),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: OriginColors.cardShadow,
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: InkWell(
                   onTap: () =>
@@ -753,7 +781,7 @@ class _OrderDetailContent extends StatelessWidget {
               decoration: BoxDecoration(
                 color: TwitchDiscoveryColors.pillBg,
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: const Color(0x14FFFFFF)),
+                border: Border.all(color: OriginColors.border),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -794,7 +822,7 @@ class _OrderDetailContent extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               backgroundColor: TwitchDiscoveryColors.pillBg,
               foregroundColor: OriginColors.text,
-              side: const BorderSide(color: Color(0x14FFFFFF)),
+              side: const BorderSide(color: OriginColors.border),
               textStyle: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
@@ -960,7 +988,7 @@ class _OrderDetailContent extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.fact_check_rounded, color: OriginColors.signal),
+        icon: const Icon(Icons.fact_check_rounded, color: OriginColors.accent),
         title: const Text('确认验收通过？'),
         content: const Text('确认后订单将完成，若服务存在问题，请先联系订单客服。'),
         actions: [
@@ -1072,7 +1100,7 @@ class _DetailSectionHeader extends StatelessWidget {
             width: 3,
             height: 14,
             decoration: BoxDecoration(
-              color: OriginColors.signal,
+              color: OriginColors.accent,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
@@ -1106,7 +1134,7 @@ class _DetailStatusBadge extends StatelessWidget {
     if (inService) return OriginColors.info;
     return switch (tone) {
       OrderTone.warning => OriginColors.warning,
-      OrderTone.accent => OriginColors.signal,
+      OrderTone.accent => OriginColors.accent,
       OrderTone.success => OriginColors.success,
       OrderTone.danger => OriginColors.danger,
       OrderTone.muted => OriginColors.secondary,
@@ -1179,7 +1207,7 @@ class _DetailInfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: showDivider
           ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0x0DFFFFFF))),
+              border: Border(bottom: BorderSide(color: OriginColors.divider)),
             )
           : null,
       child: Row(
@@ -1243,7 +1271,7 @@ class _TimelineItem extends StatelessWidget {
     };
     final titleColor = switch (state) {
       _TimelineItemState.completed => OriginColors.text,
-      _TimelineItemState.current => OriginColors.signal,
+      _TimelineItemState.current => OriginColors.accent,
       _TimelineItemState.upcoming => OriginColors.muted,
     };
     final descriptionColor = state == _TimelineItemState.upcoming
@@ -1271,8 +1299,8 @@ class _TimelineItem extends StatelessWidget {
                       child: Container(
                         width: 1.5,
                         color: state == _TimelineItemState.completed
-                            ? OriginColors.signal.withValues(alpha: .55)
-                            : const Color(0xFF232E3C),
+                            ? OriginColors.accent.withValues(alpha: .48)
+                            : OriginColors.divider,
                       ),
                     ),
                 ],
@@ -1343,16 +1371,16 @@ class _TimelineMarker extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentDot = DecoratedBox(
       decoration: BoxDecoration(
-        color: OriginColors.bg,
+        color: OriginColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(color: OriginColors.signal, width: 2.2),
+        border: Border.all(color: OriginColors.accent, width: 2.2),
       ),
       child: Center(
         child: Container(
           width: 6,
           height: 6,
           decoration: const BoxDecoration(
-            color: OriginColors.signal,
+            color: OriginColors.accent,
             shape: BoxShape.circle,
           ),
         ),
@@ -1365,13 +1393,13 @@ class _TimelineMarker extends StatelessWidget {
       child: switch (state) {
         _TimelineItemState.completed => const DecoratedBox(
           decoration: BoxDecoration(
-            color: OriginColors.signal,
+            color: OriginColors.accent,
             shape: BoxShape.circle,
           ),
           child: Icon(
             Icons.check_rounded,
             size: 13,
-            color: OriginColors.bgDeep,
+            color: Colors.white,
           ),
         ),
         _TimelineItemState.current =>
@@ -1403,13 +1431,13 @@ class _CurrentStepLabel extends StatelessWidget {
       key: const Key('order-progress-current-label'),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
-        color: OriginColors.signal.withValues(alpha: .14),
+        color: OriginColors.limeSoft,
         borderRadius: BorderRadius.circular(4),
       ),
       child: const Text(
         '当前',
         style: TextStyle(
-          color: OriginColors.signal,
+          color: OriginColors.accentDeep,
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
         ),
@@ -1524,9 +1552,9 @@ class _ReviewSummary extends StatelessWidget {
       key: const Key('order-review-summary'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF111822),
+        color: OriginColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: OriginColors.warning.withValues(alpha: .24)),
+        border: Border.all(color: OriginColors.warningBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1622,7 +1650,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             const Text(
               '评价本次服务',
               style: TextStyle(
-                color: Colors.white,
+                color: OriginColors.text,
                 fontSize: 19,
                 fontWeight: FontWeight.w900,
               ),
@@ -1638,7 +1666,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                 const Text(
                   '服务评分',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

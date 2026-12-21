@@ -34,19 +34,15 @@ class CompanionFilter extends StatelessWidget {
             onChanged(selection);
           }
         },
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: active
-                ? OriginColors.surfaceRaised
-                : OriginColors.raised,
-            borderRadius: BorderRadius.circular(10),
+            color: active ? OriginColors.limeSoft : OriginColors.surface,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: active
-                  ? TwitchDiscoveryColors.violet.withValues(alpha: .55)
-                  : OriginColors.border,
+              color: active ? OriginColors.limeSoftBorder : OriginColors.border,
             ),
           ),
           child: Row(
@@ -62,7 +58,7 @@ class CompanionFilter extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: active
-                            ? TwitchDiscoveryColors.violetText
+                            ? OriginColors.accentDeep
                             : OriginColors.muted,
                         fontSize: 10,
                         height: 1.1,
@@ -87,9 +83,7 @@ class CompanionFilter extends StatelessWidget {
               Icon(
                 Icons.expand_more_rounded,
                 size: 16,
-                color: active
-                    ? TwitchDiscoveryColors.violetText
-                    : OriginColors.muted,
+                color: active ? OriginColors.accentDeep : OriginColors.muted,
               ),
             ],
           ),

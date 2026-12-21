@@ -314,12 +314,10 @@ class _ChatEmojiStickerPanelState extends State<ChatEmojiStickerPanel> {
           child: Container(
             height: 40,
             decoration: BoxDecoration(
-              color: active
-                  ? TwitchDiscoveryColors.violet.withValues(alpha: .16)
-                  : Colors.transparent,
+              color: active ? OriginColors.limeWash : Colors.transparent,
               border: Border(
                 bottom: BorderSide(
-                  color: active ? OriginColors.signal : Colors.transparent,
+                  color: active ? OriginColors.accent : Colors.transparent,
                   width: 2,
                 ),
               ),
@@ -330,13 +328,13 @@ class _ChatEmojiStickerPanelState extends State<ChatEmojiStickerPanel> {
                 Icon(
                   icon,
                   size: 16,
-                  color: active ? OriginColors.signal : OriginColors.secondary,
+                  color: active ? OriginColors.accent : OriginColors.secondary,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   label,
                   style: TextStyle(
-                    color: active ? Colors.white : OriginColors.secondary,
+                    color: active ? OriginColors.text : OriginColors.secondary,
                     fontSize: 12,
                     fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                   ),
@@ -479,7 +477,7 @@ class _ChatEmojiStickerPanelState extends State<ChatEmojiStickerPanel> {
               textInputAction: TextInputAction.search,
               onChanged: (value) => _onQueryChanged(value),
               onSubmitted: (value) => _onQueryChanged(value, immediate: true),
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(color: OriginColors.text, fontSize: 13),
               decoration: InputDecoration(
                 hintText: '搜索开心、无语、鼓掌…',
                 hintStyle: const TextStyle(

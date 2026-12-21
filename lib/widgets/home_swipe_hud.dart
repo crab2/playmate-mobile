@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
-import 'twitch_discovery_ui.dart';
 
 /// 首屏触发「上滑心愿匹配」引导时，中间内容区向上微移的目标距离（单位：逻辑像素）。
 const double kHomeSwipeHudLiftDistance = 36.0;
@@ -30,9 +29,6 @@ double computeSwipeUpHudPageOffset(double progress) {
 }
 
 /// 计算底部「上滑心愿匹配」HUD 的入场与退场透明度（`0.0 ~ 1.0`）。
-///
-/// 中间内容率先开始向上移动，底部空间打开后 HUD 顺势浮现并完整停留约 1 秒，
-/// 最后在中间内容回落前先行柔和淡出，避免与底部卡片产生视觉碰撞。
 double computeSwipeUpHudOpacity(double progress) {
   final p = progress.clamp(0.0, 1.0);
   if (p <= 0.10 || p >= 0.88) return 0.0;
@@ -62,10 +58,7 @@ double computeSwipeUpHudSlideY(double progress) {
   return 10.0 * t;
 }
 
-/// 首屏底部「上滑心愿匹配」重新设计 HUD：
-/// - 配合中间区域上移停留 1 秒的新交互，在底部打开的留白区以「下方心愿匹配传送门边缘光晕 + 悬浮玻璃胶囊」形态浮现；
-/// - 内含流畅单次扫光、双向呼吸上指箭头、星辉微标与「上滑心愿匹配」清晰文案；
-/// - 支持直接点击跳转或顺势上滑切换至「心愿匹配」次屏，播放结束后自动淡出消失。
+/// 首屏底部「上滑心愿匹配」扁平轻量引导 HUD（Apple HIG 纯平胶囊提示，无渐变、无扫光、无光晕）。
 class HomeSwipeGestureHudOverlay extends StatelessWidget {
   const HomeSwipeGestureHudOverlay({
     super.key,
@@ -82,43 +75,29 @@ class HomeSwipeGestureHudOverlay extends StatelessWidget {
     if (opacity <= 0.005) return const SizedBox.shrink();
 
     final slideY = computeSwipeUpHudSlideY(progress);
-    // 停留阶段内的柔和呼吸相位与单次轻扫光进度
     final holdPhase = ((progress - 0.20) / 0.56).clamp(0.0, 1.0);
     final arrowBreath = (math.sin(holdPhase * math.pi * 2.0) + 1.0) * 0.5;
-    final shimmerPos = ((progress - 0.24) / 0.44).clamp(-0.2, 1.2);
 
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
-      height: 46,
+      height: 36,
       child: Opacity(
         opacity: opacity,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.bottomCenter,
           children: [
-            // 1. 底部边缘心愿匹配传送门光雾与修长地平线（不拦截拖拽/点击）
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _WishPortalHorizonPainter(glowPulse: arrowBreath),
-                ),
-              ),
-            ),
-            // 2. 浮现于底部留白区中央的「上滑心愿匹配」引导胶囊
             Positioned(
-              bottom: 7,
+              bottom: 4,
               child: Transform.translate(
                 offset: Offset(0, slideY),
                 child: GestureDetector(
                   key: const Key('home-swipe-hud-pill'),
                   behavior: HitTestBehavior.opaque,
                   onTap: onTap,
-                  child: _WishMatchHudPill(
-                    arrowBreath: arrowBreath,
-                    shimmerPos: shimmerPos,
-                  ),
+                  child: _WishMatchHudPill(arrowBreath: arrowBreath),
                 ),
               ),
             ),
@@ -130,128 +109,50 @@ class HomeSwipeGestureHudOverlay extends StatelessWidget {
 }
 
 class _WishMatchHudPill extends StatelessWidget {
-  const _WishMatchHudPill({
-    required this.arrowBreath,
-    required this.shimmerPos,
-  });
+  const _WishMatchHudPill({required this.arrowBreath});
 
   final double arrowBreath;
-  final double shimmerPos;
 
   @override
   Widget build(BuildContext context) {
-    const violet = TwitchDiscoveryColors.companionViolet;
-    const lime = OriginColors.signal;
-
     return Container(
-      height: 30,
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
+        color: OriginColors.surface,
         borderRadius: BorderRadius.circular(999),
-        gradient: const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Color(0xEB171329),
-            Color(0xF0121927),
-            Color(0xEB151D26),
-          ],
-        ),
-        border: Border.all(
-          color: violet.withValues(alpha: 0.56),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: TwitchDiscoveryColors.violet.withValues(
-              alpha: 0.24 + arrowBreath * 0.10,
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CustomPaint(
+              painter: _RisingChevronCuePainter(breath: arrowBreath),
             ),
-            blurRadius: 16,
-            spreadRadius: -2,
-            offset: const Offset(0, 2),
           ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.36),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+          const SizedBox(width: 6),
+          const Text(
+            '上滑心愿匹配',
+            style: TextStyle(
+              color: Color(0xFF1C1C1E),
+              fontSize: 12,
+              height: 1.1,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 5),
+          const Icon(
+            Icons.auto_awesome_rounded,
+            size: 13,
+            color: OriginColors.accent,
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        child: CustomPaint(
-          foregroundPainter: _PillSweepShimmerPainter(shimmerPos: shimmerPos),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CustomPaint(
-                    painter: _RisingChevronCuePainter(breath: arrowBreath),
-                  ),
-                ),
-                const SizedBox(width: 7),
-                const Text(
-                  '上滑心愿匹配',
-                  style: TextStyle(
-                    color: Color(0xFFF4EEFF),
-                    fontSize: 12,
-                    height: 1.1,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 13,
-                  color: Color.lerp(violet, lime, 0.35),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
-}
-
-/// 胶囊内部轻量斜向扫光，增强「可上滑拉起次屏」的质感提示。
-class _PillSweepShimmerPainter extends CustomPainter {
-  const _PillSweepShimmerPainter({required this.shimmerPos});
-
-  final double shimmerPos;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (shimmerPos <= -0.19 || shimmerPos >= 1.19) return;
-    final center = shimmerPos * size.width;
-    final halfBand = size.width * 0.24;
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment(-1.0, -0.3),
-          end: Alignment(1.0, 0.3),
-          colors: [
-            Colors.transparent,
-            TwitchDiscoveryColors.companionViolet.withValues(alpha: 0.14),
-            OriginColors.signal.withValues(alpha: 0.12),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.42, 0.58, 1.0],
-        ).createShader(
-          Rect.fromLTWH(center - halfBand, 0, halfBand * 2, size.height),
-        ),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _PillSweepShimmerPainter oldDelegate) =>
-      oldDelegate.shimmerPos != shimmerPos;
 }
 
 /// 胶囊左侧的双层上指尖角箭头，随呼吸相位轻盈向上悬浮。
@@ -263,12 +164,13 @@ class _RisingChevronCuePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final cx = size.width * 0.5;
-    final lift = -breath * 1.8;
+    final lift = -breath * 1.6;
     const halfW = 4.2;
     const tipHeight = 3.2;
 
     for (var i = 0; i < 2; i++) {
-      final baseTipY = (i == 0 ? 4.4 : 8.8) + lift + (i == 0 ? -breath * 0.5 : 0.0);
+      final baseTipY =
+          (i == 0 ? 4.4 : 8.8) + lift + (i == 0 ? -breath * 0.4 : 0.0);
       final tailY = baseTipY + tipHeight;
       final path = Path()
         ..moveTo(cx - halfW, tailY)
@@ -276,16 +178,14 @@ class _RisingChevronCuePainter extends CustomPainter {
         ..lineTo(cx + halfW, tailY);
 
       final color = i == 0
-          ? OriginColors.signal.withValues(alpha: 0.85 + breath * 0.15)
-          : TwitchDiscoveryColors.companionViolet.withValues(
-              alpha: 0.52 + breath * 0.28,
-            );
+          ? OriginColors.accent
+          : const Color(0xFF8E8E93).withValues(alpha: 0.55 + breath * 0.25);
 
       canvas.drawPath(
         path,
         Paint()
           ..color = color
-          ..strokeWidth = i == 0 ? 1.65 : 1.3
+          ..strokeWidth = i == 0 ? 1.6 : 1.3
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..style = PaintingStyle.stroke,
@@ -298,69 +198,7 @@ class _RisingChevronCuePainter extends CustomPainter {
       oldDelegate.breath != breath;
 }
 
-/// 底部留白区光晕与微光地平线，营造下方「心愿匹配」舞台待拉起的通透纵深感。
-class _WishPortalHorizonPainter extends CustomPainter {
-  const _WishPortalHorizonPainter({required this.glowPulse});
-
-  final double glowPulse;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.5, h),
-        width: w * 0.88,
-        height: h * 1.9,
-      ),
-      Paint()
-        ..shader = RadialGradient(
-          center: Alignment.bottomCenter,
-          radius: 1.0,
-          colors: [
-            TwitchDiscoveryColors.violet.withValues(
-              alpha: 0.22 + glowPulse * 0.08,
-            ),
-            TwitchDiscoveryColors.companionViolet.withValues(alpha: 0.07),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.52, 1.0],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.restore();
-
-    final lineY = h - 1.0;
-    canvas.drawLine(
-      Offset(w * 0.08, lineY),
-      Offset(w * 0.92, lineY),
-      Paint()
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round
-        ..shader = LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Colors.transparent,
-            TwitchDiscoveryColors.companionViolet.withValues(alpha: 0.42),
-            OriginColors.signal.withValues(alpha: 0.55),
-            TwitchDiscoveryColors.companionViolet.withValues(alpha: 0.42),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.25, 0.50, 0.75, 1.0],
-        ).createShader(Offset.zero & size),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _WishPortalHorizonPainter oldDelegate) =>
-      oldDelegate.glowPulse != glowPulse;
-}
-
-/// 仅在用户主动竖拖时显现的边缘能量光晕。
+/// 仅在用户主动竖拖时显现的极简扁平边缘指示条（无渐变）。
 class HomeEdgeDragPortalGlow extends StatelessWidget {
   const HomeEdgeDragPortalGlow({
     super.key,
@@ -375,25 +213,22 @@ class HomeEdgeDragPortalGlow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stripHeight = 10.0 + pullIntensity * 16.0;
+    final barWidth = 36.0 + pullIntensity * 28.0;
     return Positioned(
       left: 0,
       right: 0,
-      bottom: onBottomEdge ? 0 : null,
-      top: onBottomEdge ? null : 0,
-      height: stripHeight,
+      bottom: onBottomEdge ? 6 : null,
+      top: onBottomEdge ? null : 6,
       child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: onBottomEdge
-                  ? Alignment.bottomCenter
-                  : Alignment.topCenter,
-              end: onBottomEdge ? Alignment.topCenter : Alignment.bottomCenter,
-              colors: [
-                accentColor.withValues(alpha: 0.32 * pullIntensity),
-                Colors.transparent,
-              ],
+        child: Center(
+          child: Container(
+            width: barWidth,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFF8E8E93).withValues(
+                alpha: (0.28 + pullIntensity * 0.35).clamp(0.0, 0.7),
+              ),
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
         ),

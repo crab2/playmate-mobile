@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'discovery_interactions.dart';
 import 'game_backdrop.dart';
 
 export 'game_backdrop.dart' show BackdropScene, GameVectorBackdrop;
@@ -29,13 +30,28 @@ class AppFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth > 600 ? 560.0 : constraints.maxWidth;
+        final wide = constraints.maxWidth > 600;
+        final width = wide ? 560.0 : constraints.maxWidth;
         return ColoredBox(
-          color: OriginColors.bgDeep,
+          color: OriginColors.deck,
           child: Center(
-            child: SizedBox(
+            child: Container(
               width: width,
               height: constraints.maxHeight,
+              decoration: wide
+                  ? const BoxDecoration(
+                      border: Border.symmetric(
+                        vertical: BorderSide(color: OriginColors.border),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: OriginColors.cardShadow,
+                          blurRadius: 24,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    )
+                  : null,
               child: child,
             ),
           ),
@@ -90,6 +106,7 @@ class Surface extends StatelessWidget {
     this.onTap,
     this.glow = false,
     this.color,
+    this.radius = 16,
   });
 
   final Widget child;
@@ -97,24 +114,40 @@ class Surface extends StatelessWidget {
   final VoidCallback? onTap;
   final bool glow;
   final Color? color;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isPlayerLime = accent == OriginColors.accent;
+    final glowBorder = isPlayerLime
+        ? OriginColors.limeSoftBorder
+        : CompanionColors.softBorder;
     final decoration = BoxDecoration(
-      color: color ?? const Color(0xDC111822),
-      borderRadius: BorderRadius.circular(12),
+      color: color ?? OriginColors.surface,
+      borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: glow ? accent.withValues(alpha: .72) : const Color(0xFF283444),
+        color: glow ? glowBorder : OriginColors.border,
+        width: glow ? 1.4 : 1.0,
       ),
       boxShadow: [
         const BoxShadow(
-          color: Color(0x5204090D),
-          blurRadius: 20,
-          offset: Offset(0, 8),
+          color: OriginColors.cardShadow,
+          blurRadius: 14,
+          offset: Offset(0, 4),
+        ),
+        const BoxShadow(
+          color: OriginColors.cardShadowSoft,
+          blurRadius: 3,
+          offset: Offset(0, 1),
         ),
         if (glow)
-          BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 18),
+          BoxShadow(
+            color: (isPlayerLime ? OriginColors.accentLight : accent)
+                .withValues(alpha: .12),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
+          ),
       ],
     );
     if (onTap == null) {
@@ -125,14 +158,17 @@ class Surface extends StatelessWidget {
         child: child,
       );
     }
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: decoration,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(padding: padding, child: child),
+    return TactilePressScale(
+      pressedScale: 0.985,
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: decoration,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(radius),
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );
@@ -196,16 +232,23 @@ class SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isPlayerLime = accent == OriginColors.accent;
     return Padding(
       padding: const EdgeInsets.only(top: 22, bottom: 12),
       child: Row(
         children: [
           Container(
             width: 4,
-            height: 17,
+            height: 18,
             decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(2),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: isPlayerLime
+                    ? const [OriginColors.signal, OriginColors.accent]
+                    : const [CompanionColors.accentLight, CompanionColors.accent],
+              ),
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
           const SizedBox(width: 9),
@@ -226,8 +269,15 @@ class SectionHeading extends StatelessWidget {
               label: Text(action!),
               style: TextButton.styleFrom(
                 foregroundColor: OriginColors.secondary,
-                padding: const EdgeInsets.only(left: 8),
-                textStyle: const TextStyle(fontSize: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                minimumSize: const Size(0, 34),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
         ],
@@ -327,7 +377,7 @@ class OriginMedia extends StatelessWidget {
 
   Widget _placeholder() {
     return ColoredBox(
-      color: const Color(0xFF151C24),
+      color: OriginColors.raised,
       child: Center(
         child: Image.asset(
           defaultMediaAsset,
@@ -357,18 +407,53 @@ class AssetPlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompanion =
+        Theme.of(context).colorScheme.primary == CompanionColors.accent;
+    final fileName = asset.split('/').last;
+    final (bg, border, fg) = switch (fileName) {
+      'support.png' => (
+        OriginColors.infoSoft,
+        OriginColors.infoBorder,
+        OriginColors.infoDeep,
+      ),
+      'wallet.png' || 'pay.png' when !isCompanion => (
+        OriginColors.goldSoft,
+        OriginColors.warningBorder,
+        OriginColors.goldDeep,
+      ),
+      'warning.png' => (
+        OriginColors.warningSoft,
+        OriginColors.warningBorder,
+        OriginColors.warning,
+      ),
+      'success.png' => (
+        OriginColors.successSoft,
+        OriginColors.successBorder,
+        OriginColors.success,
+      ),
+      _ when isCompanion => (
+        CompanionColors.soft,
+        CompanionColors.softBorder,
+        CompanionColors.accentDeep,
+      ),
+      _ => (
+        OriginColors.limeSoft,
+        OriginColors.limeSoftBorder,
+        OriginColors.accentDeep,
+      ),
+    };
     return Container(
       width: size,
       height: size,
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B242D),
-        border: Border.all(color: OriginColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular((size * 0.28).clamp(10.0, 16.0)),
       ),
       child: Icon(
         _iconForAsset(asset),
-        color: OriginColors.info,
+        color: fg,
         size: size - (padding * 2),
       ),
     );
@@ -411,15 +496,20 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = SizedBox(
-      height: 52,
-      child: icon == null
-          ? FilledButton(onPressed: onPressed, child: Text(label))
-          : FilledButton.icon(
-              onPressed: onPressed,
-              icon: Icon(icon, size: 20),
-              label: Text(label),
-            ),
+    final button = TactilePressScale(
+      enabled: onPressed != null,
+      pressedScale: 0.975,
+      hapticOnPress: true,
+      child: SizedBox(
+        height: 52,
+        child: icon == null
+            ? FilledButton(onPressed: onPressed, child: Text(label))
+            : FilledButton.icon(
+                onPressed: onPressed,
+                icon: Icon(icon, size: 20),
+                label: Text(label),
+              ),
+      ),
     );
     return expanded ? SizedBox(width: double.infinity, child: button) : button;
   }
@@ -431,22 +521,43 @@ class StatusPill extends StatelessWidget {
   final String label;
   final OrderTone tone;
 
-  Color get _color => switch (tone) {
-    OrderTone.warning => OriginColors.warning,
-    OrderTone.accent => OriginColors.accent,
-    OrderTone.success => OriginColors.success,
-    OrderTone.danger => OriginColors.danger,
-    OrderTone.muted => OriginColors.secondary,
+  (Color fg, Color bg, Color border) get _palette => switch (tone) {
+    OrderTone.warning => (
+      OriginColors.warning,
+      OriginColors.warningSoft,
+      OriginColors.warningBorder,
+    ),
+    OrderTone.accent => (
+      OriginColors.accentDeep,
+      OriginColors.limeSoft,
+      OriginColors.limeSoftBorder,
+    ),
+    OrderTone.success => (
+      OriginColors.success,
+      OriginColors.successSoft,
+      OriginColors.successBorder,
+    ),
+    OrderTone.danger => (
+      OriginColors.danger,
+      OriginColors.dangerSoft,
+      OriginColors.dangerBorder,
+    ),
+    OrderTone.muted => (
+      OriginColors.secondary,
+      OriginColors.raised,
+      OriginColors.border,
+    ),
   };
 
   @override
   Widget build(BuildContext context) {
+    final (fg, bg, border) = _palette;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
-        color: _color.withValues(alpha: .12),
-        border: Border.all(color: _color.withValues(alpha: .48)),
-        borderRadius: BorderRadius.circular(6),
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -454,15 +565,16 @@ class StatusPill extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: _color, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5.5),
           Text(
             label,
             style: TextStyle(
-              color: _color,
+              color: fg,
               fontSize: 11,
               fontWeight: FontWeight.w800,
+              height: 1.1,
             ),
           ),
         ],
@@ -486,16 +598,26 @@ class TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isPlayerLime = accent == OriginColors.accent;
+    final activeBg = isPlayerLime
+        ? OriginColors.limeSoft
+        : CompanionColors.soft;
+    final activeBorder = isPlayerLime
+        ? OriginColors.limeSoftBorder
+        : CompanionColors.softBorder;
+    final activeFg = isPlayerLime
+        ? OriginColors.accentDeep
+        : CompanionColors.accentDeep;
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 9,
-        vertical: compact ? 2 : 5,
+        horizontal: compact ? 7.5 : 10,
+        vertical: compact ? 3 : 4.5,
       ),
       decoration: BoxDecoration(
-        color: active ? accent.withValues(alpha: .14) : const Color(0xFF17202C),
-        borderRadius: BorderRadius.circular(compact ? 5 : 6),
+        color: active ? activeBg : OriginColors.raised,
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: active ? accent.withValues(alpha: .72) : const Color(0xFF283444),
+          color: active ? activeBorder : OriginColors.border,
         ),
       ),
       child: Text(
@@ -503,9 +625,7 @@ class TagPill extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: active
-              ? Theme.of(context).colorScheme.primaryContainer
-              : OriginColors.secondary,
+          color: active ? activeFg : OriginColors.secondary,
           fontSize: compact ? 10 : 11,
           height: 1.15,
           fontWeight: FontWeight.w700,
@@ -613,7 +733,7 @@ class ServiceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
             child: SizedBox(
               height: compact ? 112 : 142,
               width: double.infinity,
@@ -631,7 +751,7 @@ class ServiceCard extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xCC0A1018)],
+                        colors: [Colors.transparent, Color(0xCC0F172A)],
                       ),
                     ),
                   ),
@@ -671,16 +791,18 @@ class ServiceCard extends StatelessWidget {
                                 ? '${startingPrice ?? service.startingPrice}'
                                 : '暂无报价',
                             style: const TextStyle(
+                              color: OriginColors.accentDeep,
                               fontSize: 20,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                           if (service.priceAvailable || startingPrice != null)
                             TextSpan(
                               text: ' $currency起',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 12,
                                 color: OriginColors.secondary,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                         ],
@@ -781,18 +903,22 @@ class DetailScaffold extends StatelessWidget {
                 ),
           leadingWidth: 58,
           leading: Padding(
-            padding: const EdgeInsets.only(left: 10),
+            padding: const EdgeInsets.only(left: 12),
             child: Center(
-              child: IconButton(
-                tooltip: '返回',
-                onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(40, 40),
-                  backgroundColor: const Color(0xFF17202C),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: const BorderSide(color: Color(0xFF283444)),
+              child: TactilePressScale(
+                pressedScale: 0.92,
+                child: IconButton(
+                  tooltip: '返回',
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(38, 38),
+                    backgroundColor: OriginColors.surface,
+                    foregroundColor: OriginColors.text,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: OriginColors.border),
+                    ),
                   ),
                 ),
               ),
@@ -800,7 +926,7 @@ class DetailScaffold extends StatelessWidget {
           ),
           actions: actions,
           shape: const Border(
-            bottom: BorderSide(color: Color(0xFF232E3C)),
+            bottom: BorderSide(color: OriginColors.border),
           ),
         ),
         body: AppBackdrop(safeTop: false, scene: scene, child: body),

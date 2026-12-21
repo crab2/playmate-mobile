@@ -11,14 +11,14 @@ Future<void> showIdentityPrompt(BuildContext context) async {
   final proceed = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      backgroundColor: OriginColors.raised,
+      backgroundColor: OriginColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: OriginColors.borderStrong),
+        side: const BorderSide(color: OriginColors.border),
       ),
       icon: const Icon(
         Icons.shield_outlined,
-        color: OriginColors.signal,
+        color: OriginColors.accent,
         size: 36,
       ),
       title: const Text('请先完成实名认证'),
@@ -111,7 +111,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
     final failed = summary?.status == RealnameStatus.failed;
     final heroColor = verified
         ? TwitchDiscoveryColors.supportMint
-        : TwitchDiscoveryColors.violet;
+        : OriginColors.accent;
 
     return DetailScaffold(
       title: '实名认证',
@@ -122,21 +122,25 @@ class _IdentityScreenState extends State<IdentityScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  heroColor.withValues(alpha: .16),
-                  TwitchDiscoveryColors.cardGlass,
+                  verified ? OriginColors.mintWash : OriginColors.limeWash,
+                  OriginColors.surface,
                 ],
               ),
-              border: Border.all(color: heroColor.withValues(alpha: .55)),
-              boxShadow: [
+              border: Border.all(
+                color: verified
+                    ? OriginColors.infoBorder
+                    : OriginColors.limeSoftBorder,
+              ),
+              boxShadow: const [
                 BoxShadow(
-                  color: heroColor.withValues(alpha: .14),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
+                  color: OriginColors.cardShadow,
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
                 ),
               ],
             ),
@@ -166,7 +170,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
                       ? '认证未通过'
                       : '完成身份核验',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
                   ),
@@ -237,7 +241,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
               ),
             const TwitchSectionHeader(
               title: '实名信息',
-              accent: OriginColors.signal,
+              accent: OriginColors.accent,
             ),
             TwitchCard(
               backgroundColor: TwitchDiscoveryColors.cardGlass,

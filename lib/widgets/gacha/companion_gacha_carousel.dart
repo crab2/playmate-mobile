@@ -467,12 +467,12 @@ class _CompanionGachaSpotlightCarouselState
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOutCubic,
-                          width: i == focusedSlot ? 18 : 5,
-                          height: 4.5,
+                          width: i == focusedSlot ? 14 : 5,
+                          height: 5,
                           decoration: BoxDecoration(
                             color: i == focusedSlot
-                                ? Colors.white.withValues(alpha: 0.92)
-                                : Colors.white.withValues(alpha: 0.24),
+                                ? const Color(0xFF1C1C1E)
+                                : const Color(0xFFC7C7CC),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),

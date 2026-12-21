@@ -134,24 +134,22 @@ class _NeedsPlayerConfirmCard extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: canRequest
-            ? const [Color(0xFF212C17), Color(0xFF141B27)]
-            : const [Color(0xFF1B1F2A), Color(0xFF121622)],
+            ? const [Color(0xFFF6FEE2), OriginColors.surface]
+            : const [OriginColors.surface, OriginColors.bg],
       ),
       border: Border.all(
         color: canRequest
-            ? OriginColors.signal.withValues(alpha: 0.82)
-            : TwitchDiscoveryColors.pillBorder,
-        width: canRequest ? 1.5 : 1.0,
+            ? OriginColors.limeSoftBorder
+            : OriginColors.border,
+        width: canRequest ? 1.4 : 1.0,
       ),
-      boxShadow: canRequest
-          ? [
-              BoxShadow(
-                color: OriginColors.signal.withValues(alpha: 0.2),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
-              ),
-            ]
-          : null,
+      boxShadow: const [
+        BoxShadow(
+          color: OriginColors.cardShadow,
+          blurRadius: 14,
+          offset: Offset(0, 4),
+        ),
+      ],
     );
 
     if (compact) {
@@ -163,7 +161,7 @@ class _NeedsPlayerConfirmCard extends StatelessWidget {
           children: [
             const _StatusPill(
               label: '待你确认',
-              color: OriginColors.signal,
+              color: OriginColors.accent,
             ),
             const SizedBox(width: 8),
             const Expanded(
@@ -172,7 +170,7 @@ class _NeedsPlayerConfirmCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -223,7 +221,7 @@ class _NeedsPlayerConfirmCard extends StatelessWidget {
             children: [
               _StatusPill(
                 label: canRequest ? '待你确认' : '暂待就绪',
-                color: canRequest ? OriginColors.signal : OriginColors.warning,
+                color: canRequest ? OriginColors.accent : OriginColors.warning,
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -235,7 +233,7 @@ class _NeedsPlayerConfirmCard extends StatelessWidget {
           const Text(
             '请确认开始本次服务',
             style: TextStyle(
-              color: Colors.white,
+              color: OriginColors.text,
               fontSize: 15.5,
               fontWeight: FontWeight.w900,
               height: 1.25,
@@ -346,17 +344,17 @@ class _AwaitingPlaymatesCard extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF10282C), Color(0xFF121926)],
+        colors: [OriginColors.infoSoft, OriginColors.surface],
       ),
       border: Border.all(
-        color: OriginColors.info.withValues(alpha: 0.58),
+        color: OriginColors.infoBorder,
         width: 1.2,
       ),
-      boxShadow: [
+      boxShadow: const [
         BoxShadow(
-          color: OriginColors.info.withValues(alpha: 0.14),
-          blurRadius: 16,
-          offset: const Offset(0, 4),
+          color: OriginColors.cardShadow,
+          blurRadius: 14,
+          offset: Offset(0, 4),
         ),
       ],
     );
@@ -370,7 +368,7 @@ class _AwaitingPlaymatesCard extends StatelessWidget {
           children: [
             const _StatusPill(
               label: '你已确认',
-              color: OriginColors.info,
+              color: OriginColors.infoDeep,
               checked: true,
             ),
             const SizedBox(width: 8),
@@ -380,7 +378,7 @@ class _AwaitingPlaymatesCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -428,7 +426,7 @@ class _AwaitingPlaymatesCard extends StatelessWidget {
                     Text(
                       headline,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
                         height: 1.3,
@@ -477,7 +475,7 @@ class _CancelStartButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         foregroundColor: OriginColors.text,
         side: BorderSide(
-          color: Colors.white.withValues(alpha: enabled ? 0.24 : 0.1),
+          color: enabled ? OriginColors.borderInput : OriginColors.border,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -561,8 +559,8 @@ class _StartStepTrail extends StatelessWidget {
               playerConfirmed ? '✓ 玩家已确认' : '1 玩家确认',
               style: TextStyle(
                 color: playerConfirmed
-                    ? OriginColors.info
-                    : OriginColors.signal,
+                    ? OriginColors.infoDeep
+                    : OriginColors.accent,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
@@ -578,7 +576,7 @@ class _StartStepTrail extends StatelessWidget {
             Text(
               playerConfirmed ? '2 等待陪玩开始' : '2 陪玩开始',
               style: TextStyle(
-                color: playerConfirmed ? Colors.white : OriginColors.muted,
+                color: playerConfirmed ? OriginColors.text : OriginColors.muted,
                 fontSize: 11,
                 fontWeight: playerConfirmed ? FontWeight.w800 : FontWeight.w600,
               ),
@@ -650,18 +648,16 @@ class _VoiceRoomStartConfirmDialogState
         return PopScope(
           canPop: !_busy,
           child: AlertDialog(
-            backgroundColor: const Color(0xFF17142E),
+            backgroundColor: OriginColors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: BorderSide(
-                color: OriginColors.signal.withValues(alpha: 0.45),
-              ),
+              side: const BorderSide(color: OriginColors.border),
             ),
             title: const Row(
               children: [
                 Icon(
                   Icons.play_circle_filled_rounded,
-                  color: OriginColors.signal,
+                  color: OriginColors.accent,
                   size: 22,
                 ),
                 SizedBox(width: 8),
@@ -778,10 +774,10 @@ class _VoiceRoomCancelStartDialogState
         return PopScope(
           canPop: !_busy,
           child: AlertDialog(
-            backgroundColor: const Color(0xFF17142E),
+            backgroundColor: OriginColors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: TwitchDiscoveryColors.pillBorder),
+              side: const BorderSide(color: OriginColors.border),
             ),
             title: const Text('取消开始通知？'),
             content: Column(
@@ -822,7 +818,7 @@ class _VoiceRoomCancelStartDialogState
                     : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: OriginColors.warning,
-                  foregroundColor: OriginColors.bgDeep,
+                  foregroundColor: Colors.white,
                 ),
                 child: Text(_busy ? '正在撤回…' : '确认撤回'),
               ),

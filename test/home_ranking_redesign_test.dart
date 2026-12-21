@@ -172,35 +172,80 @@ void main() {
     expect(find.text('旧陪玩专区跳转'), findsNothing);
     expect(find.text('旧护航专区跳转'), findsNothing);
 
-    expect(find.text('打手排行'), findsOneWidget);
-    expect(find.text('王牌榜 · TOP 3'), findsOneWidget);
-    expect(find.text('土豪榜'), findsOneWidget);
-    expect(find.text('黑金荣耀 TOP 3'), findsOneWidget);
+    expect(find.text('打手排行'), findsWidgets);
+    expect(find.text('土豪榜'), findsWidgets);
     expect(find.text('夜阑听雨'), findsOneWidget);
+    expect(find.text('星河霸主'), findsOneWidget);
+    expect(find.text('墨染青衫'), findsOneWidget);
     expect(find.text('找陪玩 · 专属客服'), findsOneWidget);
     expect(find.text('在线接待'), findsOneWidget);
 
     // 次屏心愿匹配模块在首屏未激活（Offstage 隐藏）
     expect(find.byKey(const Key('home-companion-gacha-module')), findsNothing);
 
+    final primaryRect = tester.getRect(
+      find.byKey(const Key('home-primary-screen')),
+    );
     final bannerRect = tester.getRect(bannerFinder);
     final aceRect = tester.getRect(aceFinder);
     final tycoonRect = tester.getRect(tycoonFinder);
     final carouselRect = tester.getRect(serviceCarouselFinder);
     final supportRect = tester.getRect(supportEntryFinder);
 
+    // 校验顶部 Banner 使用真实图片底图渲染，不再为纯白单调卡片
+    expect(find.byKey(const Key('home-promo-banner-art-0')), findsOneWidget);
+
     expect(aceRect.top, greaterThanOrEqualTo(bannerRect.bottom));
     expect(aceRect.left, lessThan(tycoonRect.left));
     expect(aceRect.center.dx, lessThan(tycoonRect.center.dx));
-    expect(aceRect.right, greaterThan(tycoonRect.left));
-    expect(aceRect.right, lessThan(tycoonRect.right));
-    expect(aceRect.height, lessThanOrEqualTo(104));
+    expect(aceRect.right, lessThan(tycoonRect.left));
+    expect(tycoonRect.left - aceRect.right, closeTo(10.0, 2.5));
+    expect((aceRect.width - tycoonRect.width).abs(), lessThan(1.5));
+    // 双榜模块升级为扁平活力色卡（高度 102-122px 且对称对齐）
+    expect(aceRect.height, inInclusiveRange(102.0, 122.0));
     expect((aceRect.top - tycoonRect.top).abs(), lessThan(2));
     expect((aceRect.height - tycoonRect.height).abs(), lessThan(2));
-    // 方案 B 顺序与紧凑高度校验：推荐服务轮播位于双榜下方且高度收紧，找陪玩客服入口位于推荐服务下方
+
+    // 顶部三个模块（Banner、打手排行、土豪榜）采用扁平化设计：无投影、无描边
+    for (final moduleFinder in [bannerFinder, aceFinder, tycoonFinder]) {
+      final containers = tester.widgetList<Container>(
+        find.descendant(
+          of: moduleFinder,
+          matching: find.byType(Container),
+          matchRoot: true,
+        ),
+      );
+      for (final container in containers) {
+        final decoration = container.decoration;
+        if (decoration is BoxDecoration) {
+          expect(decoration.boxShadow, isNull);
+          expect(decoration.border, isNull);
+        }
+      }
+      final decoratedBoxes = tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: moduleFinder,
+          matching: find.byType(DecoratedBox),
+          matchRoot: true,
+        ),
+      );
+      for (final box in decoratedBoxes) {
+        final decoration = box.decoration;
+        if (decoration is BoxDecoration) {
+          expect(decoration.boxShadow, isNull);
+          expect(decoration.border, isNull);
+        }
+      }
+    }
+
+    // 推荐服务位于双榜下方，底部找陪玩客服栏吸附在首页首屏最底端且全宽贴合
+    final servicesTitleRect = tester.getRect(servicesTitleFinder);
     expect(carouselRect.top, greaterThan(aceRect.bottom));
+    expect(carouselRect.top - servicesTitleRect.bottom, lessThanOrEqualTo(16));
     expect(carouselRect.height, lessThanOrEqualTo(200));
     expect(supportRect.top, greaterThanOrEqualTo(carouselRect.bottom));
+    expect((primaryRect.bottom - supportRect.bottom).abs(), lessThanOrEqualTo(1.0));
+    expect((primaryRect.width - supportRect.width).abs(), lessThanOrEqualTo(1.0));
 
     // 2. 上滑手势触发纵向有序划出过渡，进入次屏「心愿匹配」
     final beforeBannerTop = tester.getTopLeft(bannerFinder).dy;
@@ -407,7 +452,7 @@ void main() {
 
     final aceModule = find.byKey(const Key('home-ace-ranking-module'));
     await tester.ensureVisible(aceModule);
-    // 验证左侧梯形右下角斜切延伸区域点击仍精准命中打手排行（不被右侧梯形外包盒抢占）
+    // 验证左侧扁平榜单卡右下区域点击精准命中打手排行
     final aceRect = tester.getRect(aceModule);
     await tester.tapAt(Offset(aceRect.right - 8, aceRect.bottom - 10));
     await tester.pumpAndSettle();
@@ -443,7 +488,7 @@ void main() {
 
     final tycoonModule = find.byKey(const Key('home-tycoon-ranking-module'));
     await tester.ensureVisible(tycoonModule);
-    // 验证右侧梯形左上角斜切延伸区域点击精准命中土豪榜
+    // 验证右侧扁平榜单卡左上区域点击精准命中土豪榜
     final tycoonRect = tester.getRect(tycoonModule);
     await tester.tapAt(Offset(tycoonRect.left + 8, tycoonRect.top + 10));
     await tester.pumpAndSettle();

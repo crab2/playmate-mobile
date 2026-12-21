@@ -104,7 +104,7 @@ class _MessagesHubState extends State<_MessagesHub> {
             onPressed: _noticesBusy
                 ? null
                 : () => _noticesKey.currentState?.markAllRead(),
-            style: TextButton.styleFrom(foregroundColor: OriginColors.signal),
+            style: TextButton.styleFrom(foregroundColor: OriginColors.accent),
             child: const Text('全部已读'),
           ),
       ],
@@ -170,7 +170,7 @@ class _MessagesTabBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: const BoxDecoration(
-        color: Color(0x9E070B10),
+        color: Color(0xF5FFFFFF),
         border: Border(bottom: BorderSide(color: OriginColors.border)),
       ),
       child: Row(
@@ -182,7 +182,7 @@ class _MessagesTabBar extends StatelessWidget {
               label: '对话消息',
               unread: chatUnread,
               active: selected == MessagesTab.conversations,
-              accent: TwitchDiscoveryColors.violetText,
+              accent: OriginColors.accent,
               onTap: () => onSelect(MessagesTab.conversations),
             ),
           ),
@@ -194,7 +194,7 @@ class _MessagesTabBar extends StatelessWidget {
               label: '系统通知',
               unread: noticeUnread,
               active: selected == MessagesTab.notices,
-              accent: OriginColors.signal,
+              accent: OriginColors.info,
               onTap: () => onSelect(MessagesTab.notices),
             ),
           ),
@@ -234,18 +234,22 @@ class _MessagesTabButton extends StatelessWidget {
         child: InkWell(
           key: buttonKey,
           onTap: onTap,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(14),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: active
-                  ? accent.withValues(alpha: .16)
-                  : TwitchDiscoveryColors.cardGlass,
-              borderRadius: BorderRadius.circular(11),
+                  ? (accent == OriginColors.accent
+                        ? OriginColors.limeWash
+                        : OriginColors.infoSoft)
+                  : OriginColors.surface,
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: active
-                    ? accent.withValues(alpha: .65)
+                    ? (accent == OriginColors.accent
+                          ? OriginColors.limeSoftBorder
+                          : OriginColors.infoBorder)
                     : TwitchDiscoveryColors.pillBorder,
               ),
             ),

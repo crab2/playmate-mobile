@@ -25,16 +25,16 @@ import '../widgets/voice_room_start_card.dart';
 import 'service_detail_screen.dart';
 
 abstract final class _RoomTone {
-  static const bgBottom = OriginColors.bgDeep;
-  static const glass = TwitchDiscoveryColors.cardGlass;
-  static const glassStrong = TwitchDiscoveryColors.pillBg;
-  static const chip = TwitchDiscoveryColors.pillBg;
+  static const bgBottom = OriginColors.bg;
+  static const glass = Color(0xEBFFFFFF);
+  static const glassStrong = OriginColors.surface;
+  static const chip = Color(0xE8FFFFFF);
   static const gold = OriginColors.signal;
-  static const goldText = OriginColors.bgDeep;
+  static const goldText = OriginColors.ink;
   static const online = TwitchDiscoveryColors.supportMint;
-  static const chat = Color(0xFFD6E4F0);
+  static const chat = OriginColors.text;
   static const muted = OriginColors.secondary;
-  static const nameGold = Color(0xFFE9C781);
+  static const nameGold = OriginColors.goldDeep;
 }
 
 class VoiceRoomScreen extends StatefulWidget {
@@ -744,7 +744,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         (item) => TwitchCategoryPill(
                           label: item.name,
                           selected: _selectedCompanionId == item.id,
-                          selectedColor: TwitchDiscoveryColors.violet,
+                          selectedColor: OriginColors.signal,
+                          selectedTextColor: OriginColors.ink,
                           onTap: () {
                             setState(() => _selectedCompanionId = item.id);
                             Navigator.pop(context);
@@ -809,7 +810,7 @@ class _RoomHeader extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: OriginColors.text,
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                               height: 1.2,
@@ -838,14 +839,17 @@ class _RoomHeader extends StatelessWidget {
                 onPressed: onMembers,
                 icon: const Icon(
                   Icons.person_outline_rounded,
-                  color: Colors.white,
+                  color: OriginColors.text,
                 ),
               ),
               IconButton(
                 key: const Key('minimize-voice-room'),
                 tooltip: '最小化语音房',
                 onPressed: onClose,
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: OriginColors.text,
+                ),
               ),
             ],
           ),
@@ -1018,19 +1022,19 @@ class _GlassChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: _RoomTone.chip,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(color: OriginColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: Colors.white),
+            Icon(icon, size: 14, color: OriginColors.text),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: const TextStyle(
-              color: Colors.white,
+              color: OriginColors.text,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -1140,7 +1144,7 @@ class _MicSeat extends StatelessWidget {
                           ? _RoomTone.online
                           : OriginColors.muted,
                       shape: BoxShape.circle,
-                      border: Border.all(color: OriginColors.bgDeep, width: 2),
+                      border: Border.all(color: OriginColors.surface, width: 2),
                     ),
                   ),
                 ),
@@ -1164,7 +1168,7 @@ class _MicSeat extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Colors.white,
+              color: OriginColors.text,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -1296,7 +1300,7 @@ class _ChatPane extends StatelessWidget {
                   senderLabel,
                   style: TextStyle(
                     color: message.mine
-                        ? const Color(0xFF7EE7FF)
+                        ? OriginColors.infoDeep
                         : _RoomTone.nameGold,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -1438,12 +1442,15 @@ class _JoinLine extends StatelessWidget {
             const TextSpan(text: ' 通过 '),
             TextSpan(
               text: channel,
-              style: const TextStyle(color: _RoomTone.gold),
+              style: const TextStyle(
+                color: OriginColors.accent,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const TextSpan(text: ' 来了'),
           ],
         ),
-        style: const TextStyle(color: Colors.white70, fontSize: 13),
+        style: const TextStyle(color: OriginColors.secondary, fontSize: 13),
       ),
     );
   }
@@ -1470,14 +1477,18 @@ class _UserChatLine extends StatelessWidget {
             TextSpan(
               text: '$name  ',
               style: TextStyle(
-                color: mine ? const Color(0xFF7EE7FF) : _RoomTone.nameGold,
+                color: mine ? OriginColors.infoDeep : _RoomTone.nameGold,
                 fontWeight: FontWeight.w800,
               ),
             ),
             TextSpan(text: text),
           ],
         ),
-        style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+        style: const TextStyle(
+          color: OriginColors.text,
+          fontSize: 13,
+          height: 1.4,
+        ),
       ),
     );
   }
@@ -1528,20 +1539,25 @@ class _CircleBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = danger
-        ? const Color(0xFF5A1D32)
+        ? OriginColors.dangerSoft
         : active
-        ? const Color(0xFF3A2A68)
-        : const Color(0xFF221544);
+        ? OriginColors.signal
+        : OriginColors.surface;
     final fg = danger
         ? OriginColors.danger
         : active
-        ? _RoomTone.gold
-        : Colors.white;
+        ? OriginColors.ink
+        : OriginColors.text;
+    final borderColor = danger
+        ? OriginColors.dangerBorder
+        : active
+        ? OriginColors.limeBorder
+        : OriginColors.border;
     return Tooltip(
       message: tooltip ?? '',
       child: Material(
         color: bg,
-        shape: const CircleBorder(),
+        shape: CircleBorder(side: BorderSide(color: borderColor)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,

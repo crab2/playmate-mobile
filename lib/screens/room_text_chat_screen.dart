@@ -1145,12 +1145,12 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
     final accent = isHistoryOnly
         ? OriginColors.muted
         : isSupportChat
-        ? TwitchDiscoveryColors.supportMint
+        ? OriginColors.info
         : isGroupChat
         ? (activeRoom?.isAuditionRoom == true
-              ? TwitchDiscoveryColors.violetText
-              : OriginColors.signal)
-        : TwitchDiscoveryColors.companionViolet;
+              ? OriginColors.infoDeep
+              : OriginColors.accent)
+        : OriginColors.accent;
     final memberCount = activeRoom?.resolvedMemberCount ?? 0;
     final channelLabel = isHistoryOnly
         ? '历史聊天 · 仅可查看'
@@ -1522,9 +1522,8 @@ class _RecommendedServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TwitchCard(
-      backgroundColor: TwitchDiscoveryColors.cardGlass,
-      borderColor: OriginColors.signal.withValues(alpha: .55),
-      glowColor: OriginColors.signal,
+      backgroundColor: OriginColors.surface,
+      borderColor: OriginColors.limeSoftBorder,
       padding: const EdgeInsets.all(12),
       onTap: onTap,
       child: Row(
@@ -1533,15 +1532,13 @@ class _RecommendedServiceCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: OriginColors.signal.withValues(alpha: .14),
+              color: OriginColors.limeSoft,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .48),
-              ),
+              border: Border.all(color: OriginColors.limeSoftBorder),
             ),
             child: const Icon(
               Icons.sports_esports_rounded,
-              color: OriginColors.signal,
+              color: OriginColors.accent,
               size: 22,
             ),
           ),
@@ -1552,8 +1549,8 @@ class _RecommendedServiceCard extends StatelessWidget {
               children: [
                 const TwitchLiveBadge(
                   label: '客服推荐服务',
-                  background: Color(0xFF1F2B1A),
-                  foreground: OriginColors.signal,
+                  background: OriginColors.limeSoft,
+                  foreground: OriginColors.accentDeep,
                   showDot: false,
                 ),
                 const SizedBox(height: 5),
@@ -1562,7 +1559,7 @@ class _RecommendedServiceCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1576,11 +1573,12 @@ class _RecommendedServiceCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: OriginColors.signal,
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: OriginColors.limeBorder),
             ),
             child: const Text(
               '去查看',
               style: TextStyle(
-                color: OriginColors.bgDeep,
+                color: OriginColors.ink,
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
               ),
@@ -1765,21 +1763,26 @@ class _ChatBubble extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: mine
-                          ? TwitchDiscoveryColors.violet.withValues(alpha: .22)
-                          : TwitchDiscoveryColors.cardBg,
+                          ? const Color(0xFFE5FA9E)
+                          : OriginColors.surface,
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(13),
-                        topRight: const Radius.circular(13),
-                        bottomLeft: Radius.circular(mine ? 13 : 4),
-                        bottomRight: Radius.circular(mine ? 4 : 13),
+                        topLeft: const Radius.circular(14),
+                        topRight: const Radius.circular(14),
+                        bottomLeft: Radius.circular(mine ? 14 : 4),
+                        bottomRight: Radius.circular(mine ? 4 : 14),
                       ),
                       border: Border.all(
                         color: mine
-                            ? TwitchDiscoveryColors.violet.withValues(
-                                alpha: .62,
-                              )
-                            : TwitchDiscoveryColors.pillBorder,
+                            ? OriginColors.limeSoftBorder
+                            : OriginColors.border,
                       ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: OriginColors.cardShadow,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: content,
                   ),

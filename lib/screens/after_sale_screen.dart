@@ -138,7 +138,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: OriginColors.text,
                           fontSize: 15.5,
                           fontWeight: FontWeight.w900,
                         ),
@@ -180,7 +180,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                               ? '售后单 ${order.afterSaleNo}'
                               : '服务异常记录',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w900,
                             fontFeatures: [FontFeature.tabularFigures()],
@@ -224,7 +224,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
           ],
           const TwitchSectionHeader(
             title: '提交服务问题',
-            accent: TwitchDiscoveryColors.companionViolet,
+            accent: OriginColors.accent,
           ),
           if (liveBlocked) ...[
             const TwitchNoticeBanner(
@@ -257,7 +257,8 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                       TwitchCategoryPill(
                         label: item,
                         selected: reason == item,
-                        selectedColor: TwitchDiscoveryColors.violet,
+                        selectedColor: OriginColors.signal,
+                        selectedTextColor: OriginColors.ink,
                         onTap: liveBlocked
                             ? () {}
                             : () => setState(() => reason = item),
@@ -317,7 +318,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                               Text(
                                 evidenceAdded ? '证据截图已添加' : '添加截图或录屏',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: OriginColors.text,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -340,7 +341,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                               : Icons.add_rounded,
                           color: evidenceAdded
                               ? OriginColors.danger
-                              : OriginColors.signal,
+                              : OriginColors.accent,
                         ),
                       ],
                     ),

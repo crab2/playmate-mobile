@@ -95,20 +95,18 @@ class _IncomingCallBannerState extends State<IncomingCallBanner> {
         margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: TwitchDiscoveryColors.cardGlass,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: TwitchDiscoveryColors.supportMint.withValues(alpha: .78),
-          ),
+          color: OriginColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: OriginColors.infoBorder, width: 1.2),
           boxShadow: [
             const BoxShadow(
-              color: Color(0x80000000),
+              color: OriginColors.elevatedShadow,
               blurRadius: 18,
               offset: Offset(0, 6),
             ),
             BoxShadow(
-              color: TwitchDiscoveryColors.supportMint.withValues(alpha: .16),
-              blurRadius: 18,
+              color: OriginColors.info.withValues(alpha: .12),
+              blurRadius: 14,
             ),
           ],
         ),
@@ -139,7 +137,7 @@ class _IncomingCallBannerState extends State<IncomingCallBanner> {
                   Text(
                     call.callerDisplayName,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: OriginColors.text,
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                     ),
@@ -190,7 +188,7 @@ class _IncomingCallBannerState extends State<IncomingCallBanner> {
                 minimumSize: const Size(58, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 backgroundColor: TwitchDiscoveryColors.supportMint,
-                foregroundColor: OriginColors.bgDeep,
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(9),
                 ),
@@ -201,7 +199,7 @@ class _IncomingCallBannerState extends State<IncomingCallBanner> {
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: OriginColors.bgDeep,
+                        color: Colors.white,
                       ),
                     )
                   : const Text(

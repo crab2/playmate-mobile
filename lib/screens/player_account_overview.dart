@@ -88,13 +88,18 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
             ),
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.cardGlass,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: OriginColors.signal.withValues(alpha: .35),
-                ),
+                color: OriginColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: OriginColors.limeSoftBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,7 +107,7 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                   _AssetHeader(
                     title: '账户余额',
                     icon: Icons.account_balance_wallet_outlined,
-                    tint: OriginColors.signal,
+                    tint: OriginColors.accent,
                     action: '充值',
                     onTap: () => pushScreen(context, const RechargeScreen()),
                   ),
@@ -122,11 +127,18 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
             ),
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.cardGlass,
-                borderRadius: BorderRadius.circular(12),
+                color: OriginColors.surface,
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,7 +146,7 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                   _AssetHeader(
                     title: '我的会员卡',
                     icon: Icons.credit_card_rounded,
-                    tint: TwitchDiscoveryColors.violetText,
+                    tint: OriginColors.info,
                     action: '全部',
                     onTap: () => pushScreen(context, const MemberCardsScreen()),
                   ),
@@ -174,9 +186,16 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
             const SizedBox(height: 10),
             Container(
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.cardGlass,
-                borderRadius: BorderRadius.circular(12),
+                color: OriginColors.surface,
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
               clipBehavior: Clip.antiAlias,
               child: ProfileMenuAction(
@@ -217,7 +236,7 @@ class _MemberTierOverviewCard extends StatelessWidget {
           end: Alignment.bottomCenter,
         ),
         border: Border.all(color: MemberLevelColors.goldBorder),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
             color: Color(0x22D4B16E),
@@ -610,7 +629,7 @@ class _Balance extends StatelessWidget {
         TextSpan(
           text: '${state.balance}',
           style: const TextStyle(
-            color: Colors.white,
+            color: OriginColors.text,
             fontSize: 30,
             fontWeight: FontWeight.w900,
             fontFeatures: [FontFeature.tabularFigures()],

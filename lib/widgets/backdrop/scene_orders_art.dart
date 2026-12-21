@@ -8,7 +8,7 @@ import 'game_vector_primitives.dart';
 void drawOrdersScene(Canvas canvas, Size size, GameBackdropMotion motion) {
   final phase = motion.phaseProgress.clamp(0.0, 3.0);
   final ridge = _ordersRidgeTint(phase);
-  const trough = Color(0xFF3E62AC);
+  const trough = Color(0xFF0D9488);
   final shift = motion.parallaxShift(maxY: 14, maxX: 10, gyroWeight: 9);
 
   drawVoidAtmosphere(
@@ -32,16 +32,16 @@ void drawOrdersScene(Canvas canvas, Size size, GameBackdropMotion motion) {
     startFrac: const Offset(-0.18, 0.25),
     endFrac: const Offset(1.18, 0.16),
     archHeightFrac: 0.068,
-    depthSpreadFrac: 0.16,
-    cols: 30,
-    rows: 8,
-    meshAlpha: 0.048,
-    dotAlpha: 0.18,
-    dotBaseSize: 1.30,
+    depthSpreadFrac: 0.15,
+    cols: 24,
+    rows: 7,
+    meshAlpha: 0.020,
+    dotAlpha: 0.065,
+    dotBaseSize: 1.18,
     waveFrequency: 4.3,
-    waveAmplitude: 5.8,
+    waveAmplitude: 5.2,
     phaseOffset: phase * 0.55,
-    ridgeGlowAlpha: 0.028,
+    ridgeGlowAlpha: 0.014,
     denseSubDots: false,
   );
 
@@ -54,21 +54,21 @@ void drawOrdersScene(Canvas canvas, Size size, GameBackdropMotion motion) {
     troughColor: trough,
     startFrac: const Offset(-0.18, 0.78),
     endFrac: const Offset(1.18, 0.62),
-    archHeightFrac: 0.125,
-    depthSpreadFrac: 0.27,
-    cols: 34,
-    rows: 12,
-    meshAlpha: 0.072,
-    dotAlpha: 0.28,
-    dotBaseSize: 1.46,
+    archHeightFrac: 0.12,
+    depthSpreadFrac: 0.25,
+    cols: 30,
+    rows: 10,
+    meshAlpha: 0.028,
+    dotAlpha: 0.095,
+    dotBaseSize: 1.28,
     waveFrequency: 4.8,
-    waveAmplitude: 7.5,
+    waveAmplitude: 6.8,
     phaseOffset: 1.1 + phase * 0.65,
-    ridgeGlowAlpha: 0.045,
-    denseSubDots: true,
+    ridgeGlowAlpha: 0.020,
+    denseSubDots: false,
   );
 
-  drawSoftReadingMask(canvas, size, centerAlpha: 0.28, edgeAlpha: 0.26);
+  drawSoftReadingMask(canvas, size, centerAlpha: 0.34, edgeAlpha: 0.30);
   drawSubtlePointerRipple(
     canvas,
     size,
@@ -81,10 +81,10 @@ void drawOrdersScene(Canvas canvas, Size size, GameBackdropMotion motion) {
 
 Color _ordersRidgeTint(double phase) {
   const palette = [
-    Color(0xFF4D9ED4), // 全部：冷钢蓝
-    Color(0xFFC8A05E), // 待处理：低饱和琥珀
-    Color(0xFF8372DC), // 进行中：暮色靛紫
-    Color(0xFF52B890), // 已完成：静谧翠青
+    Color(0xFF65A30D), // 全部：活力青柠绿
+    Color(0xFFD97706), // 待处理：柔和琥珀金
+    Color(0xFF0D9488), // 进行中：清透薄荷青
+    Color(0xFF15803D), // 已完成：翡翠绿
   ];
   final clamped = phase.clamp(0.0, 3.0);
   final lower = clamped.floor();

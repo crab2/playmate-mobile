@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
-import 'twitch_discovery_ui.dart';
 
 enum VoiceRoomExitAction { minimize, leave }
 
@@ -46,14 +45,12 @@ class _VoiceRoomExitDialog extends StatelessWidget {
 
     return Dialog(
       key: voiceExitDialogKey,
-      backgroundColor: const Color(0xFF15182B),
+      backgroundColor: OriginColors.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: TwitchDiscoveryColors.pillBorder.withValues(alpha: 0.95),
-        ),
+        side: const BorderSide(color: OriginColors.border),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 332),
@@ -125,8 +122,6 @@ class _VoiceRoomExitDialog extends StatelessWidget {
                   onPressed: () =>
                       Navigator.of(context).pop(VoiceRoomExitAction.minimize),
                   style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: OriginColors.bgDeep,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

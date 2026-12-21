@@ -47,7 +47,7 @@ class ChatComposerBar extends StatefulWidget {
     this.giftDisabledReason,
     this.sending = false,
     this.disabled = false,
-    this.accent = TwitchDiscoveryColors.companionViolet,
+    this.accent = OriginColors.accent,
     this.onTextChanged,
     this.fieldKey,
     this.sendButtonKey,
@@ -286,7 +286,7 @@ class _ChatComposerBarState extends State<ChatComposerBar> {
                         style: IconButton.styleFrom(
                           padding: EdgeInsets.zero,
                           backgroundColor: OriginColors.signal,
-                          foregroundColor: OriginColors.bgDeep,
+                          foregroundColor: OriginColors.ink,
                           disabledBackgroundColor: TwitchDiscoveryColors.pillBg,
                           disabledForegroundColor: OriginColors.muted,
                           shape: RoundedRectangleBorder(
@@ -305,7 +305,7 @@ class _ChatComposerBarState extends State<ChatComposerBar> {
                           minimumSize: const Size(62, 36),
                           padding: const EdgeInsets.symmetric(horizontal: 15),
                           backgroundColor: OriginColors.signal,
-                          foregroundColor: OriginColors.bgDeep,
+                          foregroundColor: OriginColors.ink,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),

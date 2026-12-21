@@ -108,8 +108,8 @@ class _ServiceRequirementInputState extends State<ServiceRequirementInput> {
                     key: Key('order-field-${field.key}-$option'),
                     label: option,
                     selected: isSelected,
-                    selectedColor: OriginColors.signal,
-                    selectedTextColor: OriginColors.signal,
+                    selectedColor: OriginColors.accent,
+                    selectedTextColor: OriginColors.accentDeep,
                     outlinedSelected: true,
                     onTap: () {
                       final next = {...selected};

@@ -7,34 +7,32 @@ import 'package:flutter/services.dart';
 
 enum _BlackHolePhase { idle, pulling, refreshing, collapsing }
 
-/// 参考 Gargantua 物理黑洞视觉的宇宙星云色板：
-/// - 蓝移侧：白炽光子环 → 冰蓝等离子 → 深邃钴蓝/靛蓝多层引力透镜细纹；
-/// - 红移侧：黑曜石尘埃带遮挡下方，透出炽橙琥珀-暗绯红对侧透镜弧与暗锈红星云。
+/// 亮色能量棱镜下拉刷新色板：清爽通透的日光渐层与高对比通道强调色，摒弃深黑背景。
 abstract final class _BlackHolePalette {
-  static const voidAbyss = Color(0xFF02040A);
-  static const cosmicDeep = Color(0xFF060B18);
-  static const dustLane = Color(0xFF050812);
+  static const voidAbyss = Color(0xFFFFFFFF);
+  static const cosmicDeep = Color(0xFFF5F7FA);
+  static const dustLane = Color(0xFFEAF0F6);
   static const whiteHot = Color(0xFFFFFFFF);
-  static const emberGlow = Color(0xFFFFE0BE);
-  static const emberOrange = Color(0xFFFF7D3A);
-  static const crimsonDust = Color(0xFF962518);
-  static const rustHaze = Color(0xFF421214);
-  static const violetMist = Color(0xFF6B5CE7);
+  static const emberGlow = Color(0xFFFEF3C7);
+  static const emberOrange = Color(0xFFF59E0B);
+  static const crimsonDust = Color(0xFFF43F5E);
+  static const rustHaze = Color(0xFFFDE68A);
+  static const violetMist = Color(0xFF7C3AED);
 }
 
-/// 找陪玩各子频道专属的黑洞偏色方案：
-/// - 客服：深空蓝偏色
-/// - 服务：翡翠绿偏色
-/// - 陪玩：星云紫偏色
+/// 找陪玩各子频道专属的亮色下拉刷新强调色：
+/// - 客服：晴空青蓝
+/// - 服务：活力青柠 / 深橄榄绿
+/// - 陪玩：星云紫
 abstract final class BlackHoleRefreshTones {
-  static const supportAccent = Color(0xFF96CAFF);
-  static const supportSecondary = Color(0xFF2855C4);
+  static const supportAccent = Color(0xFF0284C7);
+  static const supportSecondary = Color(0xFF0EA5E9);
 
-  static const serviceAccent = Color(0xFF86FFAE);
-  static const serviceSecondary = Color(0xFF137A48);
+  static const serviceAccent = Color(0xFF84CC16);
+  static const serviceSecondary = Color(0xFF4A7A00);
 
-  static const companionAccent = Color(0xFFD5B5FF);
-  static const companionSecondary = Color(0xFF5D26B8);
+  static const companionAccent = Color(0xFF7C3AED);
+  static const companionSecondary = Color(0xFF6D28D9);
 }
 
 /// 找陪玩模块专属「黑洞下拉刷新」容器：
@@ -588,9 +586,9 @@ class BlackHolePainter extends CustomPainter {
       Paint()
         ..color = Color.lerp(
           _BlackHolePalette.cosmicDeep,
-          secondaryColor,
-          0.16,
-        )!.withValues(alpha: 0.74 * fadeAlpha),
+          accentColor,
+          0.06,
+        )!.withValues(alpha: 0.72 * fadeAlpha),
     );
 
     // 上半穹顶深邃频道偏色光幕
@@ -889,11 +887,11 @@ class BlackHolePainter extends CustomPainter {
       height: ry * 2,
     );
 
-    // 绝对黑洞核心填充，仅贴近上缘留极薄频道偏色内散射，使下方靠近吸积带处深邃纯粹
+    // 清爽亮色核心光盘，贴近外缘叠加轻盈频道描边
     final innerRimColor = Color.lerp(
       _BlackHolePalette.voidAbyss,
-      secondaryColor,
-      0.28,
+      accentColor,
+      0.22,
     )!;
     canvas.drawOval(
       shadowRect,
@@ -902,11 +900,11 @@ class BlackHolePainter extends CustomPainter {
           Offset(0, ry * 0.22),
           math.max(rx, ry),
           [
-            _BlackHolePalette.voidAbyss.withValues(alpha: globalAlpha),
-            _BlackHolePalette.voidAbyss.withValues(alpha: globalAlpha),
-            innerRimColor.withValues(alpha: 0.92 * globalAlpha),
+            _BlackHolePalette.voidAbyss.withValues(alpha: 0.94 * globalAlpha),
+            _BlackHolePalette.cosmicDeep.withValues(alpha: 0.90 * globalAlpha),
+            innerRimColor.withValues(alpha: 0.78 * globalAlpha),
           ],
-          const [0.0, 0.82, 1.0],
+          const [0.0, 0.78, 1.0],
         ),
     );
 

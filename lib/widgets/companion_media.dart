@@ -161,7 +161,12 @@ Future<void> viewCompanionGallery(
                 ),
             ],
           ),
-          SafeArea(child: BackButton(onPressed: () => Navigator.pop(context))),
+          SafeArea(
+            child: BackButton(
+              color: Colors.white,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
         ],
       ),
     ),

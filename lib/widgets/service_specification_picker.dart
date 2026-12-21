@@ -149,11 +149,11 @@ class _SpecOptionPill extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 38),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
             decoration: BoxDecoration(
-              color: selected ? OriginColors.signal : OriginColors.raised,
+              color: selected ? OriginColors.signal : OriginColors.surface,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(
                 color: selected
-                    ? OriginColors.signal
+                    ? OriginColors.limeBorder
                     : TwitchDiscoveryColors.pillBorder,
               ),
             ),
@@ -164,7 +164,7 @@ class _SpecOptionPill extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: selected
-                        ? OriginColors.bgDeep
+                        ? OriginColors.ink
                         : OriginColors.secondary,
                     fontSize: 12.5,
                     height: 1.15,

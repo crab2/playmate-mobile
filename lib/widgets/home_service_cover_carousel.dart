@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'home_service_cover_card.dart';
-import 'twitch_discovery_ui.dart';
 
 /// 筛选首页「推荐服务」展示序列：优先展示标记为 [ClubService.featured] 的服务，
 /// 再按原序补齐，最多返回 [maxCount] 项以避免底部分页指示点过密。
@@ -268,13 +267,13 @@ class _HomeServiceCoverCarouselState extends State<HomeServiceCoverCarousel>
         height: widget.cardHeight,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: TwitchDiscoveryColors.cardGlass,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+          color: OriginColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
         ),
         child: const Text(
           '暂无推荐服务',
-          style: TextStyle(color: OriginColors.secondary, fontSize: 13),
+          style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13),
         ),
       );
     }
@@ -291,8 +290,8 @@ class _HomeServiceCoverCarouselState extends State<HomeServiceCoverCarousel>
                 : 358.0;
             final centerWidth = _items.length == 1
                 ? math.min(totalWidth, 320.0)
-                : (totalWidth * 0.68).clamp(192.0, 272.0);
-            const sideScale = 0.82;
+                : (totalWidth * 0.72).clamp(200.0, 282.0);
+            const sideScale = 0.83;
             final sideShift = math.max(
               0.0,
               (totalWidth - centerWidth * sideScale) / 2,
@@ -343,7 +342,7 @@ class _HomeServiceCoverCarouselState extends State<HomeServiceCoverCarousel>
           },
         ),
         if (_items.length > 1) ...[
-          SizedBox(height: widget.compact ? 7 : 9),
+          SizedBox(height: widget.compact ? 5 : 6),
           _CarouselDotsIndicator(
             count: _items.length,
             activeIndex: active,
@@ -423,7 +422,7 @@ class _CarouselDotsIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 16,
+      height: 14,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
@@ -435,16 +434,16 @@ class _CarouselDotsIndicator extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelect(i),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
-                  width: i == activeIndex ? 16 : 6,
-                  height: 6,
+                  width: i == activeIndex ? 14 : 5,
+                  height: 5,
                   decoration: BoxDecoration(
                     color: i == activeIndex
-                        ? OriginColors.signal
-                        : Colors.white.withValues(alpha: 0.28),
+                        ? const Color(0xFF1C1C1E)
+                        : const Color(0xFFC7C7CC),
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

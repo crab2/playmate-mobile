@@ -27,20 +27,23 @@ class CompanionIncomeScreen extends StatelessWidget {
               subtitle: '查看结算、提现与服务单价',
             ),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xDC112625), Color(0xDC111822)],
+                  colors: [OriginColors.surface, CompanionColors.soft],
                 ),
-                border: Border.all(
-                  color: CompanionColors.accent.withValues(alpha: .55),
-                ),
+                border: Border.all(color: CompanionColors.softBorder),
                 boxShadow: [
+                  const BoxShadow(
+                    color: OriginColors.cardShadow,
+                    blurRadius: 16,
+                    offset: Offset(0, 6),
+                  ),
                   BoxShadow(
-                    color: CompanionColors.accent.withValues(alpha: .12),
+                    color: CompanionColors.accent.withValues(alpha: .08),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -64,7 +67,7 @@ class CompanionIncomeScreen extends StatelessWidget {
                       Text(
                         '${state.companionBalance}',
                         style: const TextStyle(
-                          color: CompanionColors.accent,
+                          color: CompanionColors.accentDeep,
                           fontSize: 38,
                           height: 1,
                           fontWeight: FontWeight.w900,
@@ -270,7 +273,7 @@ class _IncomeCard extends StatelessWidget {
                 Text(
                   entry.title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -281,9 +284,9 @@ class _IncomeCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: .12),
-                    border: Border.all(color: color.withValues(alpha: .48)),
-                    borderRadius: BorderRadius.circular(5),
+                    color: color.withValues(alpha: .10),
+                    border: Border.all(color: color.withValues(alpha: .35)),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     label,

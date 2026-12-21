@@ -30,13 +30,13 @@ class OrderMatchingAuroraPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(rrect);
 
-    // 1. 深色毛玻璃底面
+    // 1. 纯白通透亮色卡片底面
     canvas.drawRect(
       rect,
-      Paint()..color = TwitchDiscoveryColors.cardBg,
+      Paint()..color = OriginColors.surface,
     );
 
-    // 2. 左上极光紫 → 薄荷青流动光晕（周期 4.4s）
+    // 2. 左上柔青柠 → 薄荷青流动光晕（周期 4.4s）
     final a1 = t * (2 * math.pi / 4.4);
     final orb1Center = Offset(
       size.width * 0.16 - (animated ? math.sin(a1) * 18.0 : 0.0),
@@ -50,8 +50,8 @@ class OrderMatchingAuroraPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            TwitchDiscoveryColors.violet.withValues(alpha: 0.36 * orb1Alpha),
-            TwitchDiscoveryColors.supportMint.withValues(alpha: 0.13 * orb1Alpha),
+            OriginColors.signal.withValues(alpha: 0.26 * orb1Alpha),
+            TwitchDiscoveryColors.supportMint.withValues(alpha: 0.10 * orb1Alpha),
             Colors.transparent,
           ],
           stops: const [0.0, 0.48, 1.0],
@@ -59,7 +59,7 @@ class OrderMatchingAuroraPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
     );
 
-    // 3. 右下荧光青柠 → 薄荷青反向极光晕（周期 5.0s）
+    // 3. 右下薄荷青 → 柔紫反向光晕（周期 5.0s）
     final a2 = t * (2 * math.pi / 5.0) + 1.1;
     final orb2Center = Offset(
       size.width * 0.85 + (animated ? math.sin(a2) * 18.0 : 0.0),
@@ -73,8 +73,8 @@ class OrderMatchingAuroraPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            OriginColors.signal.withValues(alpha: 0.20 * orb2Alpha),
-            TwitchDiscoveryColors.supportMint.withValues(alpha: 0.17 * orb2Alpha),
+            TwitchDiscoveryColors.supportMint.withValues(alpha: 0.14 * orb2Alpha),
+            OriginColors.signal.withValues(alpha: 0.14 * orb2Alpha),
             Colors.transparent,
           ],
           stops: const [0.0, 0.46, 1.0],
@@ -101,9 +101,9 @@ class OrderMatchingAuroraPainter extends CustomPainter {
             ..shader = LinearGradient(
               colors: [
                 Colors.transparent,
-                TwitchDiscoveryColors.violetText.withValues(alpha: 0.06 * env),
+                OriginColors.accentLight.withValues(alpha: 0.08 * env),
                 TwitchDiscoveryColors.supportMint.withValues(alpha: 0.13 * env),
-                OriginColors.signal.withValues(alpha: 0.09 * env),
+                OriginColors.signal.withValues(alpha: 0.11 * env),
                 Colors.transparent,
               ],
               stops: const [0.0, 0.28, 0.50, 0.68, 1.0],
@@ -115,14 +115,14 @@ class OrderMatchingAuroraPainter extends CustomPainter {
 
     canvas.restore();
 
-    // 5. 基础紫韵外框 + 旋转边缘流光高光
+    // 5. 清爽青柠描边 + 旋转边缘流光高光
     final borderRRect = rrect.deflate(0.6);
     canvas.drawRRect(
       borderRRect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = TwitchDiscoveryColors.violetText.withValues(alpha: 0.46),
+        ..strokeWidth = 1.1
+        ..color = OriginColors.limeSoftBorder,
     );
 
     if (animated) {
@@ -137,7 +137,7 @@ class OrderMatchingAuroraPainter extends CustomPainter {
             colors: [
               Colors.transparent,
               Colors.transparent,
-              TwitchDiscoveryColors.violet.withValues(alpha: 0.45),
+              OriginColors.accentLight.withValues(alpha: 0.48),
               TwitchDiscoveryColors.supportMint.withValues(alpha: 0.78),
               OriginColors.signal.withValues(alpha: 0.92),
               Colors.transparent,
@@ -212,12 +212,12 @@ class OrderMatchingRadarPainter extends CustomPainter {
       crossPaint,
     );
 
-    // 3. 内圈紫韵虚线轨道
+    // 3. 内圈青柠虚线轨道
     final innerRadius = radius * 0.54;
     final dashPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
-      ..color = TwitchDiscoveryColors.violetText.withValues(alpha: 0.42);
+      ..color = OriginColors.accent.withValues(alpha: 0.42);
     const segments = 12;
     const sweepStep = (2 * math.pi) / segments;
     for (var i = 0; i < segments; i++) {
@@ -328,7 +328,7 @@ class OrderMatchingEnergyTrackPainter extends CustomPainter {
 
     canvas.drawRRect(
       trackRRect,
-      Paint()..color = Colors.white.withValues(alpha: 0.09),
+      Paint()..color = OriginColors.deck,
     );
 
     final p = animated
@@ -351,12 +351,11 @@ class OrderMatchingEnergyTrackPainter extends CustomPainter {
         ..shader = const LinearGradient(
           colors: [
             Colors.transparent,
-            TwitchDiscoveryColors.violet,
             TwitchDiscoveryColors.supportMint,
-            OriginColors.signal,
-            Colors.white,
+            OriginColors.accentLight,
+            OriginColors.accent,
           ],
-          stops: [0.0, 0.20, 0.62, 0.90, 1.0],
+          stops: [0.0, 0.28, 0.72, 1.0],
         ).createShader(runnerRect),
     );
 

@@ -16,14 +16,37 @@ import '../widgets/service_consult_button.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'service_detail_screen.dart';
 
+/// 根据快捷入口分类词（如「技术」「物资」）或精确分类键在当前可用服务类型中匹配最佳分类键；
+/// 无匹配项时返回空字符串（对应「全部」）。
+String matchServiceCategoryByKeyword(
+  Map<String, String> categories,
+  String keyword,
+) {
+  final target = keyword.trim();
+  if (target.isEmpty || categories.isEmpty) return '';
+  if (categories.containsKey(target)) return target;
+  for (final entry in categories.entries) {
+    if (entry.value.trim() == target) return entry.key;
+  }
+  for (final entry in categories.entries) {
+    if (entry.value.trim().startsWith(target)) return entry.key;
+  }
+  for (final entry in categories.entries) {
+    if (entry.value.trim().contains(target)) return entry.key;
+  }
+  return '';
+}
+
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({
     super.key,
     this.initialTags = const [],
+    this.initialCategoryKeyword = '',
     this.embedded = false,
   });
 
   final List<String> initialTags;
+  final String initialCategoryKeyword;
   final bool embedded;
 
   @override
@@ -45,6 +68,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
   String? filterError;
   String keyword = '';
   late List<String> featureTags = widget.initialTags;
+  late String? _pendingCategoryKeyword =
+      widget.initialCategoryKeyword.trim().isEmpty
+      ? null
+      : widget.initialCategoryKeyword.trim();
   String sort = 'RECOMMENDED';
   final controller = ScrollController();
   List<ClubService> items = [];
@@ -86,6 +113,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
   Future<void> _refresh() async {
     debounce?.cancel();
     _revealEpoch++;
+    if (_pendingCategoryKeyword != null) {
+      await _loadFilters();
+      if (!mounted) return;
+      await _load(reset: true);
+      return;
+    }
     await Future.wait([_load(reset: true), _loadFilters()]);
   }
 
@@ -105,6 +138,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
         setState(() {
           filters = options;
           filterError = null;
+          if (_pendingCategoryKeyword != null) {
+            category = matchServiceCategoryByKeyword(
+              options.categories,
+              _pendingCategoryKeyword!,
+            );
+            _pendingCategoryKeyword = null;
+          }
         });
       }
     } catch (e) {
@@ -209,6 +249,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
       keyword = '';
       selectedGame = '';
       featureTags = [];
+      _pendingCategoryKeyword = null;
       category = '';
       sort = 'RECOMMENDED';
     });
@@ -259,10 +300,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
         Row(
           children: [
             Container(
-              width: 3.5,
-              height: 16,
+              width: 4,
+              height: 17,
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.serviceLime,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [OriginColors.signal, OriginColors.accent],
+                ),
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
@@ -302,18 +347,25 @@ class _ServicesScreenState extends State<ServicesScreen> {
           key: const Key('services-filter-panel'),
           padding: EdgeInsets.fromLTRB(
             compactHeader ? 10 : 12,
-            compactHeader ? 7 : 10,
+            compactHeader ? 8 : 11,
             compactHeader ? 10 : 12,
-            compactHeader ? 7 : 9,
+            compactHeader ? 8 : 10,
           ),
           decoration: BoxDecoration(
-            color: TwitchDiscoveryColors.deckSurface,
-            borderRadius: BorderRadius.circular(12),
+            color: OriginColors.surface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: changed
-                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .36)
+                  ? OriginColors.limeSoftBorder
                   : OriginColors.border,
             ),
+            boxShadow: const [
+              BoxShadow(
+                color: OriginColors.cardShadow,
+                blurRadius: 12,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,11 +408,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 label: '服务类型',
                 options: filters.categories,
                 selected: category,
-                selectedColor: TwitchDiscoveryColors.violet,
-                selectedTextColor: TwitchDiscoveryColors.violetText,
+                selectedColor: OriginColors.accent,
+                selectedTextColor: OriginColors.accentDeep,
                 outlinedSelected: true,
                 compact: compactHeader,
-                onSelect: (v) => _change(() => category = v),
+                onSelect: (v) => _change(() {
+                  _pendingCategoryKeyword = null;
+                  category = v;
+                }),
               ),
               if (filterError != null)
                 TextButton(
@@ -547,10 +602,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         Expanded(
                           child: TactilePressScale(
                             child: Container(
-                              height: 36,
+                              height: 38,
                               decoration: BoxDecoration(
-                                color: TwitchDiscoveryColors.pillBg,
-                                borderRadius: BorderRadius.circular(9),
+                                color: OriginColors.raised,
+                                borderRadius: BorderRadius.circular(11),
                                 border: Border.all(color: OriginColors.border),
                               ),
                               child: ServiceConsultButton(
@@ -565,16 +620,16 @@ class _ServicesScreenState extends State<ServicesScreen> {
                           child: TactilePressScale(
                             hapticOnPress: true,
                             child: SizedBox(
-                              height: 36,
+                              height: 38,
                               child: FilledButton(
                                 onPressed: open,
                                 style: FilledButton.styleFrom(
-                                  minimumSize: const Size(44, 36),
+                                  minimumSize: const Size(44, 38),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(9),
+                                    borderRadius: BorderRadius.circular(11),
                                   ),
                                   textStyle: const TextStyle(
                                     fontSize: 12.5,
@@ -705,13 +760,11 @@ class _SortPillButton extends StatelessWidget {
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: active
-                  ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .14)
-                  : TwitchDiscoveryColors.deckSurface,
+              color: active ? OriginColors.limeSoft : OriginColors.surface,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: active
-                    ? TwitchDiscoveryColors.serviceLime.withValues(alpha: .55)
+                    ? OriginColors.limeSoftBorder
                     : OriginColors.border,
               ),
             ),
@@ -722,7 +775,7 @@ class _SortPillButton extends StatelessWidget {
                   Icons.swap_vert_rounded,
                   size: 14,
                   color: active
-                      ? TwitchDiscoveryColors.serviceLime
+                      ? OriginColors.accentDeep
                       : OriginColors.secondary,
                 ),
                 const SizedBox(width: 4),
@@ -730,7 +783,7 @@ class _SortPillButton extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: active
-                        ? TwitchDiscoveryColors.serviceLime
+                        ? OriginColors.accentDeep
                         : OriginColors.secondary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,

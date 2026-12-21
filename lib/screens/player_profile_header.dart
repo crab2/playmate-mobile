@@ -70,8 +70,12 @@ class PlayerProfileHeader extends StatelessWidget {
                   width: 4,
                   height: 18,
                   decoration: BoxDecoration(
-                    color: TwitchDiscoveryColors.companionViolet,
-                    borderRadius: BorderRadius.circular(2),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [OriginColors.signal, OriginColors.accent],
+                    ),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -79,7 +83,7 @@ class PlayerProfileHeader extends StatelessWidget {
                   child: Text(
                     '我的',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: OriginColors.text,
                       fontSize: 19,
                       fontWeight: FontWeight.w900,
                     ),
@@ -88,7 +92,7 @@ class PlayerProfileHeader extends StatelessWidget {
                 _HeaderActionPill(
                   icon: Icons.edit_outlined,
                   label: '编辑资料',
-                  accent: OriginColors.signal,
+                  accent: OriginColors.accent,
                   onTap: canEditProfile ? openProfileEditor : null,
                 ),
                 const SizedBox(width: 6),
@@ -105,22 +109,25 @@ class PlayerProfileHeader extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xDC1A162B), Color(0xDC111822)],
+                  colors: [Color(0xFFF3FCD6), OriginColors.surface],
                 ),
-                border: Border.all(
-                  color: TwitchDiscoveryColors.violet.withValues(alpha: .45),
-                ),
+                border: Border.all(color: OriginColors.limeSoftBorder),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x229146FF),
-                    blurRadius: 20,
+                    color: OriginColors.cardShadow,
+                    blurRadius: 16,
                     offset: Offset(0, 6),
+                  ),
+                  BoxShadow(
+                    color: OriginColors.cardShadowSoft,
+                    blurRadius: 2,
+                    offset: Offset(0, 1),
                   ),
                 ],
               ),
@@ -145,15 +152,14 @@ class PlayerProfileHeader extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: verified
-                                        ? TwitchDiscoveryColors.violetText
+                                        ? OriginColors.accentLight
                                         : OriginColors.borderStrong,
-                                    width: 1.8,
+                                    width: 2.0,
                                   ),
                                   boxShadow: verified
-                                      ? [
+                                      ? const [
                                           BoxShadow(
-                                            color: TwitchDiscoveryColors.violet
-                                                .withValues(alpha: .35),
+                                            color: OriginColors.limeGlow,
                                             blurRadius: 12,
                                           ),
                                         ]
@@ -230,7 +236,7 @@ class PlayerProfileHeader extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: OriginColors.text,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -241,7 +247,7 @@ class PlayerProfileHeader extends StatelessWidget {
                                   const Icon(
                                     Icons.verified_rounded,
                                     size: 16,
-                                    color: TwitchDiscoveryColors.violetText,
+                                    color: OriginColors.info,
                                   ),
                                 ],
                               ],
@@ -254,12 +260,12 @@ class PlayerProfileHeader extends StatelessWidget {
                                 if (id.isNotEmpty)
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
+                                      horizontal: 8,
+                                      vertical: 2.5,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: TwitchDiscoveryColors.pillBg,
-                                      borderRadius: BorderRadius.circular(5),
+                                      color: OriginColors.surface,
+                                      borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
                                         color: TwitchDiscoveryColors.pillBorder,
                                       ),
@@ -278,23 +284,25 @@ class PlayerProfileHeader extends StatelessWidget {
                                   ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
+                                    horizontal: 8,
+                                    vertical: 2.5,
                                   ),
                                   decoration: BoxDecoration(
                                     color: verified
-                                        ? TwitchDiscoveryColors.supportMint
-                                              .withValues(alpha: .16)
-                                        : OriginColors.warning.withValues(
-                                            alpha: .16,
-                                          ),
-                                    borderRadius: BorderRadius.circular(5),
+                                        ? OriginColors.infoSoft
+                                        : OriginColors.warningSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: verified
+                                          ? OriginColors.infoBorder
+                                          : OriginColors.warningBorder,
+                                    ),
                                   ),
                                   child: Text(
                                     verified ? '实名认证' : '待实名',
                                     style: TextStyle(
                                       color: verified
-                                          ? TwitchDiscoveryColors.supportMint
+                                          ? OriginColors.infoDeep
                                           : OriginColors.warning,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
@@ -330,11 +338,9 @@ class PlayerProfileHeader extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0x99090D14),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: TwitchDiscoveryColors.pillBorder,
-                      ),
+                      color: OriginColors.surface.withValues(alpha: .88),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: OriginColors.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,7 +362,7 @@ class PlayerProfileHeader extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: TwitchDiscoveryColors.violetText,
+                                  color: OriginColors.accentDeep,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                 ),

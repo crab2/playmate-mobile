@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import '../twitch_discovery_ui.dart';
 
 /// 首页「在线陪玩」随机抽卡提示词配置。
 class CompanionGachaPrompt {
@@ -41,8 +40,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '甜美开麦 · 氛围拉满',
       badge: '心动严选',
       icon: Icons.auto_awesome_rounded,
-      accentColor: Color(0xFFFF5C9A),
-      secondaryColor: TwitchDiscoveryColors.violet,
+      accentColor: OriginColors.accentLight,
+      secondaryColor: OriginColors.info,
       keywords: ['轻松', '陪伴', '语音', '温柔', '友好'],
     ),
     CompanionGachaPrompt(
@@ -61,8 +60,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '质感声线 · 沉浸连麦',
       badge: '声线暴击',
       icon: Icons.graphic_eq_rounded,
-      accentColor: Color(0xFFC49BFF),
-      secondaryColor: Color(0xFFFF5C9A),
+      accentColor: OriginColors.cyan,
+      secondaryColor: OriginColors.info,
       keywords: ['语音', '报点', '沟通', '节奏', '陪伴'],
     ),
     CompanionGachaPrompt(
@@ -71,7 +70,7 @@ abstract final class CompanionGachaCatalog {
       tagline: '精准报点 · 掌控全局',
       badge: '王牌指挥',
       icon: Icons.radar_rounded,
-      accentColor: OriginColors.signal,
+      accentColor: OriginColors.accent,
       secondaryColor: OriginColors.info,
       keywords: ['落点', '转点', '路线', '决策', '攻防', '战术'],
     ),
@@ -81,8 +80,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '火力全开 · 稳健带飞',
       badge: '巅峰战力',
       icon: Icons.bolt_rounded,
-      accentColor: Color(0xFFFFD86B),
-      secondaryColor: Color(0xFFFF8A3D),
+      accentColor: OriginColors.gold,
+      secondaryColor: Color(0xFFEA580C),
       keywords: ['高强度', '进阶', '核心', '实战', '协同'],
     ),
     CompanionGachaPrompt(
@@ -91,8 +90,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '治愈连麦 · 轻松开局',
       badge: '夜色限定',
       icon: Icons.nights_stay_rounded,
-      accentColor: Color(0xFF63C5FF),
-      secondaryColor: TwitchDiscoveryColors.violet,
+      accentColor: Color(0xFF0EA5E9),
+      secondaryColor: OriginColors.info,
       keywords: ['轻松', '陪伴', '耐心', '友好'],
     ),
     CompanionGachaPrompt(
@@ -101,8 +100,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '快乐加倍 · 绝不冷场',
       badge: '气氛担当',
       icon: Icons.celebration_rounded,
-      accentColor: Color(0xFFFF8A5B),
-      secondaryColor: Color(0xFFFFD86B),
+      accentColor: Color(0xFFEA580C),
+      secondaryColor: OriginColors.gold,
       keywords: ['轻松', '好友', '组队', '陪伴'],
     ),
     CompanionGachaPrompt(
@@ -111,8 +110,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '操作拉满 · 高光时刻',
       badge: '极致火力',
       icon: Icons.gps_fixed_rounded,
-      accentColor: OriginColors.signal,
-      secondaryColor: Color(0xFF58BFFF),
+      accentColor: OriginColors.accentLight,
+      secondaryColor: OriginColors.cyan,
       keywords: ['Apex', '三角洲', '攻防', '撤离', '交战'],
     ),
     CompanionGachaPrompt(
@@ -121,8 +120,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '情绪价值 · 贴心守护',
       badge: '暖心搭子',
       icon: Icons.favorite_rounded,
-      accentColor: Color(0xFFFF7EB6),
-      secondaryColor: Color(0xFFC49BFF),
+      accentColor: OriginColors.hot,
+      secondaryColor: OriginColors.gold,
       keywords: ['耐心', '协作', '阵容', '分路', '轻松'],
     ),
     CompanionGachaPrompt(
@@ -132,7 +131,7 @@ abstract final class CompanionGachaCatalog {
       badge: '极速响应',
       icon: Icons.flash_on_rounded,
       accentColor: OriginColors.info,
-      secondaryColor: OriginColors.signal,
+      secondaryColor: OriginColors.accentLight,
       keywords: ['小队', '组队', '实战', '报点'],
     ),
     CompanionGachaPrompt(
@@ -141,8 +140,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '细节拆解 · 实力进阶',
       badge: '深度复盘',
       icon: Icons.insights_rounded,
-      accentColor: Color(0xFF58BFFF),
-      secondaryColor: OriginColors.info,
+      accentColor: OriginColors.cyan,
+      secondaryColor: OriginColors.accentLight,
       keywords: ['复盘', '录屏', '路线', '地图', '资源'],
     ),
     CompanionGachaPrompt(
@@ -151,8 +150,8 @@ abstract final class CompanionGachaCatalog {
       tagline: '默契组队 · 节奏稳健',
       badge: '金牌车头',
       icon: Icons.groups_rounded,
-      accentColor: Color(0xFFFFC45C),
-      secondaryColor: Color(0xFFFF5C9A),
+      accentColor: OriginColors.gold,
+      secondaryColor: OriginColors.accentLight,
       keywords: ['王者', '阵容', '小队', '协同', '节奏'],
     ),
   ];

@@ -84,7 +84,7 @@ class _AceRankingScreenState extends State<AceRankingScreen> {
               Text(
                 '${_board.label} · 完整排位',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -169,38 +169,38 @@ class _AceHeroStage extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: RankingArtPalette.aceViolet.withValues(alpha: .52),
+          color: OriginColors.limeSoftBorder,
           width: 1.2,
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: RankingArtPalette.aceViolet.withValues(alpha: .18),
-            blurRadius: 26,
-            offset: const Offset(0, 10),
+            color: OriginColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(17),
         child: Stack(
           children: [
             const Positioned.fill(
               child: ArtBackdropLayer(
                 asset: HomeArtAssets.aceRankStage,
                 fallbackColors: [
-                  Color(0xFF17132B),
-                  Color(0xFF0A0F1A),
-                  Color(0xFF091311),
+                  OriginColors.limeSoft,
+                  OriginColors.mintWash,
+                  Color(0xFFFFFFFF),
                 ],
                 scrimColors: [
-                  Color(0xA6080B12),
-                  Color(0x880B101A),
-                  Color(0xD8070B10),
+                  Color(0xECF4FDE2),
+                  Color(0xEDF0FDFA),
+                  Color(0xF6FFFFFF),
                 ],
-                scrimStops: [0, .48, 1],
-                imageOpacity: 0.86,
+                scrimStops: [0, .5, 1],
+                imageOpacity: 0.14,
               ),
             ),
             const Positioned.fill(
@@ -237,7 +237,7 @@ class _AceHeroStage extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: OriginColors.text,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -246,22 +246,20 @@ class _AceHeroStage extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
+                                    horizontal: 7,
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: RankingArtPalette.aceLime
-                                        .withValues(alpha: .18),
-                                    borderRadius: BorderRadius.circular(5),
+                                    color: OriginColors.limeSoft,
+                                    borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
-                                      color: RankingArtPalette.aceLime
-                                          .withValues(alpha: .65),
+                                      color: OriginColors.limeSoftBorder,
                                     ),
                                   ),
                                   child: const Text(
                                     'S6 认证',
                                     style: TextStyle(
-                                      color: RankingArtPalette.aceLime,
+                                      color: OriginColors.accentDeep,
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -314,7 +312,7 @@ class _AceHeroStage extends StatelessWidget {
                           key: Key('ace-period-${periods[i].name}'),
                           label: periods[i].label,
                           selected: periods[i] == period,
-                          accent: RankingArtPalette.aceVioletGlow,
+                          accent: OriginColors.infoDeep,
                           onTap: () => onSelectPeriod(periods[i]),
                         ),
                       ],
@@ -385,7 +383,7 @@ class _AcePodiumCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white,
+                color: OriginColors.text,
                 fontSize: isFirst ? 14 : 12.5,
                 fontWeight: FontWeight.w900,
               ),
@@ -406,13 +404,14 @@ class _AcePodiumCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xC0070B10),
+                color: isFirst
+                    ? OriginColors.limeSoft
+                    : OriginColors.infoSoft,
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: (isFirst
-                          ? RankingArtPalette.aceLime
-                          : RankingArtPalette.aceVioletGlow)
-                      .withValues(alpha: .42),
+                  color: isFirst
+                      ? OriginColors.limeSoftBorder
+                      : OriginColors.infoBorder,
                 ),
               ),
               child: Text(
@@ -421,8 +420,8 @@ class _AcePodiumCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isFirst
-                      ? RankingArtPalette.aceLime
-                      : RankingArtPalette.aceVioletGlow,
+                      ? OriginColors.accentDeep
+                      : OriginColors.infoDeep,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w900,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -451,14 +450,21 @@ class _AceRankListTile extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          color: TwitchDiscoveryColors.cardGlass,
-          borderRadius: BorderRadius.circular(12),
+          color: OriginColors.surface,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+          boxShadow: const [
+            BoxShadow(
+              color: OriginColors.cardShadow,
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
         ),
         child: InkWell(
           key: Key('ace-rank-row-${entry.rank}'),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             child: Row(
@@ -493,26 +499,27 @@ class _AceRankListTile extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: OriginColors.text,
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1.5,
+                              horizontal: 7,
+                              vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: TwitchDiscoveryColors.violet.withValues(
-                                alpha: .2,
+                              color: OriginColors.infoSoft,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: OriginColors.infoBorder,
                               ),
-                              borderRadius: BorderRadius.circular(5),
                             ),
                             child: Text(
                               entry.badgeLabel,
                               style: const TextStyle(
-                                color: TwitchDiscoveryColors.violetText,
+                                color: OriginColors.infoDeep,
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -592,20 +599,20 @@ class _BoardTabChip extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected
-                ? accent
-                : const Color(0xB30B111C),
-            borderRadius: BorderRadius.circular(9),
+                ? OriginColors.signal
+                : OriginColors.surface,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
-                  ? accent
-                  : Colors.white.withValues(alpha: .16),
+                  ? OriginColors.limeBorder
+                  : OriginColors.border,
             ),
           ),
           child: Text(
@@ -613,7 +620,7 @@ class _BoardTabChip extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: selected ? OriginColors.bgDeep : OriginColors.text,
+              color: selected ? OriginColors.ink : OriginColors.secondary,
               fontSize: 13,
               fontWeight: FontWeight.w900,
             ),
@@ -649,13 +656,13 @@ class _PeriodPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
             color: selected
-                ? accent.withValues(alpha: .2)
-                : const Color(0x990A0F18),
+                ? OriginColors.infoSoft
+                : OriginColors.surface,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: selected
-                  ? accent.withValues(alpha: .78)
-                  : Colors.white.withValues(alpha: .12),
+                  ? OriginColors.infoBorder
+                  : OriginColors.border,
             ),
           ),
           child: Text(
@@ -682,7 +689,7 @@ class _AceRuleFootnote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xB30F1621),
+        color: OriginColors.surface,
         borderRadius: BorderRadius.circular(11),
         border: Border.all(color: OriginColors.border),
       ),
@@ -692,7 +699,7 @@ class _AceRuleFootnote extends StatelessWidget {
           const Icon(
             Icons.info_outline_rounded,
             size: 16,
-            color: RankingArtPalette.aceVioletGlow,
+            color: OriginColors.info,
           ),
           const SizedBox(width: 8),
           Expanded(

@@ -720,9 +720,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     label: Text(_checking ? '正在核对保存结果…' : '核对保存结果'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 42),
-                      foregroundColor: OriginColors.signal,
+                      foregroundColor: OriginColors.accent,
                       side: BorderSide(
-                        color: OriginColors.signal.withValues(alpha: .55),
+                        color: OriginColors.accent.withValues(alpha: .52),
                       ),
                     ),
                   ),

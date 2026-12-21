@@ -73,7 +73,7 @@ class _SupportAgentPickerSheet extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: OriginColors.text,
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
                     ),
@@ -209,10 +209,12 @@ class _RandomAgentOption extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: enabled ? OriginColors.raised : TwitchDiscoveryColors.pillBg,
+            color: enabled
+                ? OriginColors.infoSoft.withValues(alpha: .65)
+                : TwitchDiscoveryColors.pillBg,
             border: Border.all(
               color: enabled
-                  ? mint.withValues(alpha: .46)
+                  ? OriginColors.infoBorder
                   : TwitchDiscoveryColors.pillBorder,
             ),
           ),
@@ -284,9 +286,7 @@ class _RandomAgentOption extends StatelessWidget {
                         Text(
                           '立即分配',
                           style: TextStyle(
-                            color: enabled
-                                ? OriginColors.bgDeep
-                                : OriginColors.muted,
+                            color: enabled ? Colors.white : OriginColors.muted,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w900,
                           ),
@@ -295,9 +295,7 @@ class _RandomAgentOption extends StatelessWidget {
                         Icon(
                           Icons.arrow_forward_rounded,
                           size: 13,
-                          color: enabled
-                              ? OriginColors.bgDeep
-                              : OriginColors.muted,
+                          color: enabled ? Colors.white : OriginColors.muted,
                         ),
                       ],
                     ),
@@ -332,7 +330,7 @@ class _PickerAgentRow extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             color: available
-                ? OriginColors.raised
+                ? OriginColors.surface
                 : TwitchDiscoveryColors.deckSurface,
             borderRadius: BorderRadius.circular(11),
             border: Border.all(

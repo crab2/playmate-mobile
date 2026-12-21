@@ -5,23 +5,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-/// Gemini 风格流动光影语音房背景色板。
+/// 亮色通透流动极光语音房背景色板（与 Stitch 语音房设计对齐）。
 ///
-/// 采用深邃黑曜石底色，避免高亮度叠加发灰发白；以高饱和度的
-/// 「钴蓝 - 电光青 - 极光紫 - 霓虹绯紫」液态光谱勾勒流动光幕与暗影层次。
+/// 采用冷灰白至极淡青柠/薄荷绿的清爽日光画布底色，搭配柔彩薄荷青、青柠绿与晴空青流光丝绸。
 abstract final class VoiceRoomAuroraPalette {
-  static const obsidianTop = Color(0xFF0A0D1E);
-  static const obsidianMid = Color(0xFF060914);
-  static const obsidianBottom = Color(0xFF050810);
+  static const obsidianTop = Color(0xFFF3F9F2);
+  static const obsidianMid = Color(0xFFEEF7F4);
+  static const obsidianBottom = Color(0xFFEBF6F2);
 
-  static const cobalt = Color(0xFF1F6BFF);
-  static const geminiBlue = Color(0xFF4285F4);
-  static const electricCyan = Color(0xFF18D2FF);
-  static const aquaMint = Color(0xFF3EE8C8);
-  static const deepIndigo = Color(0xFF4B38F5);
-  static const geminiViolet = Color(0xFF8B5CF6);
-  static const prismMagenta = Color(0xFFD956B2);
-  static const softRose = Color(0xFFEC6B9E);
+  static const cobalt = Color(0xFF0D9488);
+  static const geminiBlue = Color(0xFF38BDF8);
+  static const electricCyan = Color(0xFF14B8A6);
+  static const aquaMint = Color(0xFF84CC16);
+  static const deepIndigo = Color(0xFF65A30D);
+  static const geminiViolet = Color(0xFF0EA5E9);
+  static const prismMagenta = Color(0xFF22C55E);
+  static const softRose = Color(0xFF34D399);
 }
 
 /// 参考 Gemini App（Gemini Live / 屏幕流光极光）设计的语音房流动光影背景。
@@ -268,7 +267,7 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// 第 1 层：深邃黑曜石夜幕，给饱和极光提供高对比暗场。
+  /// 第 1 层：清爽通透日光薄荷青柠渐变底色。
   void _drawObsidianBase(
     Canvas canvas,
     Rect rect,
@@ -279,7 +278,7 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     final topColor =
         Color.lerp(
           VoiceRoomAuroraPalette.obsidianTop,
-          const Color(0xFF10102A),
+          const Color(0xFFF6FBE9),
           breath * 0.45 + energy * 0.20,
         ) ??
         VoiceRoomAuroraPalette.obsidianTop;
@@ -295,12 +294,12 @@ class VoiceRoomAuroraPainter extends CustomPainter {
             VoiceRoomAuroraPalette.obsidianMid,
             VoiceRoomAuroraPalette.obsidianBottom,
           ],
-          stops: const [0.0, 0.45, 1.0],
+          stops: const [0.0, 0.48, 1.0],
         ).createShader(rect),
     );
   }
 
-  /// 第 2 层：高饱和度定向极光云，分别沿不同轨道游走，避免在中心重叠发白。
+  /// 第 2 层：通透柔和日光极光云。
   void _drawAmbientAuraClouds(
     Canvas canvas,
     Size size,
@@ -310,9 +309,8 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final shortSide = math.min(w, h);
-    final intensity = 0.72 + energy * 0.34;
+    final intensity = 0.65 + energy * 0.30;
 
-    // 1. 顶部钴蓝主云（偏向左上方与顶缘盘旋，衬托房间标题与左侧玩家席位）
     _drawGaussianPlume(
       canvas: canvas,
       center: Offset(
@@ -323,12 +321,11 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleX: 1.55,
       scaleY: 0.78,
       rotation: -0.32 + 0.18 * math.sin(theta),
-      color: VoiceRoomAuroraPalette.cobalt,
-      opacity: 0.38 * intensity,
-      blendMode: BlendMode.screen,
+      color: VoiceRoomAuroraPalette.aquaMint,
+      opacity: 0.16 * intensity,
+      blendMode: BlendMode.srcOver,
     );
 
-    // 2. 右上极光紫罗兰云（沿右上至右缘流动，呼应陪玩席位与语音按钮紫调）
     _drawGaussianPlume(
       canvas: canvas,
       center: Offset(
@@ -339,12 +336,11 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleX: 1.35,
       scaleY: 1.05,
       rotation: 0.38 + 0.22 * math.cos(theta),
-      color: VoiceRoomAuroraPalette.geminiViolet,
-      opacity: 0.36 * intensity,
-      blendMode: BlendMode.screen,
+      color: VoiceRoomAuroraPalette.electricCyan,
+      opacity: 0.14 * intensity,
+      blendMode: BlendMode.srcOver,
     );
 
-    // 3. 中部深靛蓝-电光青斜向漫射云（在中景留白带缓慢斜穿，不遮挡头顶文字）
     _drawGaussianPlume(
       canvas: canvas,
       center: Offset(
@@ -360,11 +356,10 @@ class VoiceRoomAuroraPainter extends CustomPainter {
         VoiceRoomAuroraPalette.geminiBlue,
         (math.cos(theta) + 1.0) * 0.32,
       )!,
-      opacity: (0.24 + energy * 0.08) * intensity,
-      blendMode: BlendMode.screen,
+      opacity: (0.10 + energy * 0.04) * intensity,
+      blendMode: BlendMode.srcOver,
     );
 
-    // 4. 左侧霓虹绯紫光谱云（提供 Gemini 独有的冷暖过渡折射感）
     _drawGaussianPlume(
       canvas: canvas,
       center: Offset(
@@ -376,12 +371,12 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleY: 0.88,
       rotation: 0.42 + 0.20 * math.sin(theta),
       color: Color.lerp(
-        VoiceRoomAuroraPalette.prismMagenta,
+        VoiceRoomAuroraPalette.geminiViolet,
         VoiceRoomAuroraPalette.softRose,
-        (math.sin(theta + 0.7) + 1.0) * 0.35,
+        (math.sin(theta + 0.7) + 1.0) * 0.45,
       )!,
-      opacity: 0.22 * intensity,
-      blendMode: BlendMode.screen,
+      opacity: 0.08 * intensity,
+      blendMode: BlendMode.srcOver,
     );
   }
 
@@ -398,7 +393,7 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final shortSide = math.min(w, h);
-    final intensity = 0.76 + energy * 0.32;
+    final intensity = 0.36 + energy * 0.18;
 
     // 光幕 A：贯穿麦位背后并斜向舒展的主极光丝绸（蓝 -> 青 -> 紫 -> 绯紫）
     _drawSilkCurtain(
@@ -513,7 +508,7 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final shortSide = math.min(w, h);
-    final intensity = 0.72 + energy * 0.42;
+    final intensity = 0.34 + energy * 0.20;
 
     // 底部主光池（偏向输入栏上沿左右呼吸漂移）
     _drawGaussianPlume(
@@ -527,15 +522,15 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleY: 0.46,
       rotation: 0.04 * math.cos(theta),
       color: Color.lerp(
-        VoiceRoomAuroraPalette.cobalt,
-        VoiceRoomAuroraPalette.geminiViolet,
+        VoiceRoomAuroraPalette.aquaMint,
+        VoiceRoomAuroraPalette.electricCyan,
         (math.sin(theta) + 1.0) * 0.45,
       )!,
-      opacity: 0.34 * intensity,
-      blendMode: BlendMode.screen,
+      opacity: 0.22 * intensity,
+      blendMode: BlendMode.srcOver,
     );
 
-    // 底部次级电光青反光峰（反方向巡游，强化 Gemini Live 流动呼吸感）
+    // 底部次级薄荷反光峰
     _drawGaussianPlume(
       canvas: canvas,
       center: Offset(
@@ -547,8 +542,8 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleY: 0.36,
       rotation: -0.05 * math.sin(theta),
       color: VoiceRoomAuroraPalette.electricCyan,
-      opacity: 0.24 * intensity,
-      blendMode: BlendMode.screen,
+      opacity: 0.18 * intensity,
+      blendMode: BlendMode.srcOver,
     );
 
     // 底部轻柔地平线丝绸波浪
@@ -585,38 +580,13 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     );
   }
 
-  /// 第 5 层：动态暗影折槽与聊天区可读性护目暗幕。
-  ///
-  /// 在中下部聊天流背后保留柔和暗影通道，同时不压灭上下极光和边缘流光。
+  /// 第 5 层：亮色柔雾护目层，确保白色麦位卡与聊天记录高对比清晰可读。
   void _drawFlowingShadowTroughs(
     Canvas canvas,
     Rect rect,
     double theta,
     double energy,
   ) {
-    // 1. 游移暗影核：随流光反向缓慢移动，增强「光影流动」中的立体明暗对比
-    final shadowCenter = Offset(
-      rect.width * (0.48 - 0.22 * math.cos(theta + 0.6)),
-      rect.height * (0.62 + 0.04 * math.sin(theta)),
-    );
-    final shadowRadius = math.max(rect.width, rect.height) * 0.46;
-    canvas.drawCircle(
-      shadowCenter,
-      shadowRadius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFF050811).withValues(alpha: 0.46),
-            const Color(0xFF050811).withValues(alpha: 0.20),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.56, 1.0],
-        ).createShader(
-          Rect.fromCircle(center: shadowCenter, radius: shadowRadius),
-        ),
-    );
-
-    // 2. 聊天区微暗保护幕（y: 54% ~ 78% 压暗护眼，底部 84% 以下重新通透展现地平线流光）
     canvas.drawRect(
       rect,
       Paint()
@@ -624,20 +594,18 @@ class VoiceRoomAuroraPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            const Color(0xFF050811).withValues(alpha: 0.18),
+            const Color(0xFFF5F7FA).withValues(alpha: 0.30),
             Colors.transparent,
-            const Color(0xFF050811).withValues(alpha: 0.18),
-            const Color(0xFF050811).withValues(alpha: 0.34 - energy * 0.04),
-            const Color(0xFF050811).withValues(alpha: 0.08),
+            const Color(0xFFF5F7FA).withValues(alpha: 0.22),
+            const Color(0xFFF5F7FA).withValues(alpha: 0.32 - energy * 0.04),
+            const Color(0xFFF5F7FA).withValues(alpha: 0.14),
           ],
-          stops: const [0.0, 0.22, 0.52, 0.72, 0.90],
+          stops: const [0.0, 0.22, 0.52, 0.74, 0.92],
         ).createShader(rect),
     );
   }
 
-  /// 第 6 层：Gemini 标志性有机边缘流光晕（顶部与底部地平线偏重，侧边自然渐隐）。
-  ///
-  /// 避免呆板的四边矩形灯框感，通过上下弧光与动态四角柔光随光谱平滑游移。
+  /// 第 6 层：轻盈亮色边缘极光微晕。
   void _drawGeminiEdgeRim(
     Canvas canvas,
     Rect rect,
@@ -647,36 +615,31 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     final w = rect.width;
     final h = rect.height;
     final shortSide = math.min(w, h);
-    final auraAlpha = 0.24 + energy * 0.14;
+    final auraAlpha = 0.12 + energy * 0.08;
 
-    // 1. 顶部与底边液态虹彩折光晕（左右中段自然淡出，不形成僵硬方框）
     final topShift = math.sin(theta) * 0.28;
     final topGlowRect = Rect.fromLTWH(-w * 0.05, -24, w * 1.10, 56);
     canvas.drawOval(
       topGlowRect,
       Paint()
-        ..blendMode = BlendMode.screen
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26)
         ..shader = LinearGradient(
           begin: Alignment(-1.0 + topShift, 0),
           end: Alignment(1.0 + topShift, 0),
           colors: [
-            VoiceRoomAuroraPalette.cobalt.withValues(alpha: auraAlpha * 0.85),
+            VoiceRoomAuroraPalette.aquaMint.withValues(alpha: auraAlpha * 0.85),
             VoiceRoomAuroraPalette.electricCyan.withValues(
-              alpha: auraAlpha * 0.95,
+              alpha: auraAlpha * 0.90,
             ),
-            VoiceRoomAuroraPalette.geminiViolet.withValues(
-              alpha: auraAlpha * 0.95,
+            VoiceRoomAuroraPalette.geminiBlue.withValues(
+              alpha: auraAlpha * 0.70,
             ),
-            VoiceRoomAuroraPalette.prismMagenta.withValues(
-              alpha: auraAlpha * 0.72,
-            ),
+            VoiceRoomAuroraPalette.softRose.withValues(alpha: auraAlpha * 0.65),
           ],
           stops: const [0.0, 0.34, 0.68, 1.0],
         ).createShader(topGlowRect),
     );
 
-    // 2. 左右两侧流动极光弧晕（随相位上下缓慢呼吸滑行，呈现 Gemini 玻璃边缘流光）
     final leftY = h * (0.34 + 0.18 * math.sin(theta - 0.5));
     _drawGaussianPlume(
       canvas: canvas,
@@ -685,13 +648,9 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleX: 0.42,
       scaleY: 1.85,
       rotation: 0.0,
-      color: Color.lerp(
-        VoiceRoomAuroraPalette.electricCyan,
-        VoiceRoomAuroraPalette.prismMagenta,
-        (math.sin(theta + 0.6) + 1.0) * 0.5,
-      )!,
-      opacity: auraAlpha * 0.82,
-      blendMode: BlendMode.screen,
+      color: VoiceRoomAuroraPalette.aquaMint,
+      opacity: auraAlpha * 0.70,
+      blendMode: BlendMode.srcOver,
     );
 
     final rightY = h * (0.48 - 0.20 * math.cos(theta + 0.4));
@@ -702,40 +661,10 @@ class VoiceRoomAuroraPainter extends CustomPainter {
       scaleX: 0.42,
       scaleY: 1.90,
       rotation: 0.0,
-      color: Color.lerp(
-        VoiceRoomAuroraPalette.geminiViolet,
-        VoiceRoomAuroraPalette.geminiBlue,
-        (math.cos(theta - 0.4) + 1.0) * 0.5,
-      )!,
-      opacity: auraAlpha * 0.85,
-      blendMode: BlendMode.screen,
+      color: VoiceRoomAuroraPalette.electricCyan,
+      opacity: auraAlpha * 0.72,
+      blendMode: BlendMode.srcOver,
     );
-
-    // 3. 贴顶与贴侧极细微折射高光丝（柔和点缀边缘通透感）
-    final prismRimPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..blendMode = BlendMode.plus
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0)
-      ..shader = SweepGradient(
-        center: Alignment.center,
-        transform: GradientRotation(-theta + 0.7),
-        colors: [
-          VoiceRoomAuroraPalette.electricCyan.withValues(
-            alpha: auraAlpha * 0.58,
-          ),
-          Colors.transparent,
-          VoiceRoomAuroraPalette.geminiViolet.withValues(
-            alpha: auraAlpha * 0.52,
-          ),
-          VoiceRoomAuroraPalette.softRose.withValues(alpha: auraAlpha * 0.36),
-          Colors.transparent,
-          VoiceRoomAuroraPalette.geminiBlue.withValues(alpha: auraAlpha * 0.55),
-        ],
-        stops: const [0.0, 0.24, 0.48, 0.62, 0.82, 1.0],
-      ).createShader(rect);
-
-    canvas.drawRect(rect.deflate(0.5), prismRimPaint);
   }
 
   void _drawGaussianPlume({
@@ -817,7 +746,6 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     canvas.drawPath(
       outerPath,
       Paint()
-        ..blendMode = BlendMode.screen
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, outerBlur)
         ..shader = LinearGradient(
           begin: Alignment(-1.0 + gradShift, -0.18),
@@ -827,7 +755,7 @@ class VoiceRoomAuroraPainter extends CustomPainter {
         ).createShader(shaderRect),
     );
 
-    // 内层高亮丝绸光脊（微微偏向波峰一侧，制造真实立体折光感）
+    // 内层丝绸光脊
     final corePath = _buildWaveBandPath(
       width: w,
       yBase: yBase,
@@ -843,7 +771,6 @@ class VoiceRoomAuroraPainter extends CustomPainter {
     canvas.drawPath(
       corePath,
       Paint()
-        ..blendMode = BlendMode.plus
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, coreBlur)
         ..shader = LinearGradient(
           begin: Alignment(-1.0 + gradShift * 1.2, -0.1),

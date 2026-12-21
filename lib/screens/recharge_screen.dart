@@ -74,22 +74,20 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 124),
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xDC1B2219), Color(0xDC111822)],
+                colors: [OriginColors.surface, Color(0xFFF6FDE4)],
               ),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .52),
-              ),
-              boxShadow: [
+              border: Border.all(color: OriginColors.limeSoftBorder),
+              boxShadow: const [
                 BoxShadow(
-                  color: OriginColors.signal.withValues(alpha: .10),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  color: OriginColors.cardShadow,
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
                 ),
               ],
             ),
@@ -99,15 +97,13 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: OriginColors.signal.withValues(alpha: .16),
+                    color: OriginColors.limeSoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: OriginColors.signal.withValues(alpha: .52),
-                    ),
+                    border: Border.all(color: OriginColors.limeSoftBorder),
                   ),
                   child: const Icon(
                     Icons.diamond_rounded,
-                    color: OriginColors.signal,
+                    color: OriginColors.accent,
                     size: 24,
                   ),
                 ),
@@ -128,7 +124,7 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
                       Text(
                         '${state.playerAvailableBalance ?? '—'} ${state.playerCurrencyName}',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: OriginColors.text,
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           fontFeatures: [FontFeature.tabularFigures()],
@@ -142,7 +138,7 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
           ),
           const TwitchSectionHeader(
             title: '选择充值金额',
-            accent: OriginColors.signal,
+            accent: OriginColors.accent,
           ),
           GridView.count(
             crossAxisCount: 2,
@@ -157,30 +153,27 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () => setState(() => amount = value),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     decoration: BoxDecoration(
                       color: selected
-                          ? OriginColors.signal.withValues(alpha: .14)
-                          : TwitchDiscoveryColors.cardGlass,
+                          ? OriginColors.limeSoft
+                          : OriginColors.surface,
                       border: Border.all(
                         color: selected
-                            ? OriginColors.signal
+                            ? OriginColors.accent
                             : TwitchDiscoveryColors.pillBorder,
                         width: selected ? 1.5 : 1,
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: selected
-                          ? [
-                              BoxShadow(
-                                color: OriginColors.signal.withValues(
-                                  alpha: .12,
-                                ),
-                                blurRadius: 14,
-                              ),
-                            ]
-                          : null,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: OriginColors.cardShadow,
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -189,8 +182,8 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
                           '$value 元',
                           style: TextStyle(
                             color: selected
-                                ? OriginColors.signal
-                                : Colors.white,
+                                ? OriginColors.accentDeep
+                                : OriginColors.text,
                             fontSize: 21,
                             fontWeight: FontWeight.w900,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -201,7 +194,7 @@ class _DemoRechargeScreenState extends State<_DemoRechargeScreen> {
                           '获得 ${value * 10} 钻石',
                           style: TextStyle(
                             color: selected
-                                ? OriginColors.accentLight
+                                ? OriginColors.accent
                                 : OriginColors.secondary,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
@@ -288,7 +281,7 @@ class _RuleRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: showDivider
           ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF202B38))),
+              border: Border(bottom: BorderSide(color: OriginColors.divider)),
             )
           : null,
       child: Row(
@@ -297,10 +290,10 @@ class _RuleRow extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: OriginColors.signal.withValues(alpha: .12),
+              color: OriginColors.limeSoft,
               borderRadius: BorderRadius.circular(7),
             ),
-            child: Icon(icon, color: OriginColors.signal, size: 16),
+            child: Icon(icon, color: OriginColors.accent, size: 16),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -344,11 +337,16 @@ class RechargeResultScreen extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xDC132520), Color(0xDC111822)],
+                colors: [OriginColors.surface, OriginColors.successSoft],
               ),
-              border: Border.all(
-                color: OriginColors.success.withValues(alpha: .55),
-              ),
+              border: Border.all(color: OriginColors.successBorder),
+              boxShadow: const [
+                BoxShadow(
+                  color: OriginColors.cardShadow,
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
+                ),
+              ],
             ),
             child: Column(
               children: [
@@ -356,11 +354,9 @@ class RechargeResultScreen extends StatelessWidget {
                   width: 70,
                   height: 70,
                   decoration: BoxDecoration(
-                    color: OriginColors.success.withValues(alpha: .16),
+                    color: OriginColors.successSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: OriginColors.success.withValues(alpha: .55),
-                    ),
+                    border: Border.all(color: OriginColors.successBorder),
                   ),
                   child: const Icon(
                     Icons.check_circle_rounded,
@@ -372,7 +368,7 @@ class RechargeResultScreen extends StatelessWidget {
                 const Text(
                   '充值成功',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
                   ),
@@ -381,7 +377,7 @@ class RechargeResultScreen extends StatelessWidget {
                 Text(
                   '$diamonds 钻石已到账',
                   style: const TextStyle(
-                    color: OriginColors.signal,
+                    color: OriginColors.accent,
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                     fontFeatures: [FontFeature.tabularFigures()],
@@ -409,7 +405,7 @@ class RechargeResultScreen extends StatelessWidget {
                       TwitchInfoRow(
                         label: '到账钻石',
                         value: '$diamonds',
-                        valueColor: OriginColors.signal,
+                        valueColor: OriginColors.accent,
                         showDivider: true,
                       ),
                       TwitchInfoRow(label: '当前余额', value: '$balance 钻石'),

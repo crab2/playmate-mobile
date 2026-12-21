@@ -28,7 +28,7 @@ class _TactilePressScaleState extends State<TactilePressScale> {
   bool _pressed = false;
 
   void _setPressed(bool next) {
-    if (!widget.enabled || _pressed == next) return;
+    if (!mounted || !widget.enabled || _pressed == next) return;
     if (next && widget.hapticOnPress) {
       HapticFeedback.selectionClick();
     }
@@ -137,8 +137,8 @@ class ShimmerActionButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-    this.gradientColors = const [OriginColors.info, OriginColors.signal],
-    this.foregroundColor = OriginColors.bgDeep,
+    this.gradientColors = const [OriginColors.signal, Color(0xFFD6FA5C)],
+    this.foregroundColor = OriginColors.ink,
     this.height = 46,
     this.glintToken = 0,
   });
@@ -199,7 +199,7 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
       hapticOnPress: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(14),
           gradient: enabled
               ? LinearGradient(
                   begin: Alignment.centerLeft,
@@ -207,11 +207,18 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
                   colors: widget.gradientColors,
                 )
               : null,
-          color: enabled ? null : const Color(0xFF232C38),
+          color: enabled ? null : OriginColors.disabledFill,
+          border: enabled
+              ? Border.all(
+                  color: primary.computeLuminance() > 0.55
+                      ? OriginColors.limeBorder
+                      : primary.withValues(alpha: .15),
+                )
+              : null,
           boxShadow: enabled
               ? [
                   BoxShadow(
-                    color: primary.withValues(alpha: .16),
+                    color: primary.withValues(alpha: .20),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -219,7 +226,7 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
               : null,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(14),
           child: Stack(
             children: [
               Material(
@@ -227,7 +234,7 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
                 child: InkWell(
                   key: widget.buttonKey,
                   onTap: widget.onPressed,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(14),
                   child: SizedBox(
                     height: widget.height,
                     width: double.infinity,
@@ -243,7 +250,7 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
                                 size: 17,
                                 color: enabled
                                     ? widget.foregroundColor
-                                    : OriginColors.muted,
+                                    : OriginColors.disabledText,
                               ),
                               const SizedBox(width: 6),
                             ],
@@ -255,7 +262,7 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
                                 style: TextStyle(
                                   color: enabled
                                       ? widget.foregroundColor
-                                      : OriginColors.muted,
+                                      : OriginColors.disabledText,
                                   fontSize: 14,
                                   height: 1.1,
                                   fontWeight: FontWeight.w900,
@@ -269,7 +276,7 @@ class _ShimmerActionButtonState extends State<ShimmerActionButton>
                               size: 16,
                               color: enabled
                                   ? widget.foregroundColor
-                                  : OriginColors.muted,
+                                  : OriginColors.disabledText,
                             ),
                           ],
                         ),
@@ -356,8 +363,8 @@ class TactileFilterPill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.selectedColor = TwitchDiscoveryColors.violet,
-    this.selectedTextColor = Colors.white,
+    this.selectedColor = OriginColors.signal,
+    this.selectedTextColor = OriginColors.ink,
     this.outlinedSelected = false,
     this.leadingIcon,
     this.trailingIcon,

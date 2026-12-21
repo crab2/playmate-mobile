@@ -9,20 +9,20 @@ import 'member_level_icon.dart';
 
 /// PC 端会员模块共享色阶，与 `member-redesign.css` 一致。
 abstract final class MemberLevelColors {
-  static const gold = Color(0xFFD4B16E);
-  static const goldBright = Color(0xFFEBD29B);
-  static const goldText = Color(0xFFEBD29B);
-  static const goldFill = Color(0x21D4B16E);
-  static const goldBorder = Color(0x38D4B16E);
-  static const goldBorderStrong = Color(0x5CD4B16E);
-  static const leaf = Color(0xFFA8D8B0);
-  static const leafFill = Color(0x1F33794E);
-  static const leafBorder = Color(0x38A8D8B0);
-  static const cardTopBg = Color(0xFF282622);
-  static const cardBottomBg = Color(0xFF22211E);
-  static const surfaceRaised = Color(0xFF262A30);
-  static const surfaceBase = Color(0xFF1A1E24);
-  static const rule = Color(0x403A4652);
+  static const gold = Color(0xFFD4972A);
+  static const goldBright = Color(0xFFE9B949);
+  static const goldText = Color(0xFF9A6700);
+  static const goldFill = Color(0xFFFEF8E6);
+  static const goldBorder = Color(0xFFF3DCA2);
+  static const goldBorderStrong = Color(0xFFE4BF68);
+  static const leaf = Color(0xFF15803D);
+  static const leafFill = Color(0xFFECFDF3);
+  static const leafBorder = Color(0xFFBBF7D0);
+  static const cardTopBg = Color(0xFFFFFCF3);
+  static const cardBottomBg = Color(0xFFFAF2DC);
+  static const surfaceRaised = Color(0xFFFFFFFF);
+  static const surfaceBase = Color(0xFFF8F9FB);
+  static const rule = Color(0xFFE2E8F0);
 }
 
 /// 会员身份徽标（V 盾 Logo 图标 + 等级简称），与 PC `MemberBadge.tsx` 一致。
@@ -73,7 +73,7 @@ class MemberBadge extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: palette.darkText,
+                color: palette.lightText,
                 fontSize: 12,
                 height: 1.35,
                 fontWeight: FontWeight.w700,
@@ -118,7 +118,7 @@ class MemberGrowthProgressBar extends StatelessWidget {
           return Container(
             height: height,
             decoration: BoxDecoration(
-              color: const Color(0x33473E30),
+              color: const Color(0xFFEDE4CE),
               borderRadius: BorderRadius.circular(999),
             ),
             clipBehavior: Clip.antiAlias,
@@ -253,7 +253,7 @@ Future<void> showMemberQrDialog(BuildContext context, MemberQrImage qr) {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: Container(
-            color: const Color(0xFF141820),
+            color: OriginColors.surface,
             padding: const EdgeInsets.all(10),
             child: Image.network(
               qr.url,

@@ -457,27 +457,28 @@ class _ConversationListPaneState extends State<ConversationListPane> {
                   )
                 : null,
             filled: true,
-            fillColor: TwitchDiscoveryColors.cardGlass,
+            fillColor: OriginColors.surface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 11,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
                 color: TwitchDiscoveryColors.pillBorder,
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
                 color: TwitchDiscoveryColors.pillBorder,
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(11),
-              borderSide: BorderSide(
-                color: TwitchDiscoveryColors.violet.withValues(alpha: .72),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: OriginColors.accent,
+                width: 1.5,
               ),
             ),
           ),
@@ -494,7 +495,8 @@ class _ConversationListPaneState extends State<ConversationListPane> {
                     key: Key('conversation-filter-${filter.name}'),
                     label: filter.label,
                     selected: _filter == filter,
-                    selectedColor: TwitchDiscoveryColors.violet,
+                    selectedColor: OriginColors.signal,
+                    selectedTextColor: OriginColors.ink,
                     onTap: () => _selectFilter(filter),
                   ),
                 ),

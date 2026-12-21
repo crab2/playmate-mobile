@@ -38,7 +38,7 @@ class GiftSkuIcon extends StatelessWidget {
             errorBuilder: (_, _, _) => Icon(
               Icons.card_giftcard_rounded,
               size: size * 0.65,
-              color: selected ? Colors.white : TwitchDiscoveryColors.violetText,
+              color: selected ? OriginColors.goldDeep : OriginColors.gold,
             ),
           ),
         ),
@@ -57,7 +57,7 @@ class GiftSkuIcon extends StatelessWidget {
           style: TextStyle(
             fontSize: size * 0.7,
             height: 1,
-            color: selected ? Colors.white : OriginColors.text,
+            color: selected ? OriginColors.goldDeep : OriginColors.text,
           ),
         ),
       ),
@@ -170,27 +170,24 @@ class _GiftOptionCard extends StatelessWidget {
             child: InkWell(
               key: Key('gift-option-${gift.id}'),
               onTap: enabled ? onTap : null,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 constraints: const BoxConstraints(minHeight: 104),
                 padding: const EdgeInsets.fromLTRB(6, 5, 6, 7),
                 decoration: BoxDecoration(
-                  color: selected ? null : TwitchDiscoveryColors.pillBg,
+                  color: selected ? null : OriginColors.raised,
                   gradient: selected
-                      ? LinearGradient(
+                      ? const LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [
-                            TwitchDiscoveryColors.violet.withValues(alpha: .28),
-                            TwitchDiscoveryColors.violet.withValues(alpha: .14),
-                          ],
+                          colors: [OriginColors.goldSoft, Color(0xFFFFFDF7)],
                         )
                       : null,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: selected
-                        ? TwitchDiscoveryColors.violet
+                        ? OriginColors.gold
                         : TwitchDiscoveryColors.pillBorder,
                     width: selected ? 1.4 : 1,
                   ),
@@ -221,7 +218,7 @@ class _GiftOptionCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: TwitchDiscoveryColors.violetText,
+                                      color: OriginColors.goldDeep,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                       height: 1,
@@ -250,7 +247,9 @@ class _GiftOptionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: selected ? Colors.white : OriginColors.text,
+                        color: selected
+                            ? OriginColors.goldDeep
+                            : OriginColors.text,
                         fontSize: 12,
                         height: 1.35,
                         fontWeight: FontWeight.w800,
@@ -264,7 +263,7 @@ class _GiftOptionCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: selected
-                            ? OriginColors.signal
+                            ? OriginColors.accent
                             : OriginColors.secondary,
                         fontSize: 11,
                         height: 1.35,

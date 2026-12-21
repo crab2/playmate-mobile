@@ -196,8 +196,8 @@ class _RoomHistorySearchSheetState extends State<_RoomHistorySearchSheet> {
         child: Container(
           height: MediaQuery.sizeOf(context).height * 0.82,
           decoration: const BoxDecoration(
-            color: Color(0xFF0E151E),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+            color: OriginColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
               top: BorderSide(color: TwitchDiscoveryColors.pillBorder),
             ),
@@ -317,7 +317,8 @@ class _RoomHistorySearchSheetState extends State<_RoomHistorySearchSheet> {
                         child: TwitchCategoryPill(
                           label: filter.label,
                           selected: _typeFilter == filter,
-                          selectedColor: TwitchDiscoveryColors.violet,
+                          selectedColor: OriginColors.signal,
+                          selectedTextColor: OriginColors.ink,
                           onTap: () => _selectType(filter),
                         ),
                       ),
@@ -426,8 +427,8 @@ class _RoomHistorySearchSheetState extends State<_RoomHistorySearchSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: message.mine
-                              ? OriginColors.signal
-                              : TwitchDiscoveryColors.violetText,
+                              ? OriginColors.accent
+                              : OriginColors.infoDeep,
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
@@ -502,9 +503,9 @@ class _HighlightedText extends StatelessWidget {
       spans.add(
         TextSpan(
           text: text.substring(hit, hit + keyword.length),
-          style: TextStyle(
-            color: OriginColors.signal,
-            backgroundColor: OriginColors.signal.withValues(alpha: .18),
+          style: const TextStyle(
+            color: OriginColors.accentDeep,
+            backgroundColor: OriginColors.limeSoft,
             fontWeight: FontWeight.w800,
           ),
         ),

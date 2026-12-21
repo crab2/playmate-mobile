@@ -65,10 +65,10 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
   bool _disableAnimations = false;
   bool _tickerEnabled = true;
 
-  Color _wishPrimaryFrom = const Color(0xFFFF5C9A);
-  Color _wishPrimaryTo = const Color(0xFFFF5C9A);
-  Color _wishSecondaryFrom = const Color(0xFF9146FF);
-  Color _wishSecondaryTo = const Color(0xFF9146FF);
+  Color _wishPrimaryFrom = const Color(0xFF65A30D);
+  Color _wishPrimaryTo = const Color(0xFF65A30D);
+  Color _wishSecondaryFrom = const Color(0xFF0D9488);
+  Color _wishSecondaryTo = const Color(0xFF0D9488);
   int _lastWishPulseToken = 0;
 
   Offset _currentGyroTilt = Offset.zero;

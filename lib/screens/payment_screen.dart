@@ -101,24 +101,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xDC1C1630), Color(0xDC111822)],
+                colors: [OriginColors.surface, Color(0xFFF7FDE6)],
               ),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .55),
-              ),
-              boxShadow: [
-                const BoxShadow(
-                  color: Color(0x5204090D),
-                  blurRadius: 18,
-                  offset: Offset(0, 8),
-                ),
+              border: Border.all(color: OriginColors.limeSoftBorder),
+              boxShadow: const [
                 BoxShadow(
-                  color: OriginColors.signal.withValues(alpha: .10),
-                  blurRadius: 18,
+                  color: OriginColors.cardShadow,
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
                 ),
               ],
             ),
@@ -129,8 +123,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   children: [
                     const TwitchLiveBadge(
                       label: '订单服务',
-                      background: Color(0xFF1F2B1A),
-                      foreground: OriginColors.signal,
+                      background: OriginColors.limeSoft,
+                      foreground: OriginColors.accentDeep,
                       showDot: false,
                     ),
                     const Spacer(),
@@ -149,7 +143,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 Text(
                   order.serviceName,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                   ),
@@ -178,7 +172,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         Text(
                           '履约团队 · ${order.team.length}/${order.memberCount} 位',
                           style: const TextStyle(
-                            color: TwitchDiscoveryColors.violetText,
+                            color: OriginColors.accentDeep,
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
@@ -232,7 +226,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     Text(
                       '${order.amount} $currency',
                       style: const TextStyle(
-                        color: OriginColors.signal,
+                        color: OriginColors.accent,
                         fontSize: 27,
                         fontWeight: FontWeight.w900,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -261,23 +255,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: (insufficient
-                                ? OriginColors.warning
-                                : OriginColors.signal)
-                            .withValues(alpha: .14),
+                        color: insufficient
+                            ? OriginColors.warningSoft
+                            : OriginColors.limeSoft,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: (insufficient
-                                  ? OriginColors.warning
-                                  : OriginColors.signal)
-                              .withValues(alpha: .48),
+                          color: insufficient
+                              ? OriginColors.warningBorder
+                              : OriginColors.limeSoftBorder,
                         ),
                       ),
                       child: Icon(
                         Icons.diamond_rounded,
                         color: insufficient
                             ? OriginColors.warning
-                            : OriginColors.signal,
+                            : OriginColors.accent,
                         size: 22,
                       ),
                     ),
@@ -300,7 +292,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             style: TextStyle(
                               color: insufficient
                                   ? OriginColors.warning
-                                  : Colors.white,
+                                  : OriginColors.text,
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
                               fontFeatures: const [

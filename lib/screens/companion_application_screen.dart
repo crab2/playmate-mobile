@@ -66,7 +66,7 @@ class _CompanionApplicationScreenState
                   ),
                   const TwitchSectionHeader(
                     title: '认证资料',
-                    accent: TwitchDiscoveryColors.companionViolet,
+                    accent: OriginColors.info,
                   ),
                   TwitchCard(
                     backgroundColor: TwitchDiscoveryColors.cardGlass,
@@ -154,15 +154,20 @@ class _PendingPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xDC2A2216), Color(0xDC111822)],
+          colors: [OriginColors.surface, OriginColors.warningSoft],
         ),
-        border: Border.all(
-          color: OriginColors.warning.withValues(alpha: .55),
-        ),
+        border: Border.all(color: OriginColors.warningBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -170,11 +175,9 @@ class _PendingPanel extends StatelessWidget {
             width: 62,
             height: 62,
             decoration: BoxDecoration(
-              color: OriginColors.warning.withValues(alpha: .16),
+              color: OriginColors.warningSoft,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: OriginColors.warning.withValues(alpha: .5),
-              ),
+              border: Border.all(color: OriginColors.warningBorder),
             ),
             child: const Icon(
               Icons.hourglass_top_rounded,
@@ -186,7 +189,7 @@ class _PendingPanel extends StatelessWidget {
           const Text(
             '申请审核中',
             style: TextStyle(
-              color: Colors.white,
+              color: OriginColors.text,
               fontSize: 19,
               fontWeight: FontWeight.w900,
             ),

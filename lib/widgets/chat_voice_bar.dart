@@ -127,7 +127,7 @@ class _IncomingRoomCallCardState extends State<_IncomingRoomCallCard> {
                 child: Text(
                   '${widget.call.callerDisplayName} 邀请语音通话$countdown',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     fontFeatures: [FontFeature.tabularFigures()],
@@ -167,7 +167,7 @@ class _IncomingRoomCallCardState extends State<_IncomingRoomCallCard> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 40),
                     backgroundColor: TwitchDiscoveryColors.supportMint,
-                    foregroundColor: OriginColors.bgDeep,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(9),
                     ),
@@ -365,7 +365,7 @@ class _ActiveRoomVoiceCardState extends State<_ActiveRoomVoiceCard> {
                     : Icons.mic_rounded,
                 label: state.voiceMicrophoneMuted ? '已静音' : '麦克风',
                 active: !state.voiceMicrophoneMuted,
-                activeColor: OriginColors.signal,
+                activeColor: OriginColors.accent,
                 onTap: () => state.toggleVoiceMicrophone(),
               ),
               _VoiceControlChip(
@@ -476,9 +476,9 @@ class _VoiceBarContainer extends StatelessWidget {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x5204090D),
-            blurRadius: 16,
-            offset: Offset(0, 6),
+            color: OriginColors.cardShadow,
+            blurRadius: 12,
+            offset: Offset(0, 4),
           ),
         ],
       ),

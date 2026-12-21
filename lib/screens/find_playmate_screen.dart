@@ -25,12 +25,14 @@ class FindPlaymateScreen extends StatefulWidget {
     required this.method,
     required this.onSelect,
     this.serviceTags = const [],
+    this.serviceCategoryKeyword = '',
     this.catalogEntry = 0,
     this.isActive = true,
   });
 
   final FindMethod method;
   final List<String> serviceTags;
+  final String serviceCategoryKeyword;
   final int catalogEntry;
   final ValueChanged<FindMethod> onSelect;
   final bool isActive;
@@ -117,6 +119,7 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
       FindMethod.services => ServicesScreen(
         key: ValueKey(widget.catalogEntry),
         initialTags: widget.serviceTags,
+        initialCategoryKeyword: widget.serviceCategoryKeyword,
         embedded: true,
       ),
       FindMethod.companions => const CompanionsScreen(embedded: true),
@@ -207,10 +210,30 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
               itemCount: FindMethod.values.length,
               onPageChanged: (index) {
                 final next = FindMethod.values[index];
-                if (next != widget.method) {
-                  _swipeTarget = next;
+                if (next == widget.method) return;
+                if (next == FindMethod.support &&
+                    state.isLive &&
+                    !state.authenticated) {
+                  final fallbackIndex = widget.method == FindMethod.support
+                      ? FindMethod.services.index
+                      : widget.method.index;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted || !_pageController.hasClients) return;
+                    if (MediaQuery.disableAnimationsOf(context)) {
+                      _pageController.jumpToPage(fallbackIndex);
+                    } else {
+                      _pageController.animateToPage(
+                        fallbackIndex,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                  });
                   widget.onSelect(next);
+                  return;
                 }
+                _swipeTarget = next;
+                widget.onSelect(next);
               },
               itemBuilder: _buildAnimatedChannelPage,
             ),

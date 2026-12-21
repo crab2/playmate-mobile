@@ -23,16 +23,14 @@ class InstallAppScreen extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xDC1C1630), Color(0xDC111822)],
+                colors: [OriginColors.surface, Color(0xFFF6FDE4)],
               ),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .55),
-              ),
-              boxShadow: [
+              border: Border.all(color: OriginColors.limeSoftBorder),
+              boxShadow: const [
                 BoxShadow(
-                  color: OriginColors.signal.withValues(alpha: .12),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
+                  color: OriginColors.cardShadow,
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
                 ),
               ],
             ),
@@ -43,7 +41,7 @@ class InstallAppScreen extends StatelessWidget {
                 const Text(
                   '起源电竞俱乐部',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
                   ),
@@ -106,7 +104,7 @@ class _InstallStep extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: showDivider
           ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF202B38))),
+              border: Border(bottom: BorderSide(color: OriginColors.divider)),
             )
           : null,
       child: Row(
@@ -116,16 +114,14 @@ class _InstallStep extends StatelessWidget {
             height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: OriginColors.signal.withValues(alpha: .14),
+              color: OriginColors.limeSoft,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .42),
-              ),
+              border: Border.all(color: OriginColors.limeSoftBorder),
             ),
             child: Text(
               number,
               style: const TextStyle(
-                color: OriginColors.signal,
+                color: OriginColors.accentDeep,
                 fontWeight: FontWeight.w900,
                 fontFeatures: [FontFeature.tabularFigures()],
               ),

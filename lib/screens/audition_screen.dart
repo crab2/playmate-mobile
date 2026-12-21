@@ -154,14 +154,14 @@ class _AuditionScreenState extends State<AuditionScreen> {
     final paid = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: TwitchDiscoveryColors.cardBg,
-      barrierColor: const Color(0xB3070B10),
+      barrierColor: OriginColors.barrier,
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-        side: BorderSide(color: OriginColors.borderStrong),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: OriginColors.border),
       ),
       builder: (_) => _AuditionQuoteSheet(
         state: state!,
@@ -394,14 +394,14 @@ class _AuditionScreenState extends State<AuditionScreen> {
                 child: DecoratedBox(
                   decoration: const BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: Color(0xFF1F2A37)),
-                      bottom: BorderSide(color: Color(0xFF232E3C)),
+                      top: BorderSide(color: OriginColors.divider),
+                      bottom: BorderSide(color: OriginColors.border),
                     ),
                   ),
                   child: TabBar(
-                    indicatorColor: OriginColors.signal,
+                    indicatorColor: OriginColors.accent,
                     indicatorWeight: 2.5,
-                    labelColor: Colors.white,
+                    labelColor: OriginColors.text,
                     unselectedLabelColor: OriginColors.secondary,
                     labelStyle: const TextStyle(
                       fontSize: 13.5,
@@ -494,7 +494,7 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                     ? OriginColors.muted
                                     : club.voiceMicrophoneMuted
                                     ? OriginColors.danger
-                                    : OriginColors.signal,
+                                    : OriginColors.accent,
                               ),
                               style: IconButton.styleFrom(
                                 minimumSize: const Size(40, 40),
@@ -508,8 +508,8 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                         ? OriginColors.danger.withValues(
                                             alpha: .55,
                                           )
-                                        : OriginColors.signal.withValues(
-                                            alpha: .55,
+                                        : OriginColors.accent.withValues(
+                                            alpha: .50,
                                           ),
                                   ),
                                 ),
@@ -651,20 +651,20 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                   final micTone = onMic
                                       ? TwitchDiscoveryColors.supportMint
                                       : member?.auditionQueueState == 'DONE'
-                                      ? TwitchDiscoveryColors.violetText
+                                      ? OriginColors.accent
                                       : OriginColors.secondary;
 
                                   return TwitchCard(
                                     backgroundColor:
                                         TwitchDiscoveryColors.cardGlass,
                                     borderColor: isPicked
-                                        ? OriginColors.signal
+                                        ? OriginColors.accent
                                         : onMic
                                         ? TwitchDiscoveryColors.supportMint
                                               .withValues(alpha: .72)
                                         : TwitchDiscoveryColors.pillBorder,
                                     glowColor: isPicked
-                                        ? OriginColors.signal
+                                        ? OriginColors.accent
                                         : onMic
                                         ? TwitchDiscoveryColors.supportMint
                                         : null,
@@ -709,7 +709,7 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                     style: const TextStyle(
-                                                      color: Colors.white,
+                                                      color: OriginColors.text,
                                                       fontSize: 15.5,
                                                       fontWeight:
                                                           FontWeight.w900,
@@ -894,11 +894,11 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                                       : null,
                                                   style: OutlinedButton.styleFrom(
                                                     foregroundColor:
-                                                        OriginColors.signal,
+                                                        OriginColors.accent,
                                                     side: BorderSide(
-                                                      color: OriginColors.signal
+                                                      color: OriginColors.accent
                                                           .withValues(
-                                                            alpha: .55,
+                                                            alpha: .52,
                                                           ),
                                                     ),
                                                   ),
@@ -1002,9 +1002,8 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                                             child: Text(
                                                               item.senderName,
                                                               style: const TextStyle(
-                                                                color:
-                                                                    TwitchDiscoveryColors
-                                                                        .violetText,
+                                                                color: OriginColors
+                                                                    .infoDeep,
                                                                 fontSize: 11,
                                                                 fontWeight:
                                                                     FontWeight
@@ -1024,24 +1023,18 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                                           ),
                                                       decoration: BoxDecoration(
                                                         color: item.mine
-                                                            ? TwitchDiscoveryColors
-                                                                  .violet
-                                                                  .withValues(
-                                                                    alpha: .22,
-                                                                  )
-                                                            : TwitchDiscoveryColors
-                                                                  .cardBg,
+                                                            ? OriginColors
+                                                                  .limeSoft
+                                                            : OriginColors
+                                                                  .surface,
                                                         borderRadius:
                                                             BorderRadius.circular(
-                                                              12,
+                                                              14,
                                                             ),
                                                         border: Border.all(
                                                           color: item.mine
-                                                              ? TwitchDiscoveryColors
-                                                                    .violet
-                                                                    .withValues(
-                                                                      alpha: .6,
-                                                                    )
+                                                              ? OriginColors
+                                                                    .limeSoftBorder
                                                               : TwitchDiscoveryColors
                                                                     .pillBorder,
                                                         ),
@@ -1058,9 +1051,8 @@ class _AuditionScreenState extends State<AuditionScreen> {
                                                             Text(
                                                               item.senderName,
                                                               style: const TextStyle(
-                                                                color:
-                                                                    TwitchDiscoveryColors
-                                                                        .violetText,
+                                                                color: OriginColors
+                                                                    .infoDeep,
                                                                 fontSize: 11,
                                                                 fontWeight:
                                                                     FontWeight
@@ -1263,7 +1255,7 @@ class _AuditionQuoteSheetState extends State<_AuditionQuoteSheet> {
                     width: 4,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: OriginColors.signal,
+                      color: OriginColors.accent,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1274,7 +1266,7 @@ class _AuditionQuoteSheetState extends State<_AuditionQuoteSheet> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 19,
                         fontWeight: FontWeight.w900,
                       ),
@@ -1294,7 +1286,7 @@ class _AuditionQuoteSheetState extends State<_AuditionQuoteSheet> {
               TwitchCard(
                 backgroundColor: TwitchDiscoveryColors.pillBg,
                 borderColor: valid
-                    ? OriginColors.signal.withValues(alpha: .55)
+                    ? OriginColors.limeSoftBorder
                     : TwitchDiscoveryColors.pillBorder,
                 child: loading
                     ? const Padding(
@@ -1317,7 +1309,7 @@ class _AuditionQuoteSheetState extends State<_AuditionQuoteSheet> {
                           Text(
                             '${quote!.amount} $currency',
                             style: const TextStyle(
-                              color: OriginColors.signal,
+                              color: OriginColors.accent,
                               fontSize: 28,
                               fontWeight: FontWeight.w900,
                               fontFeatures: [FontFeature.tabularFigures()],

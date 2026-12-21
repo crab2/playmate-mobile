@@ -39,12 +39,12 @@ class BenefitsScreen extends StatelessWidget {
             if (!state.isLive) ...[
               const TwitchSectionHeader(
                 title: '消费账户',
-                accent: TwitchDiscoveryColors.companionViolet,
+                accent: OriginColors.accent,
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: TwitchDiscoveryColors.cardGlass,
-                  borderRadius: BorderRadius.circular(12),
+                  color: OriginColors.surface,
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: TwitchDiscoveryColors.pillBorder),
                 ),
                 clipBehavior: Clip.antiAlias,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import '../../widgets/twitch_discovery_ui.dart';
 
 enum AceRankBoard {
   ace('王牌榜', '综合战力 · 好评与履约加权'),
@@ -130,7 +129,7 @@ abstract final class RankingDataProvider {
       ctaLabel: '查看王牌榜',
       artAsset: HomeArtAssets.bannerSeasonAce,
       accentColor: OriginColors.signal,
-      secondaryColor: TwitchDiscoveryColors.violet,
+      secondaryColor: OriginColors.info,
       action: HomePromoAction.openAceRanking,
     ),
     HomePromoAd(
@@ -152,7 +151,7 @@ abstract final class RankingDataProvider {
       ctaLabel: '挑选陪玩',
       artAsset: HomeArtAssets.bannerSquadNight,
       accentColor: OriginColors.info,
-      secondaryColor: TwitchDiscoveryColors.violet,
+      secondaryColor: OriginColors.accentLight,
       action: HomePromoAction.openCompanions,
     ),
   ];

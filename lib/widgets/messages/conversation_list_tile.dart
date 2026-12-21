@@ -54,7 +54,7 @@ class ConversationListTile extends StatelessWidget {
           key: Key('conversation-tile-${room.id}'),
           backgroundColor: TwitchDiscoveryColors.cardGlass,
           borderColor: voiceActive
-              ? OriginColors.signal.withValues(alpha: .7)
+              ? OriginColors.accent.withValues(alpha: .65)
               : hasUnread
               ? accent.withValues(alpha: .58)
               : null,
@@ -84,6 +84,7 @@ class ConversationListTile extends StatelessWidget {
                           child: Row(
                             children: [
                               Flexible(
+                                flex: 2,
                                 child: Text(
                                   title,
                                   maxLines: 1,
@@ -97,15 +98,19 @@ class ConversationListTile extends StatelessWidget {
                               ),
                               if (orderShort != null) ...[
                                 const SizedBox(width: 6),
-                                Text(
-                                  orderShort,
-                                  style: const TextStyle(
-                                    color: OriginColors.muted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
+                                Flexible(
+                                  child: Text(
+                                    orderShort,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: OriginColors.muted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
@@ -175,12 +180,12 @@ class ConversationListTile extends StatelessWidget {
 
   Color _accentColor() {
     if (room.isHistoryOnly) return OriginColors.muted;
-    if (room.isSupportRoom) return TwitchDiscoveryColors.supportMint;
+    if (room.isSupportRoom) return OriginColors.info;
     if (room.isPrivateConversation) {
-      return TwitchDiscoveryColors.companionViolet;
+      return OriginColors.accent;
     }
-    if (room.isAuditionRoom) return TwitchDiscoveryColors.violetText;
-    return OriginColors.signal;
+    if (room.isAuditionRoom) return OriginColors.infoDeep;
+    return OriginColors.accent;
   }
 }
 
@@ -275,7 +280,7 @@ class _ConversationAvatar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: OriginColors.hot,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: OriginColors.bgDeep, width: 1.8),
+                border: Border.all(color: OriginColors.surface, width: 1.8),
               ),
               child: Text(
                 unreadCount > 99 ? '99+' : '$unreadCount',
@@ -298,12 +303,12 @@ class _ConversationAvatar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: OriginColors.signal,
                 shape: BoxShape.circle,
-                border: Border.all(color: OriginColors.bgDeep, width: 1.8),
+                border: Border.all(color: OriginColors.surface, width: 1.8),
               ),
               child: const Icon(
                 Icons.graphic_eq_rounded,
                 size: 10,
-                color: OriginColors.bgDeep,
+                color: OriginColors.ink,
               ),
             ),
           ),
@@ -325,13 +330,13 @@ class _ConversationMetaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = voiceActive ? OriginColors.signal : accent;
+    final tone = voiceActive ? OriginColors.accent : accent;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: .13),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: tone.withValues(alpha: .36)),
+        color: tone.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tone.withValues(alpha: .32)),
       ),
       child: Text(
         voiceActive ? '语音中' : label,

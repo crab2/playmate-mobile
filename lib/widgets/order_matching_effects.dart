@@ -4,7 +4,6 @@ import 'package:flutter/scheduler.dart';
 
 import '../core/theme.dart';
 import 'order_matching_painters.dart';
-import 'twitch_discovery_ui.dart';
 
 /// 订单「匹配中」流光动效统一时钟作用域。
 ///
@@ -239,13 +238,13 @@ class _OrderMatchingHeroCardView extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           const BoxShadow(
-            color: Color(0x5204090D),
-            blurRadius: 20,
-            offset: Offset(0, 8),
+            color: OriginColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
           BoxShadow(
-            color: TwitchDiscoveryColors.violet.withValues(alpha: 0.18),
-            blurRadius: 24,
+            color: OriginColors.accent.withValues(alpha: 0.10),
+            blurRadius: 18,
           ),
         ],
       ),
@@ -384,8 +383,8 @@ class _MatchingLiveStatusPill extends StatelessWidget {
       key: const Key('order-matching-status-pill'),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: OriginColors.signal.withValues(alpha: 0.12),
-        border: Border.all(color: OriginColors.signal.withValues(alpha: 0.52)),
+        color: OriginColors.limeSoft,
+        border: Border.all(color: OriginColors.limeSoftBorder),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -398,7 +397,7 @@ class _MatchingLiveStatusPill extends StatelessWidget {
               painter: OrderMatchingPulsePainter(
                 elapsedSeconds: clock.elapsedSeconds,
                 animated: clock.animated,
-                color: OriginColors.signal,
+                color: OriginColors.accent,
                 coreRadius: 3.0,
               ),
             ),
@@ -407,7 +406,7 @@ class _MatchingLiveStatusPill extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              color: OriginColors.signal,
+              color: OriginColors.accentDeep,
               fontSize: 11,
               fontWeight: FontWeight.w800,
             ),
@@ -425,7 +424,7 @@ class _MatchingShimmerTitle extends StatelessWidget {
   final OrderMatchingMotionClock clock;
 
   static const _style = TextStyle(
-    color: Colors.white,
+    color: OriginColors.text,
     fontSize: 22,
     height: 1.2,
     fontWeight: FontWeight.w900,
@@ -449,9 +448,9 @@ class _MatchingShimmerTitle extends StatelessWidget {
             begin: Alignment(pos - 0.45, -0.2),
             end: Alignment(pos + 0.45, 0.2),
             colors: const [
-              Colors.white,
-              OriginColors.accentLight,
-              Colors.white,
+              OriginColors.text,
+              OriginColors.accent,
+              OriginColors.text,
             ],
             stops: const [0.0, 0.5, 1.0],
           ).createShader(bounds),
@@ -468,7 +467,7 @@ class OrderMatchingInlinePulseDot extends StatelessWidget {
     super.key,
     this.size = 11,
     this.coreRadius = 2.6,
-    this.color = OriginColors.signal,
+    this.color = OriginColors.accent,
   });
 
   final double size;
@@ -526,7 +525,7 @@ class OrderMatchingTimelinePulseRing extends StatelessWidget {
               painter: OrderMatchingPulsePainter(
                 elapsedSeconds: clock.elapsedSeconds,
                 animated: true,
-                color: OriginColors.signal,
+                color: OriginColors.accent,
                 coreRadius: 10.0,
                 ringOnly: true,
                 periodSeconds: 1.9,

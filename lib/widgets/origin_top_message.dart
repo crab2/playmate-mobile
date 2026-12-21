@@ -405,17 +405,17 @@ class _OriginTopMessagePill extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: radius,
           boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.48),
-              blurRadius: 24,
-              spreadRadius: -3,
-              offset: const Offset(0, 10),
+            const BoxShadow(
+              color: Color(0x1C0F172A),
+              blurRadius: 20,
+              spreadRadius: -2,
+              offset: Offset(0, 8),
             ),
             BoxShadow(
-              color: accent.withValues(alpha: 0.16),
-              blurRadius: 18,
-              spreadRadius: -4,
-              offset: const Offset(0, 4),
+              color: accent.withValues(alpha: 0.14),
+              blurRadius: 14,
+              spreadRadius: -3,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -431,14 +431,14 @@ class _OriginTopMessagePill extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     Color.alphaBlend(
-                      accent.withValues(alpha: 0.14),
-                      const Color(0xF0151E2A),
+                      accent.withValues(alpha: 0.08),
+                      const Color(0xFAFFFFFF),
                     ),
-                    const Color(0xF20D141D),
+                    const Color(0xFAFFFFFF),
                   ],
                 ),
                 border: Border.all(
-                  color: accent.withValues(alpha: 0.42),
+                  color: accent.withValues(alpha: 0.36),
                   width: 1,
                 ),
               ),
@@ -453,9 +453,9 @@ class _OriginTopMessagePill extends StatelessWidget {
                       height: 24,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: accent.withValues(alpha: 0.18),
+                        color: accent.withValues(alpha: 0.12),
                         border: Border.all(
-                          color: accent.withValues(alpha: 0.38),
+                          color: accent.withValues(alpha: 0.30),
                           width: 1,
                         ),
                       ),
@@ -471,7 +471,7 @@ class _OriginTopMessagePill extends StatelessWidget {
                           color: OriginColors.text,
                           fontSize: 13.5,
                           height: 1.35,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 0.1,
                           decoration: TextDecoration.none,
                         ),

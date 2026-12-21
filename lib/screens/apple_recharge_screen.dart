@@ -96,7 +96,7 @@ class _AppleRechargePanelState extends State<AppleRechargePanel> {
               label: '可用余额',
               value:
                   '${club.playerAvailableBalance ?? '—'} ${club.playerCurrencyName}',
-              valueColor: OriginColors.signal,
+              valueColor: OriginColors.accent,
             ),
           ),
           const SizedBox(height: 14),
@@ -119,7 +119,7 @@ class _AppleRechargePanelState extends State<AppleRechargePanel> {
                   TwitchInfoRow(
                     label: '预计到账（扣除 Apple 佣金后）',
                     value: '${product.diamondAmount} ${product.fundName}',
-                    valueColor: OriginColors.signal,
+                    valueColor: OriginColors.accent,
                   ),
                   const SizedBox(height: 12),
                   PrimaryButton(

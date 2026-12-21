@@ -253,10 +253,8 @@ class NoticeListPaneState extends State<NoticeListPane> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TwitchCard(
-          backgroundColor: TwitchDiscoveryColors.cardGlass,
-          borderColor: hasUnread
-              ? TwitchDiscoveryColors.violet.withValues(alpha: .55)
-              : null,
+          backgroundColor: OriginColors.surface,
+          borderColor: hasUnread ? OriginColors.limeSoftBorder : null,
           child: Row(
             children: [
               Icon(
@@ -294,7 +292,8 @@ class NoticeListPaneState extends State<NoticeListPane> {
                           ? '支付'
                           : filter.label,
                       selected: _filter == filter,
-                      selectedColor: TwitchDiscoveryColors.violet,
+                      selectedColor: OriginColors.signal,
+                      selectedTextColor: OriginColors.ink,
                       onTap: () => _selectFilter(filter),
                     ),
                   ),
@@ -440,19 +439,15 @@ class _NoticeCard extends StatelessWidget {
     child: Semantics(
       label: read ? '已读' : '未读',
       child: TwitchCard(
-        backgroundColor: TwitchDiscoveryColors.cardGlass,
-        borderColor: read
-            ? null
-            : TwitchDiscoveryColors.violet.withValues(alpha: .55),
+        backgroundColor: OriginColors.surface,
+        borderColor: read ? null : OriginColors.limeSoftBorder,
         onTap: onTap,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               icon,
-              color: read
-                  ? OriginColors.info
-                  : TwitchDiscoveryColors.violetText,
+              color: read ? OriginColors.info : OriginColors.accent,
               size: 22,
             ),
             const SizedBox(width: 12),
@@ -512,7 +507,7 @@ class _NoticeCard extends StatelessWidget {
                         Text(
                           label,
                           style: const TextStyle(
-                            color: OriginColors.signal,
+                            color: OriginColors.accent,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
                           ),

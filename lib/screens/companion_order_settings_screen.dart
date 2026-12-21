@@ -33,7 +33,7 @@ class CompanionOrderSettingsScreen extends StatelessWidget {
                         Text(
                           '接实时单（公共单池）',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w900,
                           ),
@@ -52,8 +52,8 @@ class CompanionOrderSettingsScreen extends StatelessWidget {
                   Switch(
                     key: const Key('settings-public-orders-switch'),
                     value: state.acceptingPublicOrders,
-                    activeTrackColor: OriginColors.info,
-                    activeThumbColor: OriginColors.bgDeep,
+                    activeTrackColor: CompanionColors.accent,
+                    activeThumbColor: Colors.white,
                     onChanged: state.setAcceptingPublicOrders,
                   ),
                 ],
@@ -158,7 +158,7 @@ class _ScheduleRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: showDivider
             ? const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFF202B38))),
+                border: Border(bottom: BorderSide(color: OriginColors.divider)),
               )
             : null,
         child: Row(
@@ -178,7 +178,7 @@ class _ScheduleRow extends StatelessWidget {
                 availability,
                 textAlign: TextAlign.right,
                 style: TextStyle(
-                  color: resting ? OriginColors.muted : Colors.white,
+                  color: resting ? OriginColors.muted : OriginColors.text,
                   fontWeight: FontWeight.w900,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),

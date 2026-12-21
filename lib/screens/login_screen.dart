@@ -133,217 +133,234 @@ class _LoginScreenState extends State<LoginScreen> {
         ? '正在同步店铺品牌信息…'
         : statusMessage ?? brandSubtitle;
 
-    return DetailScaffold(
-      title: '登录',
-      scene: BackdropScene.profile,
-      body: ListView(
-        padding: pagePadding,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: hasBrandFailure
-                    ? const [Color(0xDC2A151B), Color(0xDC111822)]
-                    : const [Color(0xDC1B1630), Color(0xDC111822)],
-              ),
-              border: Border.all(
-                color: hasBrandFailure
-                    ? OriginColors.danger.withValues(alpha: .55)
-                    : TwitchDiscoveryColors.violet.withValues(alpha: .52),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color:
-                      (hasBrandFailure
+    return AppFrame(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: AppBackdrop(
+          scene: BackdropScene.profile,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 40,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          tooltip: '返回',
+                          onPressed: () => Navigator.maybePop(context),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(44, 44),
+                            backgroundColor: OriginColors.surface.withValues(
+                              alpha: .88,
+                            ),
+                            foregroundColor: OriginColors.text,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: const BorderSide(color: OriginColors.border),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: hasBrandFailure
+                            ? Container(
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(
+                                  color: OriginColors.dangerSoft,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: OriginColors.dangerBorder,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.gpp_bad_rounded,
+                                  color: OriginColors.danger,
+                                  size: 30,
+                                ),
+                              )
+                            : const OriginBrandMark(size: 58),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        brandLoading ? '正在加载…' : (name.isEmpty ? '俱乐部' : name),
+                        style: const TextStyle(
+                          color: OriginColors.text,
+                          fontSize: 26,
+                          height: 1.18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: hasBrandFailure
                               ? OriginColors.danger
-                              : TwitchDiscoveryColors.violet)
-                          .withValues(alpha: .16),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                if (hasBrandFailure)
-                  const SizedBox.square(
-                    dimension: 58,
-                    child: Icon(
-                      Icons.gpp_bad_rounded,
-                      color: OriginColors.danger,
-                      size: 30,
-                    ),
-                  )
-                else
-                  const OriginBrandMark(size: 58),
-                const SizedBox(height: 12),
-                Text(
-                  brandLoading ? '正在加载…' : (name.isEmpty ? '俱乐部' : name),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: hasBrandFailure
-                        ? OriginColors.danger
-                        : OriginColors.secondary,
-                    fontSize: 12.5,
-                    fontWeight: hasBrandFailure
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                  ),
-                ),
-                if (brandLoading) ...[
-                  const SizedBox(height: 12),
-                  const ClipRRect(
-                    borderRadius: BorderRadius.all(Radius.circular(2)),
-                    child: LinearProgressIndicator(minHeight: 3),
-                  ),
-                ],
-                if (!brandLoading && brand == null) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _loadBrand,
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('重新加载店铺信息'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      foregroundColor: OriginColors.signal,
-                      side: BorderSide(
-                        color: OriginColors.signal.withValues(alpha: .55),
+                              : OriginColors.secondary,
+                          fontSize: 13.5,
+                          height: 1.45,
+                          fontWeight: hasBrandFailure
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const TwitchSectionHeader(title: '账号登录', accent: OriginColors.signal),
-          TwitchCard(
-            backgroundColor: TwitchDiscoveryColors.cardGlass,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: mobileController,
-                  enabled: !_loginBlocked && !submitting,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: null,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(11),
-                  ],
-                  onChanged: (_) {
-                    if (error.isNotEmpty) setState(() => error = '');
-                  },
-                  decoration: const InputDecoration(
-                    labelText: '手机号码',
-                    hintText: '请输入注册手机号…',
-                    prefixIcon: Icon(
-                      Icons.phone_iphone_rounded,
-                      size: 19,
-                      color: OriginColors.secondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: passwordController,
-                  enabled: !_loginBlocked && !submitting,
-                  obscureText: obscure,
-                  maxLength: 32,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) {
-                    if (!submitting && !_loginBlocked) _submit();
-                  },
-                  autofillHints: const [AutofillHints.password],
-                  onChanged: (_) {
-                    if (error.isNotEmpty) setState(() => error = '');
-                  },
-                  decoration: InputDecoration(
-                    labelText: '登录密码',
-                    hintText: '请输入登录密码…',
-                    counterText: '',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                      size: 19,
-                      color: OriginColors.secondary,
-                    ),
-                    suffixIcon: IconButton(
-                      tooltip: obscure ? '显示密码' : '隐藏密码',
-                      onPressed: _loginBlocked
-                          ? null
-                          : () => setState(() => obscure = !obscure),
-                      icon: Icon(
-                        obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                      if (brandLoading) ...[
+                        const SizedBox(height: 14),
+                        const ClipRRect(
+                          borderRadius: BorderRadius.all(Radius.circular(2)),
+                          child: LinearProgressIndicator(minHeight: 3),
+                        ),
+                      ],
+                      if (!brandLoading && brand == null) ...[
+                        const SizedBox(height: 14),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: _loadBrand,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('重新加载店铺信息'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 42),
+                              foregroundColor: OriginColors.accent,
+                              side: BorderSide(
+                                color: OriginColors.accent.withValues(alpha: .52),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 32),
+                      TextField(
+                        controller: mobileController,
+                        enabled: !_loginBlocked && !submitting,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: null,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(11),
+                        ],
+                        onChanged: (_) {
+                          if (error.isNotEmpty) setState(() => error = '');
+                        },
+                        decoration: const InputDecoration(
+                          labelText: '手机号码',
+                          hintText: '请输入注册手机号…',
+                          prefixIcon: Icon(
+                            Icons.phone_iphone_rounded,
+                            size: 19,
+                            color: OriginColors.secondary,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: passwordController,
+                        enabled: !_loginBlocked && !submitting,
+                        obscureText: obscure,
+                        maxLength: 32,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (!submitting && !_loginBlocked) _submit();
+                        },
+                        autofillHints: const [AutofillHints.password],
+                        onChanged: (_) {
+                          if (error.isNotEmpty) setState(() => error = '');
+                        },
+                        decoration: InputDecoration(
+                          labelText: '登录密码',
+                          hintText: '请输入登录密码…',
+                          counterText: '',
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 19,
+                            color: OriginColors.secondary,
+                          ),
+                          suffixIcon: IconButton(
+                            tooltip: obscure ? '显示密码' : '隐藏密码',
+                            onPressed: _loginBlocked
+                                ? null
+                                : () => setState(() => obscure = !obscure),
+                            icon: Icon(
+                              obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (error.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        TwitchNoticeBanner(
+                          message: error,
+                          tone: OriginColors.danger,
+                          icon: Icons.error_outline_rounded,
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      PrimaryButton(
+                        label: submitting
+                            ? '正在登录…'
+                            : brandLoading
+                            ? '正在同步店铺…'
+                            : '登录',
+                        icon: Icons.login_rounded,
+                        onPressed: submitting || _loginBlocked ? null : _submit,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          if (state.playerRegisterEnabled)
+                            TextButton(
+                              onPressed: _loginBlocked ? null : _openRegister,
+                              child: const Text('手机号注册'),
+                            )
+                          else
+                            const SizedBox.shrink(),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: _loginBlocked
+                                ? null
+                                : () => pushScreen(
+                                    context,
+                                    const ResetPasswordScreen(),
+                                  ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: OriginColors.secondary,
+                            ),
+                            child: const Text('忘记密码？'),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 20),
+                      const Text(
+                        '登录即代表你同意《用户服务协议》和《隐私政策》',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: OriginColors.muted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (error.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  TwitchNoticeBanner(
-                    message: error,
-                    tone: OriginColors.danger,
-                    icon: Icons.error_outline_rounded,
-                  ),
-                ],
-                const SizedBox(height: 16),
-                PrimaryButton(
-                  label: submitting
-                      ? '正在登录…'
-                      : brandLoading
-                      ? '正在同步店铺…'
-                      : '登录',
-                  icon: Icons.login_rounded,
-                  onPressed: submitting || _loginBlocked ? null : _submit,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (state.playerRegisterEnabled)
-                TextButton(
-                  onPressed: _loginBlocked ? null : _openRegister,
-                  child: const Text('手机号注册'),
-                )
-              else
-                const SizedBox.shrink(),
-              const Spacer(),
-              TextButton(
-                onPressed: _loginBlocked
-                    ? null
-                    : () => pushScreen(context, const ResetPasswordScreen()),
-                style: TextButton.styleFrom(
-                  foregroundColor: OriginColors.secondary,
-                ),
-                child: const Text('忘记密码？'),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            '登录即代表你同意《用户服务协议》和《隐私政策》',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: OriginColors.muted, fontSize: 11.5),
-          ),
-        ],
+        ),
       ),
     );
   }

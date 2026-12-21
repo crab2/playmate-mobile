@@ -24,11 +24,11 @@ class PurchaseRevokeScreen extends StatelessWidget {
           ),
           const TwitchSectionHeader(
             title: '可申请购买',
-            accent: OriginColors.signal,
+            accent: OriginColors.accent,
           ),
           TwitchCard(
             backgroundColor: TwitchDiscoveryColors.cardGlass,
-            borderColor: OriginColors.signal.withValues(alpha: .48),
+            borderColor: OriginColors.limeSoftBorder,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -52,7 +52,7 @@ class PurchaseRevokeScreen extends StatelessWidget {
                 const Text(
                   '充值 ¥100',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                     fontFeatures: [FontFeature.tabularFigures()],
@@ -73,9 +73,9 @@ class PurchaseRevokeScreen extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: () => _confirm(context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: OriginColors.signal,
+                      foregroundColor: OriginColors.accent,
                       side: BorderSide(
-                        color: OriginColors.signal.withValues(alpha: .6),
+                        color: OriginColors.accent.withValues(alpha: .52),
                       ),
                     ),
                     child: const Text('申请撤销'),
@@ -86,7 +86,7 @@ class PurchaseRevokeScreen extends StatelessWidget {
           ),
           const TwitchSectionHeader(
             title: '申请记录',
-            accent: TwitchDiscoveryColors.companionViolet,
+            accent: OriginColors.accent,
           ),
           const _CaseCard(
             number: 'RC20260727100010',
@@ -156,7 +156,7 @@ class _CaseCard extends StatelessWidget {
                 child: Text(
                   number,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontWeight: FontWeight.w800,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
@@ -169,7 +169,7 @@ class _CaseCard extends StatelessWidget {
           const Text(
             '¥100 · 1000 钻石',
             style: TextStyle(
-              color: OriginColors.signal,
+              color: OriginColors.accent,
               fontWeight: FontWeight.w800,
               fontFeatures: [FontFeature.tabularFigures()],
             ),

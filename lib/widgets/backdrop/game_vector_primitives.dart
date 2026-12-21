@@ -7,8 +7,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import 'game_backdrop_motion.dart';
 
-/// Paints a deep, restrained obsidian canvas with whisper-soft horizon shading.
-/// Keeps luminance intentionally low so foreground cards and copy remain crisp.
+/// Paints a crisp, airy daylight canvas (#F5F7FA) with whisper-soft horizon washes.
+/// Keeps surface calm and clean so pure white cards and dark ink copy pop effortlessly.
 void drawVoidAtmosphere(
   Canvas canvas,
   Size size, {
@@ -20,13 +20,14 @@ void drawVoidAtmosphere(
   double glowStrength = 1.0,
 }) {
   final rect = Offset.zero & size;
+  const canvasTop = Color(0xFFFBFCFE);
   final topBase = Color.alphaBlend(
-    primaryTint.withValues(alpha: 0.042 * glowStrength),
-    const Color(0xFF06090F),
+    primaryTint.withValues(alpha: 0.028 * glowStrength),
+    canvasTop,
   );
   final midBase = Color.alphaBlend(
-    secondaryTint.withValues(alpha: 0.020 * glowStrength),
-    const Color(0xFF070B12),
+    secondaryTint.withValues(alpha: 0.012 * glowStrength),
+    OriginColors.bg,
   );
 
   canvas.drawRect(
@@ -35,24 +36,29 @@ void drawVoidAtmosphere(
       ..shader = ui.Gradient.linear(
         Offset.zero,
         Offset(0, size.height),
-        [topBase, midBase, const Color(0xFF04060A)],
-        const [0.0, 0.54, 1.0],
+        [topBase, midBase, OriginColors.bg],
+        const [0.0, 0.50, 1.0],
       ),
   );
+
+  // Use high-luminance pastel blend and same-hue zero-alpha stop to avoid
+  // premultiplication / RGB-to-black gray muddying on light surfaces.
+  final pastelPrimary = Color.lerp(primaryTint, Colors.white, 0.42)!;
+  final pastelSecondary = Color.lerp(secondaryTint, Colors.white, 0.44)!;
 
   final pCenter = Offset(
     size.width * primaryAnchor.dx + shift.dx * 0.35,
     size.height * primaryAnchor.dy + shift.dy * 0.35,
   );
-  final pRadius = size.shortestSide * 0.92;
+  final pRadius = size.shortestSide * 0.86;
   canvas.drawCircle(
     pCenter,
     pRadius,
     Paint()
       ..shader = ui.Gradient.radial(pCenter, pRadius, [
-        primaryTint.withValues(alpha: 0.062 * glowStrength),
-        primaryTint.withValues(alpha: 0.018 * glowStrength),
-        Colors.transparent,
+        pastelPrimary.withValues(alpha: 0.14 * glowStrength),
+        pastelPrimary.withValues(alpha: 0.045 * glowStrength),
+        pastelPrimary.withValues(alpha: 0.0),
       ], const [0.0, 0.48, 1.0]),
   );
 
@@ -60,15 +66,15 @@ void drawVoidAtmosphere(
     size.width * secondaryAnchor.dx - shift.dx * 0.28,
     size.height * secondaryAnchor.dy - shift.dy * 0.28,
   );
-  final sRadius = size.shortestSide * 0.88;
+  final sRadius = size.shortestSide * 0.82;
   canvas.drawCircle(
     sCenter,
     sRadius,
     Paint()
       ..shader = ui.Gradient.radial(sCenter, sRadius, [
-        secondaryTint.withValues(alpha: 0.048 * glowStrength),
-        secondaryTint.withValues(alpha: 0.014 * glowStrength),
-        Colors.transparent,
+        pastelSecondary.withValues(alpha: 0.11 * glowStrength),
+        pastelSecondary.withValues(alpha: 0.032 * glowStrength),
+        pastelSecondary.withValues(alpha: 0.0),
       ], const [0.0, 0.50, 1.0]),
   );
 }
@@ -346,28 +352,26 @@ void drawPerspectiveDotWaveMesh(
   _drawRawDotBatch(
     canvas,
     troughDots,
-    color: troughColor.withValues(alpha: dotAlpha * 0.52),
+    color: troughColor.withValues(alpha: dotAlpha * 0.34),
     diameter: dotBaseSize * 0.86,
   );
   _drawRawDotBatch(
     canvas,
     midDots,
-    color: midDotColor.withValues(alpha: dotAlpha * 0.72),
+    color: midDotColor.withValues(alpha: dotAlpha * 0.46),
     diameter: dotBaseSize * 0.96,
   );
   _drawRawDotBatch(
     canvas,
     ridgeSoft,
-    color: ridgeColor.withValues(alpha: dotAlpha * 0.84),
+    color: ridgeColor.withValues(alpha: dotAlpha * 0.54),
     diameter: dotBaseSize * 1.05,
   );
   _drawRawDotBatch(
     canvas,
     ridgeBright,
-    color: Color.lerp(ridgeColor, Colors.white, 0.22)!.withValues(
-      alpha: dotAlpha,
-    ),
-    diameter: dotBaseSize * 1.18,
+    color: ridgeColor.withValues(alpha: dotAlpha * 0.68),
+    diameter: dotBaseSize * 1.16,
   );
 }
 
@@ -402,16 +406,16 @@ void drawBlackHoleMatrix(
   final innerRadius = outerRadius * 0.25;
   final funnelDepth = outerRadius * 0.16;
 
-  // 1. Subtle deep gravitational lensing halo behind the accretion plane.
+  // 1. Subtle luminous light-prism orbital aura behind the accretion plane.
   canvas.drawCircle(
     center,
     outerRadius * 1.08,
     Paint()
       ..shader = ui.Gradient.radial(center, outerRadius * 1.08, [
-        const Color(0xFF010204).withValues(alpha: 0.78),
-        rimColor.withValues(alpha: 0.068),
-        accretionColor.withValues(alpha: 0.032),
-        Colors.transparent,
+        Colors.white.withValues(alpha: 0.52),
+        rimColor.withValues(alpha: 0.075),
+        accretionColor.withValues(alpha: 0.036),
+        accretionColor.withValues(alpha: 0.0),
       ], const [0.0, 0.30, 0.62, 1.0]),
   );
 
@@ -490,7 +494,7 @@ void drawBlackHoleMatrix(
       ..style = PaintingStyle.stroke,
   );
 
-  // 4. Feathered black-hole event horizon void (blends seamlessly, no harsh outline).
+  // 4. Feathered luminous pearl-mist core (clean daylight orbital vortex).
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.rotate(dynTilt);
@@ -509,16 +513,16 @@ void drawBlackHoleMatrix(
         horizonCenter,
         horizonRx * 1.15,
         [
-          const Color(0xFF010204),
-          const Color(0xFF020408).withValues(alpha: 0.94),
-          const Color(0xFF04070D).withValues(alpha: 0.45),
-          Colors.transparent,
+          Colors.white.withValues(alpha: 0.88),
+          OriginColors.bg.withValues(alpha: 0.72),
+          rimColor.withValues(alpha: 0.08),
+          rimColor.withValues(alpha: 0.0),
         ],
         const [0.0, 0.56, 0.82, 1.0],
       ),
   );
 
-  // Whisper-thin asymmetric Doppler lensing arc on the horizon rim.
+  // Whisper-thin asymmetric prism lensing arc on the horizon rim.
   canvas.drawArc(
     Rect.fromCenter(
       center: horizonCenter,
@@ -529,9 +533,7 @@ void drawBlackHoleMatrix(
     math.pi * 0.86,
     false,
     Paint()
-      ..color = Color.lerp(rimColor, Colors.white, 0.24)!.withValues(
-        alpha: 0.22,
-      )
+      ..color = rimColor.withValues(alpha: 0.24)
       ..strokeWidth = 1.15
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4)
       ..style = PaintingStyle.stroke,
@@ -578,24 +580,22 @@ void drawBlackHoleMatrix(
   _drawRawDotBatch(
     canvas,
     outerDots,
-    color: rimColor.withValues(alpha: dotAlpha * 0.44),
+    color: rimColor.withValues(alpha: dotAlpha * 0.28),
     diameter: 1.35,
   );
   _drawRawDotBatch(
     canvas,
     accretionDots,
     color: Color.lerp(accretionColor, rimColor, 0.45)!.withValues(
-      alpha: dotAlpha * 0.72,
+      alpha: dotAlpha * 0.44,
     ),
-    diameter: 1.58,
+    diameter: 1.55,
   );
   _drawRawDotBatch(
     canvas,
     rimDots,
-    color: Color.lerp(rimColor, Colors.white, 0.24)!.withValues(
-      alpha: dotAlpha,
-    ),
-    diameter: 1.85,
+    color: rimColor.withValues(alpha: dotAlpha * 0.62),
+    diameter: 1.78,
   );
 }
 
@@ -680,7 +680,7 @@ void drawOrbitalDotHalo(
   );
 }
 
-/// Soft dark reading veil that keeps the center content column calm and
+/// Soft light reading veil that keeps the center content column calm and
 /// prevents any background geometry from distracting from cards or text.
 void drawSoftReadingMask(
   Canvas canvas,
@@ -691,12 +691,13 @@ void drawSoftReadingMask(
   final rect = Offset.zero & size;
   final center = Offset(size.width * 0.5, size.height * 0.46);
   final radius = size.longestSide * 0.58;
+  final bgTransparent = OriginColors.bg.withValues(alpha: 0.0);
   canvas.drawRect(
     rect,
     Paint()
       ..shader = ui.Gradient.radial(center, radius, [
-        OriginColors.bgDeep.withValues(alpha: centerAlpha),
-        Colors.transparent,
+        OriginColors.bg.withValues(alpha: (centerAlpha * 1.15).clamp(0.0, 0.42)),
+        bgTransparent,
       ], const [0.0, 1.0]),
   );
 
@@ -707,10 +708,14 @@ void drawSoftReadingMask(
         Offset.zero,
         Offset(0, size.height),
         [
-          const Color(0xFF05080D).withValues(alpha: edgeAlpha),
-          Colors.transparent,
-          Colors.transparent,
-          const Color(0xFF04060A).withValues(alpha: edgeAlpha * 1.2),
+          const Color(0xFFFBFCFE).withValues(
+            alpha: (edgeAlpha * 0.95).clamp(0.0, 0.36),
+          ),
+          const Color(0x00FBFCFE),
+          bgTransparent,
+          OriginColors.bg.withValues(
+            alpha: (edgeAlpha * 1.05).clamp(0.0, 0.38),
+          ),
         ],
         const [0.0, 0.14, 0.85, 1.0],
       ),
@@ -737,8 +742,8 @@ void drawSubtlePointerRipple(
     glowRadius,
     Paint()
       ..shader = ui.Gradient.radial(center, glowRadius, [
-        color.withValues(alpha: 0.036 * impulse),
-        Colors.transparent,
+        color.withValues(alpha: 0.045 * impulse),
+        color.withValues(alpha: 0.0),
       ], const [0.0, 1.0]),
   );
 
@@ -747,8 +752,8 @@ void drawSubtlePointerRipple(
     center,
     ringRadius,
     Paint()
-      ..color = color.withValues(alpha: 0.065 * impulse)
-      ..strokeWidth = 0.80
+      ..color = color.withValues(alpha: 0.095 * impulse)
+      ..strokeWidth = 0.90
       ..style = PaintingStyle.stroke,
   );
 }

@@ -165,7 +165,7 @@ class _FavoriteGamesSelectorState extends State<FavoriteGamesSelector> {
                   minimumSize: const Size(44, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   foregroundColor: panelVisible
-                      ? OriginColors.signal
+                      ? OriginColors.accent
                       : OriginColors.secondary,
                   textStyle: const TextStyle(
                     fontSize: 12.5,
@@ -347,7 +347,7 @@ class _GameOptionButton extends StatelessWidget {
       selected: active,
       label: option.name,
       child: Material(
-        color: active ? accent.withValues(alpha: .16) : OriginColors.bgDeep,
+        color: active ? accent.withValues(alpha: .14) : OriginColors.raised,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,

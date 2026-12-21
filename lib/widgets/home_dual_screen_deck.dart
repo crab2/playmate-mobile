@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
 import '../features/discovery/home_swipe_hud_policy.dart';
+import 'discovery_interactions.dart';
 import 'home_swipe_hud.dart';
-import 'twitch_discovery_ui.dart';
 
 export 'home_swipe_hud.dart'
     show
@@ -565,27 +563,6 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
       ),
     );
 
-    // 仅在首屏中间部分上移时于顶边做极浅柔和渐隐，避免内容直接顶入或生硬截断固定顶栏
-    if (index == 0 && _outgoingIndex == null && hudOffsetY < -0.5) {
-      final liftRatio =
-          (-hudOffsetY / kHomeSwipeHudLiftDistance).clamp(0.0, 1.0);
-      final fadeStop =
-          ((14.0 * liftRatio) / math.max(120.0, viewportHeight)).clamp(
-        0.004,
-        0.08,
-      );
-      slotContent = ShaderMask(
-        shaderCallback: (bounds) => LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: const [Colors.transparent, Colors.white, Colors.white],
-          stops: [0.0, fadeStop, 1.0],
-        ).createShader(bounds),
-        blendMode: BlendMode.dstIn,
-        child: slotContent,
-      );
-    }
-
     return Offstage(
       offstage: !isVisible,
       child: TickerMode(
@@ -653,7 +630,7 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
                         HomeEdgeDragPortalGlow(
                           onBottomEdge: _displayedIndex == 0,
                           accentColor: _displayedIndex == 0
-                              ? TwitchDiscoveryColors.companionViolet
+                              ? OriginColors.info
                               : OriginColors.signal,
                           pullIntensity: pullIntensity,
                         ),
@@ -679,7 +656,7 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
   }
 }
 
-/// 首页顶部双屏轻量切换指示条（清晰标示当前位于「精选大厅」或「心愿匹配」，支持点击切换）。
+/// 首页顶部双屏分段切换条（Apple HIG UISegmentedControl 扁平风格）。
 class HomeScreenPageIndicator extends StatelessWidget {
   const HomeScreenPageIndicator({
     super.key,
@@ -697,18 +674,14 @@ class HomeScreenPageIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 32,
+      height: 34,
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
-              color: const Color(0xCC121922),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.9,
-              ),
+              color: const Color(0xFFE5E5EA),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -717,7 +690,6 @@ class HomeScreenPageIndicator extends StatelessWidget {
                   key: const Key('home-screen-tab-0'),
                   label: '精选大厅',
                   selected: activeIndex == 0,
-                  accent: OriginColors.signal,
                   onTap: () => onSelect(0),
                 ),
                 const SizedBox(width: 2),
@@ -725,7 +697,6 @@ class HomeScreenPageIndicator extends StatelessWidget {
                   key: const Key('home-screen-tab-1'),
                   label: '心愿匹配',
                   selected: activeIndex == 1,
-                  accent: TwitchDiscoveryColors.companionViolet,
                   onTap: () => onSelect(1),
                 ),
               ],
@@ -733,37 +704,20 @@ class HomeScreenPageIndicator extends StatelessWidget {
           ),
           const Spacer(),
           if (activeIndex == 1 && onOpenAllCompanions != null)
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('home-all-companions-action'),
-                onTap: onOpenAllCompanions,
-                borderRadius: BorderRadius.circular(999),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 5,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '全部陪玩',
-                        style: TextStyle(
-                          color: OriginColors.secondary.withValues(alpha: 0.9),
-                          fontSize: 12,
-                          height: 1.1,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 1),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: OriginColors.muted,
-                      ),
-                    ],
-                  ),
+            TextButton.icon(
+              key: const Key('home-all-companions-action'),
+              onPressed: onOpenAllCompanions,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right_rounded, size: 16),
+              label: const Text('全部陪玩'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 30),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: OriginColors.accent,
+                padding: const EdgeInsets.only(left: 8),
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             )
@@ -773,12 +727,12 @@ class HomeScreenPageIndicator extends StatelessWidget {
               children: [
                 _IndicatorDot(
                   active: activeIndex == 0,
-                  color: OriginColors.signal,
+                  color: const Color(0xFF1C1C1E),
                 ),
                 const SizedBox(width: 5),
                 _IndicatorDot(
                   active: activeIndex == 1,
-                  color: TwitchDiscoveryColors.companionViolet,
+                  color: const Color(0xFF1C1C1E),
                 ),
               ],
             ),
@@ -793,45 +747,45 @@ class _ScreenTabChip extends StatelessWidget {
     super.key,
     required this.label,
     required this.selected,
-    required this.accent,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
-  final Color accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-          decoration: BoxDecoration(
-            color: selected
-                ? accent.withValues(alpha: 0.22)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected
-                  ? accent.withValues(alpha: 0.65)
-                  : Colors.transparent,
-              width: 1.0,
+    return TactilePressScale(
+      pressedScale: 0.96,
+      hapticOnPress: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              color: selected ? OriginColors.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: selected
+                  ? Border.all(color: const Color(0x14000000), width: 0.5)
+                  : null,
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : OriginColors.muted,
-              fontSize: 12,
-              height: 1.1,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? const Color(0xFF1C1C1E)
+                    : const Color(0xFF636366),
+                fontSize: 12.5,
+                height: 1.15,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
         ),
@@ -849,16 +803,13 @@ class _IndicatorDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
-      width: active ? 18 : 6,
+      width: active ? 14 : 5,
       height: 5,
       decoration: BoxDecoration(
-        color: active ? color : Colors.white.withValues(alpha: 0.24),
+        color: active ? color : const Color(0xFFC7C7CC),
         borderRadius: BorderRadius.circular(999),
-        boxShadow: active
-            ? [BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 8)]
-            : null,
       ),
     );
   }

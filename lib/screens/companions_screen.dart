@@ -129,8 +129,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
       useSafeArea: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-        side: BorderSide(color: OriginColors.borderStrong),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: OriginColors.border),
       ),
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => Padding(
@@ -373,14 +373,14 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
               child: Container(
                 key: ValueKey('companion-count-$displayCount'),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 2.5,
+                  horizontal: 8.5,
+                  vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: OriginColors.raised,
+                  color: OriginColors.violetSoft,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: TwitchDiscoveryColors.violet.withValues(alpha: .32),
+                    color: OriginColors.violetBorder,
                   ),
                 ),
                 child: Text(
@@ -404,7 +404,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                     minimumSize: const Size(44, 30),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: TwitchDiscoveryColors.companionViolet,
+                    foregroundColor: OriginColors.accent,
                   ),
                   onPressed: _resetAll,
                 ),
@@ -414,15 +414,22 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
         const SizedBox(height: 8),
         Container(
           key: const Key('companions-filter-panel'),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 9),
+          padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
           decoration: BoxDecoration(
-            color: TwitchDiscoveryColors.deckSurface,
-            borderRadius: BorderRadius.circular(12),
+            color: OriginColors.surface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: filtered
-                  ? TwitchDiscoveryColors.violet.withValues(alpha: .38)
+                  ? OriginColors.limeSoftBorder
                   : OriginColors.border,
             ),
+            boxShadow: const [
+              BoxShadow(
+                color: OriginColors.cardShadow,
+                blurRadius: 12,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,7 +447,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                 onFilterPressed: _pickFilterAndSortSheet,
                 filterTooltip: '筛选与排序',
                 activeFilterCount: activeFilterCount,
-                accentColor: TwitchDiscoveryColors.companionViolet,
+                accentColor: OriginColors.accent,
               ),
               const SizedBox(height: 8),
               EdgeFadedFilterStrip(
@@ -450,8 +457,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                     pillKey: const Key('companion-games'),
                     label: game.isEmpty ? '全部游戏' : (games[game] ?? game),
                     selected: game.isNotEmpty,
-                    selectedColor: TwitchDiscoveryColors.violet,
-                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    selectedColor: OriginColors.accent,
+                    selectedTextColor: OriginColors.accentDeep,
                     outlinedSelected: true,
                     leadingIcon: Icons.sports_esports_rounded,
                     trailingIcon: Icons.expand_more_rounded,
@@ -462,7 +469,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                     label: '在线可约',
                     selected: filter == 'AVAILABLE',
                     selectedColor: OriginColors.signal,
-                    selectedTextColor: OriginColors.bgDeep,
+                    selectedTextColor: OriginColors.ink,
                     onTap: () => _changeFilters(
                       () => filter = filter == 'AVAILABLE' ? '' : 'AVAILABLE',
                     ),
@@ -471,8 +478,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '高评分',
                     selected: sort == 'RATING_DESC',
-                    selectedColor: TwitchDiscoveryColors.violet,
-                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    selectedColor: OriginColors.accent,
+                    selectedTextColor: OriginColors.accentDeep,
                     outlinedSelected: true,
                     onTap: () => _changeFilters(
                       () => sort = sort == 'RATING_DESC'
@@ -484,8 +491,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '接单多',
                     selected: sort == 'ORDERS_DESC',
-                    selectedColor: TwitchDiscoveryColors.violet,
-                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    selectedColor: OriginColors.accent,
+                    selectedTextColor: OriginColors.accentDeep,
                     outlinedSelected: true,
                     onTap: () => _changeFilters(
                       () => sort = sort == 'ORDERS_DESC'
@@ -497,8 +504,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
                   TactileFilterPill(
                     label: '低价起',
                     selected: sort == 'PRICE_ASC',
-                    selectedColor: TwitchDiscoveryColors.violet,
-                    selectedTextColor: TwitchDiscoveryColors.violetText,
+                    selectedColor: OriginColors.accent,
+                    selectedTextColor: OriginColors.accentDeep,
                     outlinedSelected: true,
                     onTap: () => _changeFilters(
                       () => sort = sort == 'PRICE_ASC'

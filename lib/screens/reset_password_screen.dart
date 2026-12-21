@@ -96,12 +96,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const TwitchNoticeBanner(
             title: '找回与重置密码',
             message: '输入注册手机号与收到的短信验证码，设置 8–20 位包含字母和数字的新密码。',
-            tone: TwitchDiscoveryColors.companionViolet,
+            tone: OriginColors.info,
             icon: Icons.lock_reset_rounded,
           ),
           const TwitchSectionHeader(
             title: '身份校验与新密码',
-            accent: OriginColors.signal,
+            accent: OriginColors.accent,
           ),
           TwitchCard(
             backgroundColor: TwitchDiscoveryColors.cardGlass,

@@ -38,9 +38,9 @@ class CompanionGrabScreen extends StatelessWidget {
           children: [
             const CompanionPageHeader(title: '抢单', subtitle: '查看实时邀约与公共订单'),
             TwitchCard(
-              backgroundColor: TwitchDiscoveryColors.cardGlass,
+              backgroundColor: OriginColors.surface,
               borderColor: state.acceptingPublicOrders
-                  ? accent.withValues(alpha: .55)
+                  ? CompanionColors.softBorder
                   : TwitchDiscoveryColors.pillBorder,
               child: Row(
                 children: [
@@ -48,9 +48,9 @@ class CompanionGrabScreen extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: accent.withValues(alpha: .42)),
+                      color: CompanionColors.soft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: CompanionColors.softBorder),
                     ),
                     child: Icon(Icons.bolt_rounded, color: accent, size: 22),
                   ),
@@ -62,7 +62,7 @@ class CompanionGrabScreen extends StatelessWidget {
                         Text(
                           '接实时单（公共单池）',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w900,
                           ),
@@ -95,7 +95,7 @@ class CompanionGrabScreen extends StatelessWidget {
                   key: Key('interview-card-${order.id}'),
                   order: order,
                   statusLabel: '面试',
-                  statusColor: TwitchDiscoveryColors.violetText,
+                  statusColor: CompanionColors.accentDeep,
                   primaryLabel: '接受并进语音',
                   onPrimary: () {
                     final accepted = state.acceptInterview(order);
@@ -176,7 +176,7 @@ class CompanionGrabScreen extends StatelessWidget {
               const Text(
                 '订单详情',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: OriginColors.text,
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                 ),
@@ -208,7 +208,7 @@ class CompanionGrabScreen extends StatelessWidget {
                     TwitchInfoRow(
                       label: '报酬',
                       value: '${order.amount} 猫粮',
-                      valueColor: CompanionColors.accent,
+                      valueColor: CompanionColors.accentDeep,
                       showDivider: true,
                     ),
                     TwitchInfoRow(label: '需求', value: order.note),

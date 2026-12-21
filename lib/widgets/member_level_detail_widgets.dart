@@ -121,7 +121,7 @@ class MemberMilestoneCard extends StatelessWidget {
                                   Text(
                                     levelName,
                                     style: TextStyle(
-                                      color: palette.darkText,
+                                      color: palette.lightText,
                                       fontSize: 16,
                                       height: 1.35,
                                       fontWeight: FontWeight.w700,
@@ -796,7 +796,7 @@ class _ChamberShell extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: isCurrent
               ? const [
-                  Color(0xFF24231F),
+                  Color(0xFFFFFCF3),
                   MemberLevelColors.surfaceBase,
                 ]
               : const [
@@ -897,8 +897,8 @@ class _PerkRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: mutedSurface
-            ? const Color(0x701A1E24)
-            : const Color(0x8F262A30),
+            ? OriginColors.bg
+            : OriginColors.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: OriginColors.border.withValues(alpha: 0.7),

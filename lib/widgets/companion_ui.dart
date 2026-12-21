@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/companion_workspace_models.dart';
 import '../core/theme.dart';
+import 'discovery_interactions.dart';
 import 'origin_ui.dart';
 import 'twitch_discovery_ui.dart';
 
@@ -22,17 +23,20 @@ class CompanionPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         children: [
           Container(
             width: 4,
-            height: 18,
+            height: 20,
             decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(2),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [CompanionColors.accentLight, CompanionColors.accent],
+              ),
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
           const SizedBox(width: 8),
@@ -43,7 +47,7 @@ class CompanionPageHeader extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                   ),
@@ -148,14 +152,19 @@ class CompanionOrderCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TwitchDiscoveryColors.pillBorder),
-        color: TwitchDiscoveryColors.cardGlass,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: OriginColors.border),
+        color: OriginColors.surface,
         boxShadow: const [
           BoxShadow(
-            color: Color(0x5204090D),
-            blurRadius: 18,
-            offset: Offset(0, 8),
+            color: OriginColors.cardShadow,
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: OriginColors.cardShadowSoft,
+            blurRadius: 3,
+            offset: Offset(0, 1),
           ),
         ],
       ),
@@ -164,10 +173,10 @@ class CompanionOrderCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 3.5, color: statusColor),
+            Container(width: 4, color: statusColor),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
+                padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -198,7 +207,7 @@ class CompanionOrderCard extends StatelessWidget {
                     Text(
                       '${order.playerName} · ${order.serviceName} · ${order.durationLabel}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 16,
                         height: 1.25,
                         fontWeight: FontWeight.w900,
@@ -223,10 +232,10 @@ class CompanionOrderCard extends StatelessWidget {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: TwitchDiscoveryColors.pillBg,
-                        borderRadius: BorderRadius.circular(8),
+                        color: OriginColors.mintWash,
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: TwitchDiscoveryColors.pillBorder,
+                          color: CompanionColors.softBorder,
                         ),
                       ),
                       child: Row(
@@ -255,7 +264,7 @@ class CompanionOrderCard extends StatelessWidget {
                             Text(
                               '${order.amount} 猫粮',
                               style: TextStyle(
-                                color: accent,
+                                color: CompanionColors.accentDeep,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w900,
                                 fontFeatures: const [
@@ -273,11 +282,14 @@ class CompanionOrderCard extends StatelessWidget {
                         children: [
                           if (secondaryLabel != null)
                             Expanded(
-                              child: SizedBox(
-                                height: 42,
-                                child: OutlinedButton(
-                                  onPressed: onSecondary,
-                                  child: Text(secondaryLabel!),
+                              child: TactilePressScale(
+                                pressedScale: 0.96,
+                                child: SizedBox(
+                                  height: 42,
+                                  child: OutlinedButton(
+                                    onPressed: onSecondary,
+                                    child: Text(secondaryLabel!),
+                                  ),
                                 ),
                               ),
                             ),
@@ -285,14 +297,19 @@ class CompanionOrderCard extends StatelessWidget {
                             const SizedBox(width: 8),
                           if (primaryLabel != null)
                             Expanded(
-                              child: SizedBox(
-                                height: 42,
-                                child: FilledButton(
-                                  onPressed: onPrimary,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: accent,
+                              child: TactilePressScale(
+                                pressedScale: 0.96,
+                                hapticOnPress: true,
+                                child: SizedBox(
+                                  height: 42,
+                                  child: FilledButton(
+                                    onPressed: onPrimary,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: accent,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    child: Text(primaryLabel!),
                                   ),
-                                  child: Text(primaryLabel!),
                                 ),
                               ),
                             ),
@@ -366,11 +383,11 @@ class _CompanionStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9.5, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: .55)),
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: .32)),
       ),
       child: Text(
         label,

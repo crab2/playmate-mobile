@@ -33,12 +33,12 @@ class ProfileIdentityScreen extends StatelessWidget {
             ),
             Container(
               decoration: BoxDecoration(
-                color: TwitchDiscoveryColors.cardGlass,
-                borderRadius: BorderRadius.circular(12),
+                color: OriginColors.surface,
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: state.realNameVerified
-                      ? TwitchDiscoveryColors.supportMint.withValues(alpha: .48)
-                      : OriginColors.warning.withValues(alpha: .48),
+                      ? OriginColors.infoBorder
+                      : OriginColors.warningBorder,
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -52,7 +52,7 @@ class ProfileIdentityScreen extends StatelessWidget {
             ),
             const TwitchSectionHeader(
               title: '工作区管理',
-              accent: TwitchDiscoveryColors.companionViolet,
+              accent: OriginColors.accent,
             ),
             ProfileWorkspacePanel(
               description: switch (state.companionApplicationStatus) {

@@ -27,7 +27,7 @@ Future<ChatPickedImage?> pickAvatarImage(
             const Text(
               '更换头像',
               style: TextStyle(
-                color: Colors.white,
+                color: OriginColors.text,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
               ),
@@ -95,7 +95,7 @@ class _AvatarSourceTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, color: OriginColors.signal, size: 22),
+              Icon(icon, color: OriginColors.accent, size: 22),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -104,7 +104,7 @@ class _AvatarSourceTile extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),

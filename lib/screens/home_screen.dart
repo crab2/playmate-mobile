@@ -8,6 +8,7 @@ import '../widgets/game_backdrop.dart';
 import '../widgets/home_art_modules.dart';
 import '../widgets/home_companion_gacha.dart';
 import '../widgets/home_dual_screen_deck.dart';
+import '../widgets/home_quick_entry_row.dart';
 import '../widgets/home_service_cover_carousel.dart';
 import '../widgets/home_support_entry.dart';
 import '../widgets/origin_brand_mark.dart';
@@ -27,11 +28,13 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.onFind,
     this.onServiceTags,
+    this.onServiceCategory,
     this.isActive = true,
   });
 
   final ValueChanged<FindMethod> onFind;
   final ValueChanged<List<String>>? onServiceTags;
+  final ValueChanged<String>? onServiceCategory;
   final bool isActive;
 
   @override
@@ -41,6 +44,53 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final HomeBackdropController _backdropController = HomeBackdropController();
   int _activeScreen = 0;
+  Map<String, String> _remoteServiceCategories = const {};
+  bool _loadedRemoteCategories = false;
+  int _categoryFilterGen = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = ClubScope.of(context);
+    if (state.isLive && !_loadedRemoteCategories) {
+      _loadedRemoteCategories = true;
+      _loadRemoteCategories(state);
+    }
+  }
+
+  Future<void> _loadRemoteCategories(ClubState state) async {
+    final token = ++_categoryFilterGen;
+    try {
+      final options = await state.serviceFilters();
+      if (mounted && token == _categoryFilterGen) {
+        setState(() => _remoteServiceCategories = options.categories);
+      }
+    } catch (_) {
+      // 首页快捷标签加载失败时静默降级为本地已加载服务分类，不阻塞首页首屏展示
+    }
+  }
+
+  Map<String, String> _resolveServiceCategories(List<ClubService> services) {
+    if (_remoteServiceCategories.isNotEmpty) {
+      return _remoteServiceCategories;
+    }
+    return {
+      for (final s in services)
+        if (s.category.trim().isNotEmpty) s.category.trim(): s.category.trim(),
+    };
+  }
+
+  void _handleServiceCategorySelect(String categoryKey) {
+    if (categoryKey.trim().isEmpty) {
+      widget.onFind(FindMethod.services);
+      return;
+    }
+    if (widget.onServiceCategory != null) {
+      widget.onServiceCategory!(categoryKey);
+    } else {
+      widget.onFind(FindMethod.services);
+    }
+  }
 
   @override
   void dispose() {
@@ -52,6 +102,27 @@ class _HomeScreenState extends State<HomeScreen> {
     final next = index.clamp(0, 1);
     if (next == _activeScreen) return;
     setState(() => _activeScreen = next);
+  }
+
+  void _handleQuickEntry(HomeQuickEntryType type) {
+    switch (type) {
+      case HomeQuickEntryType.beauty:
+        widget.onFind(FindMethod.companions);
+      case HomeQuickEntryType.tech:
+        if (widget.onServiceCategory != null) {
+          widget.onServiceCategory!('技术');
+        } else {
+          widget.onFind(FindMethod.services);
+        }
+      case HomeQuickEntryType.supply:
+        if (widget.onServiceCategory != null) {
+          widget.onServiceCategory!('物资');
+        } else {
+          widget.onFind(FindMethod.services);
+        }
+      case HomeQuickEntryType.custom:
+        widget.onFind(FindMethod.support);
+    }
   }
 
   @override
@@ -156,134 +227,176 @@ class _HomeScreenState extends State<HomeScreen> {
       key: const Key('home-primary-screen'),
       builder: (context, constraints) {
         final availableHeight = constraints.maxHeight;
-        final needsScroll = availableHeight < 520;
-        final effectiveHeight = needsScroll ? 540.0 : availableHeight;
-        final compact = effectiveHeight < 600 || constraints.maxWidth < 350;
-        final bannerHeight = (effectiveHeight * 0.215).clamp(112.0, 142.0);
-        final serviceCardHeight = (effectiveHeight * 0.255).clamp(124.0, 158.0);
-        final sectionGap = compact ? 8.0 : 11.0;
+        final compact = availableHeight < 560 || constraints.maxWidth < 350;
+        final bannerHeight = (availableHeight * 0.165).clamp(100.0, 114.0);
+        final quickEntryHeight = compact ? 60.0 : 64.0;
+        final tagBarHeight = compact ? 28.0 : 30.0;
+        final serviceCardHeight = (availableHeight * 0.22).clamp(124.0, 142.0);
+        final sectionGap = compact ? 6.0 : 8.0;
+        final serviceCategories = _resolveServiceCategories(services);
 
-        final content = SizedBox(
-          height: effectiveHeight,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, compact ? 10 : 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                HomeCascadeSlideBlock(
-                  topOrder: 0,
-                  bottomOrder: 4,
-                  child: HomePromoBannerCarousel(
-                    height: bannerHeight,
-                    ads: RankingDataProvider.promoAds,
-                    onTapAd: (ad) async {
-                      switch (ad.action) {
-                        case HomePromoAction.openAceRanking:
-                          pushScreen(context, const AceRankingScreen());
-                        case HomePromoAction.openTycoonRanking:
-                          pushScreen(context, const TycoonRankingScreen());
-                        case HomePromoAction.openWallet:
-                          if (await ensureSignedIn(context) &&
-                              context.mounted) {
-                            pushScreen(context, const WalletDetailScreen());
-                          }
-                        case HomePromoAction.openCompanions:
-                          widget.onFind(FindMethod.companions);
-                      }
-                    },
-                  ),
+        final topBlocks = Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, compact ? 6 : 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HomeCascadeSlideBlock(
+                topOrder: 0,
+                bottomOrder: 6,
+                child: HomePromoBannerCarousel(
+                  height: bannerHeight,
+                  ads: RankingDataProvider.promoAds,
+                  onTapAd: (ad) async {
+                    switch (ad.action) {
+                      case HomePromoAction.openAceRanking:
+                        pushScreen(context, const AceRankingScreen());
+                      case HomePromoAction.openTycoonRanking:
+                        pushScreen(context, const TycoonRankingScreen());
+                      case HomePromoAction.openWallet:
+                        if (await ensureSignedIn(context) &&
+                            context.mounted) {
+                          pushScreen(context, const WalletDetailScreen());
+                        }
+                      case HomePromoAction.openCompanions:
+                        widget.onFind(FindMethod.companions);
+                    }
+                  },
                 ),
-                SizedBox(height: sectionGap),
-                HomeCascadeSlideBlock(
-                  topOrder: 1,
-                  bottomOrder: 3,
-                  child: HomeRankingDualRow(
-                    key: const Key('home-ranking-dual-row'),
-                    aceEntries: aceRankings,
-                    tycoonEntries: tycoonRankings,
-                    currencyName: state.playerCurrencyName,
-                    onOpenAce: () =>
-                        pushScreen(context, const AceRankingScreen()),
-                    onOpenTycoon: () =>
-                        pushScreen(context, const TycoonRankingScreen()),
-                  ),
+              ),
+              SizedBox(height: sectionGap),
+              HomeCascadeSlideBlock(
+                topOrder: 1,
+                bottomOrder: 5,
+                child: HomeRankingDualRow(
+                  key: const Key('home-ranking-dual-row'),
+                  aceEntries: aceRankings,
+                  tycoonEntries: tycoonRankings,
+                  currencyName: state.playerCurrencyName,
+                  onOpenAce: () =>
+                      pushScreen(context, const AceRankingScreen()),
+                  onOpenTycoon: () =>
+                      pushScreen(context, const TycoonRankingScreen()),
                 ),
-                SizedBox(height: sectionGap),
-                HomeCascadeSlideBlock(
-                  topOrder: 2,
-                  bottomOrder: 2,
-                  child: _SectionTitle(
-                    title: '推荐服务',
-                    accent: TwitchDiscoveryColors.serviceLime,
-                    subtitle: '热门实战上分',
-                    action: '全部服务',
-                    onAction: () => widget.onFind(FindMethod.services),
-                    topPadding: 0,
-                    bottomPadding: compact ? 4 : 6,
-                  ),
+              ),
+              SizedBox(height: sectionGap),
+              HomeCascadeSlideBlock(
+                topOrder: 2,
+                bottomOrder: 4,
+                child: HomeQuickEntryRow(
+                  compact: compact,
+                  onSelect: _handleQuickEntry,
                 ),
-                Expanded(
-                  child: HomeCascadeSlideBlock(
-                    topOrder: 3,
-                    bottomOrder: 1,
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: state.catalogLoading && services.isEmpty
-                          ? const Center(child: CircularProgressIndicator())
-                          : state.catalogError != null && services.isEmpty
-                          ? Center(
-                              child: Surface(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(state.catalogError!),
-                                    const SizedBox(height: 12),
-                                    TextButton(
-                                      onPressed: state.loadCatalog,
-                                      child: const Text('重新加载'),
-                                    ),
-                                  ],
+              ),
+              SizedBox(height: sectionGap),
+              HomeCascadeSlideBlock(
+                topOrder: 3,
+                bottomOrder: 3,
+                child: HomeServiceTypeTagBar(
+                  compact: compact,
+                  categories: serviceCategories,
+                  onSelectCategory: _handleServiceCategorySelect,
+                ),
+              ),
+              SizedBox(height: sectionGap),
+              HomeCascadeSlideBlock(
+                topOrder: 4,
+                bottomOrder: 2,
+                child: _SectionTitle(
+                  title: '推荐服务',
+                  accent: TwitchDiscoveryColors.serviceLime,
+                  subtitle: '热门实战上分',
+                  action: '全部服务',
+                  onAction: () => widget.onFind(FindMethod.services),
+                  topPadding: 0,
+                  bottomPadding: compact ? 4 : 6,
+                ),
+              ),
+              HomeCascadeSlideBlock(
+                topOrder: 5,
+                bottomOrder: 1,
+                child: state.catalogLoading && services.isEmpty
+                    ? SizedBox(
+                        height: serviceCardHeight,
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    : state.catalogError != null && services.isEmpty
+                    ? SizedBox(
+                        height: serviceCardHeight,
+                        child: Center(
+                          child: Surface(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(state.catalogError!),
+                                const SizedBox(height: 10),
+                                TextButton(
+                                  onPressed: state.loadCatalog,
+                                  child: const Text('重新加载'),
                                 ),
-                              ),
-                            )
-                          : HomeServiceCoverCarousel(
-                              services: services,
-                              currencyName: state.playerCurrencyName,
-                              cardHeight: serviceCardHeight,
-                              compact: compact,
-                              autoPlayActive:
-                                  widget.isActive && _activeScreen == 0,
-                              onTapService: (service) => pushScreen(
-                                context,
-                                ServiceDetailScreen(service: service),
-                              ),
+                              ],
                             ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: sectionGap),
-                HomeCascadeSlideBlock(
-                  topOrder: 4,
-                  bottomOrder: 0,
-                  child: HomeSupportEntryCard(
-                    key: const Key('home-support-entry-card'),
-                    compact: compact,
-                    onTap: () => widget.onFind(FindMethod.support),
-                  ),
-                ),
-              ],
-            ),
+                          ),
+                        ),
+                      )
+                    : HomeServiceCoverCarousel(
+                        services: services,
+                        currencyName: state.playerCurrencyName,
+                        cardHeight: serviceCardHeight,
+                        compact: compact,
+                        autoPlayActive: widget.isActive && _activeScreen == 0,
+                        onTapService: (service) => pushScreen(
+                          context,
+                          ServiceDetailScreen(service: service),
+                        ),
+                      ),
+              ),
+            ],
           ),
         );
 
-        if (needsScroll) {
-          return SingleChildScrollView(
-            key: const PageStorageKey('home-scroll'),
-            physics: const ClampingScrollPhysics(),
-            child: content,
-          );
-        }
-        return content;
+        return Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, topConstraints) {
+                  final estimatedTopHeight =
+                      bannerHeight +
+                      sectionGap +
+                      (compact ? 106.0 : 116.0) +
+                      sectionGap +
+                      quickEntryHeight +
+                      sectionGap +
+                      tagBarHeight +
+                      sectionGap +
+                      30.0 +
+                      serviceCardHeight +
+                      22.0 +
+                      (compact ? 10.0 : 12.0);
+                  if (topConstraints.maxHeight < estimatedTopHeight) {
+                    return SingleChildScrollView(
+                      key: const PageStorageKey('home-scroll'),
+                      physics: const ClampingScrollPhysics(),
+                      child: topBlocks,
+                    );
+                  }
+                  return topBlocks;
+                },
+              ),
+            ),
+            HomeCascadeSlideBlock(
+              topOrder: 6,
+              bottomOrder: 0,
+              child: HomeSupportEntryCard(
+                key: const Key('home-support-entry-card'),
+                compact: compact,
+                docked: true,
+                onTap: () => widget.onFind(FindMethod.support),
+              ),
+            ),
+          ],
+        );
       },
     );
   }

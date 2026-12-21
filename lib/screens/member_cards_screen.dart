@@ -65,7 +65,7 @@ class _CardsListState extends State<_CardsList> {
             if (result.total > 0)
               TwitchSectionHeader(
                 title: '已购会员卡',
-                accent: TwitchDiscoveryColors.companionViolet,
+                accent: OriginColors.accent,
                 badgeText: '${result.total} 张',
                 padding: const EdgeInsets.only(top: 4, bottom: 10),
               ),
@@ -81,26 +81,33 @@ class _CardsListState extends State<_CardsList> {
                 child: Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(16),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: card.statusLabel == '使用中' ||
                               card.statusLabel == '正常' ||
                               card.statusLabel == '可用'
-                          ? const [Color(0xDC1C1630), Color(0xDC111822)]
+                          ? const [OriginColors.limeWash, OriginColors.surface]
                           : const [
-                              TwitchDiscoveryColors.cardGlass,
-                              TwitchDiscoveryColors.cardBg,
+                              OriginColors.surface,
+                              OriginColors.raised,
                             ],
                     ),
                     border: Border.all(
                       color: card.statusLabel == '已过期'
                           ? TwitchDiscoveryColors.pillBorder
                           : card.statusLabel == '冻结中'
-                          ? OriginColors.warning.withValues(alpha: .55)
-                          : TwitchDiscoveryColors.violet.withValues(alpha: .52),
+                          ? OriginColors.warningBorder
+                          : OriginColors.limeSoftBorder,
                     ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: OriginColors.cardShadow,
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: MemberCardSummary(
                     card: card,
@@ -173,7 +180,7 @@ class MemberCardSummary extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
+                color: OriginColors.text,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
               ),
@@ -181,11 +188,11 @@ class MemberCardSummary extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
               color: _statusColor.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: _statusColor.withValues(alpha: .48)),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: _statusColor.withValues(alpha: .42)),
             ),
             child: Text(
               card.statusLabel,
@@ -202,7 +209,7 @@ class MemberCardSummary extends StatelessWidget {
       Text(
         '可用 ${card.available ?? '—'} $currency',
         style: const TextStyle(
-          color: OriginColors.signal,
+          color: OriginColors.accent,
           fontSize: 15,
           fontWeight: FontWeight.w900,
           fontFeatures: [FontFeature.tabularFigures()],

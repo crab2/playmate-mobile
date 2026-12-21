@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:origin_club/core/app_state.dart';
 import 'package:origin_club/core/config/app_config.dart';
 import 'package:origin_club/screens/login_screen.dart';
+import 'package:origin_club/screens/main_shell.dart';
 import 'package:origin_club/widgets/origin_brand_mark.dart';
 import 'package:origin_club/widgets/origin_ui.dart';
+import 'package:origin_club/widgets/twitch_discovery_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/checkout_fixture.dart';
@@ -125,5 +127,68 @@ void main() {
     expect(find.text('当前俱乐部已关闭，暂不可登录'), findsOneWidget);
     expect(tester.widget<TextField>(_phone).enabled, isFalse);
     expect(tester.widget<PrimaryButton>(_login).onPressed, isNull);
+    expect(find.byType(TwitchCard), findsNothing);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+  });
+
+  testWidgets('未登录点击订单、我的或客服时弹出同一无 tabbar 登录页', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final transport = CheckoutTransport((request) {
+      if (request.path == _brandPath) {
+        return {
+          'tenantCode': _tenantCode,
+          'tenantName': '测试电竞俱乐部',
+          'brandSlogan': '一起登场',
+          'status': 0,
+        };
+      }
+      if (request.path == '/client/service/page' ||
+          request.path == '/client/playmate/page') {
+        return {'list': [], 'total': 0};
+      }
+      return {'list': []};
+    });
+    final state = checkoutState(transport)..currentUser = null;
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ClubScope(
+        notifier: state,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: const MainShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> verifyOpensLogin(Finder trigger) async {
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(TwitchCard), findsNothing);
+      expect(find.byKey(const Key('tab-home')).hitTestable(), findsNothing);
+      expect(find.byKey(const Key('tab-orders')).hitTestable(), findsNothing);
+      expect(find.byKey(const Key('tab-profile')).hitTestable(), findsNothing);
+
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsNothing);
+    }
+
+    await verifyOpensLogin(find.byKey(const Key('tab-orders')));
+    await verifyOpensLogin(find.byKey(const Key('tab-profile')));
+
+    await tester.tap(find.byKey(const Key('tab-find')));
+    await tester.pumpAndSettle();
+    await verifyOpensLogin(find.byKey(const Key('find-support')));
+    expect(find.text('选择适合你的服务'), findsOneWidget);
   });
 }

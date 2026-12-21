@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'discovery_interactions.dart';
 import 'gacha/companion_gacha_carousel.dart';
 import 'gacha/companion_gacha_models.dart';
 import 'gacha/companion_gacha_painters.dart';
@@ -341,77 +342,68 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
         child: Row(
           children: [
             Expanded(
-              child: ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Colors.white,
-                    Colors.white,
-                    Colors.transparent,
-                  ],
-                  stops: [0.0, 0.90, 1.0],
-                ).createShader(bounds),
-                blendMode: BlendMode.dstIn,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _visiblePrompts.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        AnimatedSwitcher(
-                          duration: disableAnimations
-                              ? Duration.zero
-                              : Duration(milliseconds: 220 + i * 35),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeIn,
-                          child: _WishPillChip(
-                            key: ValueKey(
-                              'wish-$i-${_visiblePrompts[i].id}-$_promptGeneration',
-                            ),
-                            chipKey: Key('gacha-prompt-chip-$i'),
-                            prompt: _visiblePrompts[i],
-                            selected:
-                                _activePrompt?.id == _visiblePrompts[i].id,
-                            onTap: () =>
-                                _handleSelectPrompt(_visiblePrompts[i]),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _visiblePrompts.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      AnimatedSwitcher(
+                        duration: disableAnimations
+                            ? Duration.zero
+                            : Duration(milliseconds: 220 + i * 35),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeIn,
+                        child: _WishPillChip(
+                          key: ValueKey(
+                            'wish-$i-${_visiblePrompts[i].id}-$_promptGeneration',
                           ),
+                          chipKey: Key('gacha-prompt-chip-$i'),
+                          prompt: _visiblePrompts[i],
+                          selected:
+                              _activePrompt?.id == _visiblePrompts[i].id,
+                          onTap: () =>
+                              _handleSelectPrompt(_visiblePrompts[i]),
                         ),
-                      ],
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Tooltip(
-              message: '换一批心愿',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const Key('gacha-shuffle-prompts'),
-                  onTap: _handleManualRotatePrompts,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: OriginColors.raised,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: OriginColors.border,
-                        width: 0.9,
+            const SizedBox(width: 10),
+            Semantics(
+              button: true,
+              label: '换一批心愿',
+              child: TactilePressScale(
+                pressedScale: 0.92,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('gacha-shuffle-prompts'),
+                    onTap: _handleManualRotatePrompts,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: OriginColors.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFE5E5EA),
+                          width: 0.5,
+                        ),
                       ),
-                    ),
-                    child: Center(
-                      child: RotationTransition(
-                        turns: _shuffleSpinController,
-                        child: const Icon(
-                          Icons.autorenew_rounded,
-                          size: 16,
-                          color: OriginColors.secondary,
+                      child: Center(
+                        child: RotationTransition(
+                          turns: _shuffleSpinController,
+                          child: const Icon(
+                            Icons.autorenew_rounded,
+                            size: 16.5,
+                            color: Color(0xFF1C1C1E),
+                          ),
                         ),
                       ),
                     ),
@@ -470,102 +462,94 @@ class _HomeCompanionGachaModuleState extends State<HomeCompanionGachaModule>
       children: [
         if (hasRedraw)
           Center(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('gacha-redraw-button'),
-                onTap: _handleRedrawCurrent,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        Color(0xFFD6C2FF),
-                        Color(0xFFE2FF7A),
+            child: TactilePressScale(
+              pressedScale: 0.95,
+              hapticOnPress: true,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const Key('gacha-redraw-button'),
+                  onTap: _handleRedrawCurrent,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    height: 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 30),
+                    decoration: BoxDecoration(
+                      color: OriginColors.signal,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.autorenew_rounded,
+                          size: 17.5,
+                          color: Color(0xFF1C1C1E),
+                        ),
+                        SizedBox(width: 6.5),
+                        Text(
+                          '重新匹配',
+                          style: TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 14.5,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFD6C2FF).withValues(alpha: 0.22),
-                        blurRadius: 18,
-                        offset: const Offset(-4, 4),
-                      ),
-                      BoxShadow(
-                        color: OriginColors.signal.withValues(alpha: 0.24),
-                        blurRadius: 18,
-                        offset: const Offset(4, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.autorenew_rounded,
-                        size: 17,
-                        color: OriginColors.bgDeep,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        '重新匹配',
-                        style: TextStyle(
-                          color: OriginColors.bgDeep,
-                          fontSize: 14.5,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
             ),
           ),
         if (onReturnToHall != null) ...[
-          if (hasRedraw) const SizedBox(height: 8),
+          if (hasRedraw) const SizedBox(height: 9),
           Center(
             child: Semantics(
               button: true,
               label: '返回大厅',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const Key('gacha-return-hall-button'),
-                  onTap: onReturnToHall,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 7,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.keyboard_arrow_up_rounded,
-                          size: 16,
-                          color: OriginColors.secondary.withValues(alpha: 0.68),
+              child: TactilePressScale(
+                pressedScale: 0.94,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('gacha-return-hall-button'),
+                    onTap: onReturnToHall,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: OriginColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: const Color(0xFFE5E5EA),
+                          width: 0.5,
                         ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '返回大厅',
-                          style: TextStyle(
-                            color: OriginColors.secondary.withValues(
-                              alpha: 0.78,
-                            ),
-                            fontSize: 12.5,
-                            height: 1.1,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.keyboard_arrow_up_rounded,
+                            size: 16,
+                            color: Color(0xFF636366),
                           ),
-                        ),
-                      ],
+                          SizedBox(width: 2),
+                          Text(
+                            '返回大厅',
+                            style: TextStyle(
+                              color: Color(0xFF636366),
+                              fontSize: 12,
+                              height: 1.1,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -618,28 +602,44 @@ class _WishPillChipState extends State<_WishPillChip> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 13.5, vertical: 7.5),
             decoration: BoxDecoration(
               color: widget.selected
-                  ? prompt.accentColor.withValues(alpha: 0.16)
-                  : OriginColors.raised,
+                  ? OriginColors.signal
+                  : OriginColors.surface,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: widget.selected
-                    ? prompt.accentColor.withValues(alpha: 0.78)
-                    : OriginColors.border,
-                width: widget.selected ? 1.15 : 0.9,
-              ),
+              border: widget.selected
+                  ? null
+                  : Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
             ),
-            child: Text(
-              prompt.label,
-              maxLines: 1,
-              style: TextStyle(
-                color: widget.selected ? Colors.white : OriginColors.secondary,
-                fontSize: 12.5,
-                height: 1.1,
-                fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.selected) ...[
+                  Container(
+                    width: 5.5,
+                    height: 5.5,
+                    decoration: const BoxDecoration(
+                      color: OriginColors.accentDeep,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5.5),
+                ],
+                Text(
+                  prompt.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: widget.selected
+                        ? const Color(0xFF1C1C1E)
+                        : const Color(0xFF636366),
+                    fontSize: 12.5,
+                    height: 1.1,
+                    fontWeight:
+                        widget.selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

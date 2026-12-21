@@ -5,41 +5,41 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../features/ranking/ranking_models.dart';
 
-/// 榜单视觉色板：将「王牌打手榜（霓虹电竞青紫）」与「土豪榜（黑金奢华）」做出明确区分。
+/// 榜单亮色视觉色板：王牌榜采用清透青柠-薄荷青，富豪榜采用香槟荣耀金，彻底摒弃暗黑底色。
 abstract final class RankingArtPalette {
   // 王牌打手榜
-  static const aceDeep = Color(0xFF0A0E17);
-  static const aceSurface = Color(0xFF121827);
-  static const aceLime = OriginColors.signal;
-  static const aceViolet = Color(0xFF9146FF);
-  static const aceVioletGlow = Color(0xFFC49BFF);
-  static const aceCyan = Color(0xFF50E8C1);
+  static const aceDeep = Color(0xFFF6F8FB);
+  static const aceSurface = Color(0xFFFFFFFF);
+  static const aceLime = OriginColors.accent;
+  static const aceViolet = OriginColors.info;
+  static const aceVioletGlow = OriginColors.infoDeep;
+  static const aceCyan = OriginColors.info;
 
-  // 土豪榜黑金
-  static const tycoonDeep = Color(0xFF0D0A07);
-  static const tycoonSurface = Color(0xFF1A140D);
-  static const tycoonGold = Color(0xFFFFD86B);
-  static const tycoonGoldBright = Color(0xFFFFF1BD);
-  static const tycoonGoldDeep = Color(0xFFB57A1D);
-  static const tycoonAmber = Color(0xFFFF9A3D);
+  // 土豪榜香槟荣耀金
+  static const tycoonDeep = Color(0xFFFFFDF5);
+  static const tycoonSurface = Color(0xFFFFFFFF);
+  static const tycoonGold = Color(0xFFD97706);
+  static const tycoonGoldBright = Color(0xFFA16207);
+  static const tycoonGoldDeep = Color(0xFFB45309);
+  static const tycoonAmber = Color(0xFFF59E0B);
 
   // 前三名金属质感色阶
-  static const goldPrimary = Color(0xFFFFD86B);
-  static const goldDeep = Color(0xFFB47815);
-  static const silverPrimary = Color(0xFFE6EEFA);
-  static const silverDeep = Color(0xFF7B8FA8);
-  static const bronzePrimary = Color(0xFFF3A76E);
-  static const bronzeDeep = Color(0xFF965127);
+  static const goldPrimary = Color(0xFFFACC15);
+  static const goldDeep = Color(0xFFD97706);
+  static const silverPrimary = Color(0xFFCBD5E1);
+  static const silverDeep = Color(0xFF64748B);
+  static const bronzePrimary = Color(0xFFF59E0B);
+  static const bronzeDeep = Color(0xFFB45309);
 
   static (Color, Color) medalGradient(int rank) => switch (rank) {
     1 => (goldPrimary, goldDeep),
     2 => (silverPrimary, silverDeep),
     3 => (bronzePrimary, bronzeDeep),
-    _ => (OriginColors.borderStrong, OriginColors.raised),
+    _ => (OriginColors.borderInput, OriginColors.raised),
   };
 }
 
-/// 渲染在纯黑底上的 3D 美术勋章，使用滤色模式无缝融入深色电竞/黑金背景。
+/// 亮色极简矢量勋章徽标，采用柔光圆环与矢量图标确保在浅色画布上清晰通透。
 class ArtEmblemBadge extends StatelessWidget {
   const ArtEmblemBadge({
     super.key,
@@ -56,34 +56,47 @@ class ArtEmblemBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLime = accentColor == OriginColors.accent ||
+        accentColor == OriginColors.signal;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            accentColor.withValues(alpha: .28),
-            accentColor.withValues(alpha: .04),
-          ],
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isLime
+              ? const [Color(0xFFD9FC5C), OriginColors.signal]
+              : [
+                  Color.alphaBlend(
+                    accentColor.withValues(alpha: .16),
+                    OriginColors.surface,
+                  ),
+                  OriginColors.surface,
+                ],
         ),
         border: Border.all(
-          color: accentColor.withValues(alpha: .48),
-          width: 1,
+          color: isLime
+              ? OriginColors.limeBorder
+              : accentColor.withValues(alpha: .36),
+          width: 1.15,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Image.asset(
-          asset,
-          width: size - 4,
-          height: size - 4,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => Icon(
-            fallbackIcon,
-            size: size * 0.56,
-            color: accentColor,
+        boxShadow: [
+          BoxShadow(
+            color: (isLime ? OriginColors.signal : accentColor).withValues(
+              alpha: .20,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
+        ],
+      ),
+      child: Center(
+        child: Icon(
+          fallbackIcon,
+          size: size * 0.54,
+          color: isLime ? OriginColors.ink : accentColor,
         ),
       ),
     );
@@ -112,7 +125,7 @@ class RankCrestBadge extends StatelessWidget {
         height: compact ? 24 : 30,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFF17202C),
+          color: OriginColors.raised,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: OriginColors.border),
         ),
@@ -295,7 +308,7 @@ class RankedAvatarFrame extends StatelessWidget {
               decoration: BoxDecoration(
                 color: OriginColors.success,
                 shape: BoxShape.circle,
-                border: Border.all(color: OriginColors.bgDeep, width: 2),
+                border: Border.all(color: OriginColors.surface, width: 2),
               ),
             ),
           ),
@@ -335,10 +348,9 @@ class RankedAvatarFrame extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            ringDeep.withValues(alpha: .55),
-            const Color(0xFF10151E),
-          ],
+          colors: luxuryGold
+              ? const [OriginColors.goldSoft, OriginColors.warningBorder]
+              : const [OriginColors.infoSoft, OriginColors.limeSoft],
         ),
       ),
       child: Center(
@@ -346,7 +358,9 @@ class RankedAvatarFrame extends StatelessWidget {
             ? Text(
                 monogram,
                 style: TextStyle(
-                  color: ringLight,
+                  color: luxuryGold
+                      ? OriginColors.goldDeep
+                      : OriginColors.accentDeep,
                   fontSize: size * 0.42,
                   fontWeight: FontWeight.w900,
                 ),
@@ -354,7 +368,9 @@ class RankedAvatarFrame extends StatelessWidget {
             : Icon(
                 Icons.person_rounded,
                 size: size * 0.5,
-                color: ringLight,
+                color: luxuryGold
+                    ? OriginColors.goldDeep
+                    : OriginColors.accentDeep,
               ),
       ),
     );
@@ -375,13 +391,13 @@ class TacticalStageOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 顶部斜向聚光束
+    // 顶部斜向柔光束
     final beamPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          primaryGlow.withValues(alpha: .16),
+          primaryGlow.withValues(alpha: .10),
           primaryGlow.withValues(alpha: .0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
@@ -394,9 +410,9 @@ class TacticalStageOverlayPainter extends CustomPainter {
       ..close();
     canvas.drawPath(centerBeam, beamPaint);
 
-    // 战术斜切高光线
+    // 轻盈角标高光线
     final linePaint = Paint()
-      ..color = primaryGlow.withValues(alpha: .26)
+      ..color = primaryGlow.withValues(alpha: .14)
       ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
 
@@ -475,9 +491,9 @@ class PodiumPedestal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (topColor, deepColor) = RankingArtPalette.medalGradient(rank);
-    final baseBg = luxuryGold
-        ? const Color(0xCC1C140C)
-        : const Color(0xCC121926);
+    final topTint = luxuryGold
+        ? const Color(0xFFFFF8DF)
+        : (rank == 1 ? OriginColors.limeSoft : OriginColors.surface);
 
     return Container(
       constraints: BoxConstraints(minHeight: height),
@@ -486,28 +502,27 @@ class PodiumPedestal extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            topColor.withValues(alpha: rank == 1 ? .22 : .13),
-            baseBg,
-          ],
+          colors: [topTint, OriginColors.surface],
         ),
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(12),
-          bottom: Radius.circular(8),
+          top: Radius.circular(14),
+          bottom: Radius.circular(10),
         ),
         border: Border.all(
-          color: topColor.withValues(alpha: rank == 1 ? .62 : .34),
-          width: rank == 1 ? 1.25 : 1.0,
+          color: rank == 1
+              ? (luxuryGold ? OriginColors.warningBorder : OriginColors.limeSoftBorder)
+              : OriginColors.border,
+          width: rank == 1 ? 1.3 : 1.0,
         ),
-        boxShadow: rank == 1
-            ? [
-                BoxShadow(
-                  color: deepColor.withValues(alpha: .28),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
+        boxShadow: [
+          BoxShadow(
+            color: rank == 1
+                ? deepColor.withValues(alpha: .14)
+                : OriginColors.cardShadow,
+            blurRadius: rank == 1 ? 14 : 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: child,
     );

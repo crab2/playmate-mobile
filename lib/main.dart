@@ -90,7 +90,7 @@ class _OriginClubBootstrapState extends State<OriginClubBootstrap> {
     return MaterialApp(
       title: '起源电竞',
       debugShowCheckedModeBanner: false,
-      theme: OriginTheme.dark(),
+      theme: OriginTheme.light(),
       home: _error == null
           ? const _AppLoadingView()
           : _AppBootstrapErrorView(onRetry: _retry),
@@ -152,9 +152,16 @@ class _AppLoadingViewState extends State<_AppLoadingView>
                 const SizedBox(height: 28),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xB50C141C),
-                    borderRadius: BorderRadius.circular(12),
+                    color: OriginColors.surface,
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: OriginColors.border),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: OriginColors.cardShadow,
+                        blurRadius: 14,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -283,7 +290,7 @@ class _OriginClubAppState extends State<OriginClubApp> {
         navigatorObservers: [_serviceReminder],
         title: '起源电竞',
         debugShowCheckedModeBanner: false,
-        theme: OriginTheme.dark(),
+        theme: OriginTheme.light(),
         builder: (context, child) => VoiceRoomFloatingOverlay(
           navigatorKey: _navigatorKey,
           child: child ?? const SizedBox.shrink(),

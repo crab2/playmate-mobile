@@ -45,15 +45,20 @@ class WalletHistoryScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xDC1B2219), Color(0xDC111822)],
+                colors: [OriginColors.surface, Color(0xFFF6FDE4)],
               ),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .52),
-              ),
+              border: Border.all(color: OriginColors.limeSoftBorder),
+              boxShadow: const [
+                BoxShadow(
+                  color: OriginColors.cardShadow,
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -61,15 +66,13 @@ class WalletHistoryScreen extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: OriginColors.signal.withValues(alpha: .16),
+                    color: OriginColors.limeSoft,
                     borderRadius: BorderRadius.circular(11),
-                    border: Border.all(
-                      color: OriginColors.signal.withValues(alpha: .5),
-                    ),
+                    border: Border.all(color: OriginColors.limeSoftBorder),
                   ),
                   child: const Icon(
                     Icons.diamond_rounded,
-                    color: OriginColors.signal,
+                    color: OriginColors.accent,
                     size: 23,
                   ),
                 ),
@@ -90,7 +93,7 @@ class WalletHistoryScreen extends StatelessWidget {
                       Text(
                         '${state.balance} 钻石',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: OriginColors.text,
                           fontSize: 23,
                           fontWeight: FontWeight.w900,
                           fontFeatures: [FontFeature.tabularFigures()],
@@ -112,7 +115,7 @@ class WalletHistoryScreen extends StatelessWidget {
           ),
           const TwitchSectionHeader(
             title: '最近记录',
-            accent: TwitchDiscoveryColors.companionViolet,
+            accent: OriginColors.accent,
           ),
           TwitchCard(
             backgroundColor: TwitchDiscoveryColors.cardGlass,
@@ -156,14 +159,12 @@ class _FlowRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = positive
-        ? OriginColors.success
-        : TwitchDiscoveryColors.violetText;
+    final tone = positive ? OriginColors.success : OriginColors.secondary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: showDivider
           ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF202B38))),
+              border: Border(bottom: BorderSide(color: OriginColors.divider)),
             )
           : null,
       child: Row(
@@ -192,7 +193,7 @@ class _FlowRow extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
@@ -281,7 +282,7 @@ class _LiveFlowsState extends State<_LiveFlows> {
           if (result.total > 0)
             TwitchSectionHeader(
               title: '资金流水',
-              accent: TwitchDiscoveryColors.companionViolet,
+              accent: OriginColors.accent,
               badgeText: '${result.total} 笔',
               padding: const EdgeInsets.only(top: 4, bottom: 10),
             ),

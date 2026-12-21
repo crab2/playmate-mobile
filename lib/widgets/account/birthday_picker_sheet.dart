@@ -148,7 +148,7 @@ class _BirthdayPickerContentState extends State<_BirthdayPickerContent> {
                       Text(
                         _formatted,
                         style: const TextStyle(
-                          color: OriginColors.signal,
+                          color: OriginColors.accent,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           fontFeatures: [FontFeature.tabularFigures()],

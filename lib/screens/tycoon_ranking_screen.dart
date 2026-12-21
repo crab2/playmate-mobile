@@ -124,11 +124,9 @@ class _TycoonRankingScreenState extends State<TycoonRankingScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
             decoration: BoxDecoration(
-              color: const Color(0xC217120B),
+              color: OriginColors.goldSoft,
               borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: RankingArtPalette.tycoonGold.withValues(alpha: .28),
-              ),
+              border: Border.all(color: OriginColors.goldBorder),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +141,7 @@ class _TycoonRankingScreenState extends State<TycoonRankingScreen> {
                   child: Text(
                     '土豪榜依据俱乐部内$currencyName消费与礼物打赏贡献值实时排行，登上前三名将解锁专属黑金殿堂勋章与优先调度权益。',
                     style: const TextStyle(
-                      color: Color(0xFFD5C3A1),
+                      color: OriginColors.secondary,
                       fontSize: 11.5,
                       height: 1.45,
                     ),
@@ -179,38 +177,38 @@ class _TycoonHeroStage extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: RankingArtPalette.tycoonGold.withValues(alpha: .56),
+          color: OriginColors.goldBorder,
           width: 1.25,
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: RankingArtPalette.tycoonGoldDeep.withValues(alpha: .26),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
+            color: OriginColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(17),
         child: Stack(
           children: [
             const Positioned.fill(
               child: ArtBackdropLayer(
                 asset: HomeArtAssets.tycoonRankStage,
                 fallbackColors: [
-                  Color(0xFF281B0C),
-                  Color(0xFF120C07),
-                  Color(0xFF1E1409),
+                  Color(0xFFFFFBEB),
+                  Color(0xFFFEF3C7),
+                  Color(0xFFFFFFFF),
                 ],
                 scrimColors: [
-                  Color(0xB40C0906),
-                  Color(0x94140E08),
-                  Color(0xDB0A0704),
+                  Color(0xEBFFFDF4),
+                  Color(0xEEFEF7DF),
+                  Color(0xF6FFFFFF),
                 ],
-                scrimStops: [0, .48, 1],
-                imageOpacity: 0.88,
+                scrimStops: [0, .5, 1],
+                imageOpacity: 0.20,
               ),
             ),
             const Positioned.fill(
@@ -256,7 +254,7 @@ class _TycoonHeroStage extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Color(0xFFD6C29C),
+                                color: OriginColors.secondary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -346,7 +344,7 @@ class _TycoonPodiumCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white,
+              color: OriginColors.text,
               fontSize: isFirst ? 14 : 12.5,
               fontWeight: FontWeight.w900,
             ),
@@ -358,7 +356,7 @@ class _TycoonPodiumCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFFD9C398),
+              color: OriginColors.secondary,
               fontSize: 9.5,
               fontWeight: FontWeight.w700,
             ),
@@ -367,18 +365,16 @@ class _TycoonPodiumCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xC8100B06),
+              color: OriginColors.goldSoft,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: RankingArtPalette.tycoonGold.withValues(alpha: .46),
-              ),
+              border: Border.all(color: OriginColors.goldBorder),
             ),
             child: Text(
               formatRankingDiamonds(entry.contribution, currencyName),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: RankingArtPalette.tycoonGold,
+                color: RankingArtPalette.tycoonGoldBright,
                 fontSize: 10,
                 fontWeight: FontWeight.w900,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -413,12 +409,17 @@ class _TycoonRankListTile extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xE01A140C), Color(0xE0110D08)],
+          colors: [OriginColors.surface, Color(0xFFFFFCF0)],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: RankingArtPalette.tycoonGold.withValues(alpha: .26),
-        ),
+        border: Border.all(color: OriginColors.goldBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -452,7 +453,7 @@ class _TycoonRankListTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: OriginColors.text,
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
@@ -474,7 +475,7 @@ class _TycoonRankListTile extends StatelessWidget {
                       child: Text(
                         entry.vipLevel,
                         style: const TextStyle(
-                          color: OriginColors.bgDeep,
+                          color: Colors.white,
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
                         ),
@@ -488,7 +489,7 @@ class _TycoonRankListTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFFCBB894),
+                    color: OriginColors.secondary,
                     fontSize: 11,
                   ),
                 ),
@@ -566,19 +567,19 @@ class _GoldPeriodTab extends StatelessWidget {
                     ],
                   )
                 : null,
-            color: selected ? null : const Color(0xB0140E08),
+            color: selected ? null : OriginColors.surface,
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
               color: selected
-                  ? RankingArtPalette.tycoonGoldBright
-                  : RankingArtPalette.tycoonGold.withValues(alpha: .28),
+                  ? RankingArtPalette.tycoonGoldDeep
+                  : OriginColors.goldBorder,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
               color: selected
-                  ? OriginColors.bgDeep
+                  ? Colors.white
                   : RankingArtPalette.tycoonGoldBright,
               fontSize: 13,
               fontWeight: FontWeight.w900,
@@ -610,13 +611,18 @@ class _MyTycoonFooterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0xF7110D08),
+      decoration: const BoxDecoration(
+        color: Color(0xFAFFFFFF),
         border: Border(
-          top: BorderSide(
-            color: RankingArtPalette.tycoonGold.withValues(alpha: .35),
-          ),
+          top: BorderSide(color: OriginColors.goldBorder),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: OriginColors.cardShadow,
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -628,9 +634,9 @@ class _MyTycoonFooterBar extends StatelessWidget {
                 width: 38,
                 height: 38,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [
                       RankingArtPalette.tycoonGold,
                       RankingArtPalette.tycoonGoldDeep,
@@ -640,7 +646,7 @@ class _MyTycoonFooterBar extends StatelessWidget {
                 child: const Icon(
                   Icons.diamond_rounded,
                   size: 19,
-                  color: OriginColors.bgDeep,
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(width: 10),
@@ -654,7 +660,7 @@ class _MyTycoonFooterBar extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: RankingArtPalette.tycoonGoldBright,
+                        color: OriginColors.text,
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
                       ),
@@ -667,7 +673,7 @@ class _MyTycoonFooterBar extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFFCBB894),
+                        color: OriginColors.secondary,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -681,7 +687,7 @@ class _MyTycoonFooterBar extends StatelessWidget {
                 onPressed: onBoost,
                 style: FilledButton.styleFrom(
                   backgroundColor: RankingArtPalette.tycoonGold,
-                  foregroundColor: OriginColors.bgDeep,
+                  foregroundColor: Colors.white,
                   minimumSize: const Size(84, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(

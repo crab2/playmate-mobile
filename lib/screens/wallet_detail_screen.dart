@@ -64,7 +64,7 @@ class _DemoWalletDetailBody extends StatelessWidget {
         ),
         TwitchSectionHeader(
           title: '$currencyName明细',
-          accent: OriginColors.signal,
+          accent: OriginColors.accent,
           padding: const EdgeInsets.only(top: 18, bottom: 10),
         ),
         _WalletFlowListCard(
@@ -180,7 +180,7 @@ class _LiveWalletDetailBodyState extends State<_LiveWalletDetailBody> {
           ),
           TwitchSectionHeader(
           title: '$currencyName明细',
-          accent: OriginColors.signal,
+          accent: OriginColors.accent,
           padding: const EdgeInsets.only(top: 18, bottom: 10),
         ),
           FutureBuilder<PageResult<WalletEntry>>(
@@ -208,7 +208,7 @@ class _LiveWalletDetailBodyState extends State<_LiveWalletDetailBody> {
                   icon: Icons.receipt_long_rounded,
                   title: '暂无$currencyName明细',
                   subtitle: '充值、下单与消费记录会显示在这里',
-                  accent: OriginColors.signal,
+                  accent: OriginColors.accent,
                 );
               }
               return Column(
@@ -307,15 +307,15 @@ class _WalletSummaryCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xE016212C), Color(0xE010161F)],
+          colors: [OriginColors.surface, Color(0xFFF6FDE4)],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: OriginColors.signal.withValues(alpha: .42)),
+        border: Border.all(color: OriginColors.limeSoftBorder),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1FD9FF55),
-            blurRadius: 20,
-            offset: Offset(0, 8),
+            color: OriginColors.cardShadow,
+            blurRadius: 14,
+            offset: Offset(0, 5),
           ),
         ],
       ),
@@ -328,15 +328,13 @@ class _WalletSummaryCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: OriginColors.signal.withValues(alpha: .14),
+                  color: OriginColors.limeSoft,
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: OriginColors.signal.withValues(alpha: .4),
-                  ),
+                  border: Border.all(color: OriginColors.limeSoftBorder),
                 ),
                 child: const Icon(
                   Icons.diamond_rounded,
-                  color: OriginColors.signal,
+                  color: OriginColors.accent,
                   size: 19,
                 ),
               ),
@@ -379,7 +377,7 @@ class _WalletSummaryCard extends StatelessWidget {
             TextSpan(
               text: availableText,
               style: const TextStyle(
-                color: Colors.white,
+                color: OriginColors.text,
                 fontSize: 34,
                 height: 1.1,
                 fontWeight: FontWeight.w900,
@@ -535,7 +533,7 @@ class _WalletFlowTile extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(bottom: BorderSide(color: Color(0x14EEF7F3))),
+            : const Border(bottom: BorderSide(color: OriginColors.divider)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

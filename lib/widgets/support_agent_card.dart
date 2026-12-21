@@ -29,15 +29,15 @@ class ActiveReceptionCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [OriginColors.raised, TwitchDiscoveryColors.cardBg],
+          colors: [OriginColors.infoSoft, OriginColors.surface],
         ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: mint.withValues(alpha: .42)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: OriginColors.infoBorder),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x3D04090D),
+            color: OriginColors.cardShadow,
             blurRadius: 14,
-            offset: Offset(0, 5),
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -88,7 +88,7 @@ class ActiveReceptionCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: OriginColors.text,
                     fontSize: 15.5,
                     fontWeight: FontWeight.w900,
                   ),
@@ -113,10 +113,10 @@ class ActiveReceptionCard extends StatelessWidget {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(48, 44),
                 backgroundColor: mint,
-                foregroundColor: OriginColors.bgDeep,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(999),
                 ),
               ),
               child: const Text('继续当前咨询'),
@@ -160,17 +160,17 @@ class SupportAgentCard extends StatelessWidget {
         color: Colors.transparent,
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: TwitchDiscoveryColors.cardBg,
+            borderRadius: BorderRadius.circular(16),
+            color: OriginColors.surface,
             border: Border.all(
               color: recommended && available
-                  ? mint.withValues(alpha: .36)
-                  : TwitchDiscoveryColors.pillBorder,
+                  ? OriginColors.infoBorder
+                  : OriginColors.border,
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x3804090D),
-                blurRadius: 12,
+                color: OriginColors.cardShadow,
+                blurRadius: 14,
                 offset: Offset(0, 4),
               ),
             ],
@@ -182,7 +182,7 @@ class SupportAgentCard extends StatelessWidget {
                     HapticFeedback.selectionClick();
                     onContact();
                   },
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -247,12 +247,15 @@ class SupportAgentCard extends StatelessWidget {
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
+                                  horizontal: 7,
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: mint.withValues(alpha: .15),
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: OriginColors.infoSoft,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: OriginColors.infoBorder,
+                                  ),
                                 ),
                                 child: const Text(
                                   '推荐',
@@ -319,7 +322,7 @@ class SupportAgentCard extends StatelessWidget {
                                 vertical: 6,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               textStyle: const TextStyle(
                                 fontSize: 12,
@@ -348,7 +351,7 @@ class SupportAgentCard extends StatelessWidget {
                                 vertical: 6,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               textStyle: const TextStyle(
                                 fontSize: 12,

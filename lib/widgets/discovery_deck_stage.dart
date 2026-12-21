@@ -138,9 +138,18 @@ class DiscoveryViewModeToggle extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
         decoration: BoxDecoration(
-          color: active ? OriginColors.surfaceRaised : Colors.transparent,
+          color: active ? OriginColors.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
-          border: active ? Border.all(color: const Color(0x14FFFFFF)) : null,
+          border: active ? Border.all(color: OriginColors.border) : null,
+          boxShadow: active
+              ? const [
+                  BoxShadow(
+                    color: Color(0x140F172A),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -264,12 +273,12 @@ class _ServiceSpotlightDeckState extends State<ServiceSpotlightDeck> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: TwitchDiscoveryColors.cardBg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: OriginColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x3804090D),
-            blurRadius: 12,
+            color: OriginColors.cardShadow,
+            blurRadius: 14,
             offset: Offset(0, 4),
           ),
         ],
@@ -279,10 +288,10 @@ class _ServiceSpotlightDeckState extends State<ServiceSpotlightDeck> {
           Expanded(
             child: TactilePressScale(
               child: Container(
-                height: 38,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: TwitchDiscoveryColors.pillBg,
-                  borderRadius: BorderRadius.circular(9),
+                  color: OriginColors.raised,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: OriginColors.border),
                 ),
                 child: ServiceConsultButton(
@@ -297,14 +306,14 @@ class _ServiceSpotlightDeckState extends State<ServiceSpotlightDeck> {
             child: TactilePressScale(
               hapticOnPress: true,
               child: SizedBox(
-                height: 38,
+                height: 40,
                 child: FilledButton(
                   onPressed: () => widget.onOpenService(activeService),
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(44, 38),
+                    minimumSize: const Size(44, 40),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     textStyle: const TextStyle(
                       fontSize: 13,
@@ -673,7 +682,7 @@ class _OrbitalDeckStageState extends State<_OrbitalDeckStage>
                         decoration: BoxDecoration(
                           color: i == activeIndex
                               ? widget.accentColor
-                              : Colors.white.withValues(alpha: .28),
+                              : OriginColors.borderInput,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -747,18 +756,18 @@ class _ServiceSpotlightCard extends StatelessWidget {
     )!;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1.0 + t * 0.2),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 1.0 + t * 0.25),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x5204090D),
-            blurRadius: 16,
+            color: Color(0x220F172A),
+            blurRadius: 18,
             offset: Offset(0, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(17),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -769,6 +778,7 @@ class _ServiceSpotlightCard extends StatelessWidget {
                 return Stack(
                   fit: StackFit.expand,
                   children: [
+                    const ColoredBox(color: Color(0xFF1A2232)),
                     OriginMedia(
                       url: service.coverUrl,
                       asset: service.coverAsset,
@@ -780,11 +790,11 @@ class _ServiceSpotlightCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color(0x36070B10),
-                            Color(0x78070B10),
-                            Color(0xF5070B10),
+                            Color(0x14111827),
+                            Color(0x4D111827),
+                            Color(0xD9111827),
                           ],
-                          stops: [0.0, 0.45, 1.0],
+                          stops: [0.0, 0.48, 1.0],
                         ),
                       ),
                     ),
@@ -799,14 +809,15 @@ class _ServiceSpotlightCard extends StatelessWidget {
                               if (service.featured)
                                 const TwitchLiveBadge(
                                   label: '热门首选',
-                                  background: TwitchDiscoveryColors.liveHot,
+                                  background: OriginColors.signal,
+                                  foreground: OriginColors.ink,
                                 )
                               else
                                 TwitchFrostedStatPill(label: service.game),
                               const Spacer(),
                               TwitchFrostedStatPill(
                                 icon: Icons.local_fire_department_rounded,
-                                iconColor: TwitchDiscoveryColors.liveHot,
+                                iconColor: OriginColors.signal,
                                 label: '已售 ${service.soldCount ?? '—'}',
                               ),
                             ],
@@ -817,15 +828,16 @@ class _ServiceSpotlightCard extends StatelessWidget {
                             children: [
                               Container(
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: compactCard ? 7 : 8,
-                                  vertical: compactCard ? 2 : 3,
+                                  horizontal: compactCard ? 8 : 9,
+                                  vertical: compactCard ? 2.5 : 3.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xD917202C),
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: const Color(0xCC111827),
+                                  borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: TwitchDiscoveryColors.violet
-                                        .withValues(alpha: .45),
+                                    color: OriginColors.signal.withValues(
+                                      alpha: 0.55,
+                                    ),
                                   ),
                                 ),
                                 child: Text(
@@ -833,7 +845,7 @@ class _ServiceSpotlightCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: TwitchDiscoveryColors.violetText,
+                                    color: OriginColors.signal,
                                     fontSize: compactCard ? 9.5 : 10.5,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -857,7 +869,7 @@ class _ServiceSpotlightCard extends StatelessWidget {
                                 maxLines: compactCard ? 1 : 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: OriginColors.secondary,
+                                  color: Colors.white.withValues(alpha: .86),
                                   fontSize: compactCard ? 11 : 12,
                                   height: 1.32,
                                 ),
@@ -871,8 +883,7 @@ class _ServiceSpotlightCard extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color:
-                                            TwitchDiscoveryColors.serviceLime,
+                                        color: OriginColors.signal,
                                         fontSize: compactCard ? 15 : 17,
                                         fontWeight: FontWeight.w900,
                                         fontFeatures: const [

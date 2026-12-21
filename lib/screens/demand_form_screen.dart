@@ -259,18 +259,20 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                             if (widget.companion != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
+                                  horizontal: 8,
                                   vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TwitchDiscoveryColors.violet
-                                      .withValues(alpha: .15),
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: OriginColors.limeSoft,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: OriginColors.limeSoftBorder,
+                                  ),
                                 ),
                                 child: Text(
                                   '指定 · ${widget.companion!.name}',
                                   style: const TextStyle(
-                                    color: TwitchDiscoveryColors.violetText,
+                                    color: OriginColors.accentDeep,
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -279,12 +281,12 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                             else
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
+                                  horizontal: 8,
                                   vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
                                   color: OriginColors.raised,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
                                   widget.purchaseMode == 'AUDITION'
@@ -309,7 +311,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                         : '${widget.estimatedPrice}\n${ClubScope.maybeOf(context)?.playerCurrencyName ?? '钻石'}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
-                      color: OriginColors.signal,
+                      color: OriginColors.accent,
                       fontSize: 14.5,
                       height: 1.25,
                       fontWeight: FontWeight.w900,
@@ -351,7 +353,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
             ],
             const TwitchSectionHeader(
               title: '服务资料',
-              accent: TwitchDiscoveryColors.companionViolet,
+              accent: OriginColors.accent,
             ),
             TwitchCard(
               child: Column(
@@ -402,8 +404,8 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                               key: Key('demand-focus-chip-$focus'),
                               label: focus,
                               selected: selectedFocus.contains(focus),
-                              selectedColor: OriginColors.signal,
-                              selectedTextColor: OriginColors.signal,
+                              selectedColor: OriginColors.accent,
+                              selectedTextColor: OriginColors.accentDeep,
                               outlinedSelected: true,
                               onTap: () => setState(
                                 () => selectedFocus.contains(focus)
@@ -502,8 +504,8 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
                   CheckboxListTile(
                     key: const Key('demand-agree'),
                     value: agreed,
-                    activeColor: OriginColors.signal,
-                    checkColor: OriginColors.bgDeep,
+                    activeColor: OriginColors.accent,
+                    checkColor: Colors.white,
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: const Text(
@@ -557,7 +559,7 @@ class _DemandFormScreenState extends State<DemandFormScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: OriginColors.signal, width: 1.2),
+        borderSide: const BorderSide(color: OriginColors.accent, width: 1.2),
       ),
     );
   }

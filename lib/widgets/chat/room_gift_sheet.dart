@@ -570,7 +570,7 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: OriginColors.text,
                             fontSize: 17,
                             fontWeight: FontWeight.w900,
                           ),
@@ -598,7 +598,7 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                                 child: const Text(
                                   '充值',
                                   style: TextStyle(
-                                    color: OriginColors.signal,
+                                    color: OriginColors.accent,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -677,7 +677,7 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                           Text(
                             _singleRecipient == null ? '每人数量' : '数量',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: OriginColors.text,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                             ),
@@ -754,7 +754,8 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                               TwitchCategoryPill(
                                 label: '× $preset',
                                 selected: parsed.valid && parsed.quantity == preset,
-                                selectedColor: TwitchDiscoveryColors.violet,
+                                selectedColor: OriginColors.signal,
+                                selectedTextColor: OriginColors.ink,
                                 onTap: () => _updateQty('$preset'),
                               ),
                           ],
@@ -775,7 +776,7 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                     border: Border.all(
                       color: insufficient
                           ? OriginColors.warning.withValues(alpha: .6)
-                          : OriginColors.signal.withValues(alpha: .42),
+                          : OriginColors.limeSoftBorder,
                     ),
                   ),
                   child: Column(
@@ -798,7 +799,7 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                             style: TextStyle(
                               color: insufficient
                                   ? OriginColors.warning
-                                  : OriginColors.signal,
+                                  : OriginColors.accent,
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
                               fontFeatures: const [

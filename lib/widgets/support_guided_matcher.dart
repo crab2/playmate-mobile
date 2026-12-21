@@ -62,18 +62,20 @@ class SupportGuidedMatcher extends StatelessWidget {
 
     return Container(
       key: const Key('support-guided-matcher'),
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: TwitchDiscoveryColors.cardBg,
-        borderRadius: BorderRadius.circular(12),
+        color: OriginColors.surface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: mint.withValues(alpha: selectedPrefs.isNotEmpty ? .42 : .28),
+          color: selectedPrefs.isNotEmpty
+              ? OriginColors.infoBorder
+              : OriginColors.border,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x3D04090D),
+            color: OriginColors.cardShadow,
             blurRadius: 14,
-            offset: Offset(0, 5),
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -100,12 +102,13 @@ class SupportGuidedMatcher extends StatelessWidget {
                 child: Container(
                   key: ValueKey('${selectedScene}_${selectedPrefs.length}'),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                    horizontal: 9,
+                    vertical: 3.5,
                   ),
                   decoration: BoxDecoration(
-                    color: mint.withValues(alpha: .15),
-                    borderRadius: BorderRadius.circular(6),
+                    color: OriginColors.infoSoft,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: OriginColors.infoBorder),
                   ),
                   child: Text(
                     selectedPrefs.isEmpty
@@ -156,11 +159,11 @@ class SupportGuidedMatcher extends StatelessWidget {
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
             decoration: BoxDecoration(
-              color: TwitchDiscoveryColors.pillBg,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: TwitchDiscoveryColors.pillBorder),
+              color: OriginColors.mintWash,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: OriginColors.infoBorder),
             ),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
@@ -186,7 +189,8 @@ class SupportGuidedMatcher extends StatelessWidget {
                   : (selectedPrefs.isEmpty ? '一键连线专属客服' : '带着需求立即派单'),
               glintToken: glintToken,
               height: 48,
-              gradientColors: const [mint, Color(0xFF5EECC8)],
+              gradientColors: const [mint, Color(0xFF14B8A6)],
+              foregroundColor: Colors.white,
               onPressed: busy ? null : () => onSubmit(prompt),
             )
           else
@@ -208,9 +212,9 @@ class SupportGuidedMatcher extends StatelessWidget {
                       onPressed: onBrowseServices,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(84, 46),
-                        foregroundColor: OriginColors.signal,
+                        foregroundColor: OriginColors.accent,
                         side: BorderSide(
-                          color: OriginColors.signal.withValues(alpha: .55),
+                          color: OriginColors.accent.withValues(alpha: .48),
                         ),
                       ),
                       child: const Text('先看服务'),
@@ -270,7 +274,7 @@ class _SupportStepRail extends StatelessWidget {
                     '${i + 1}',
                     style: TextStyle(
                       color: i <= activeStep
-                          ? OriginColors.bgDeep
+                          ? Colors.white
                           : OriginColors.secondary,
                       fontSize: 10,
                       height: 1,
@@ -327,18 +331,21 @@ class _SceneChip extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(999),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 170),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6.5),
             decoration: BoxDecoration(
-              color: selected ? mint : TwitchDiscoveryColors.pillBg,
-              borderRadius: BorderRadius.circular(7),
+              color: selected ? mint : OriginColors.raised,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? mint : OriginColors.border,
+              ),
             ),
             child: Text(
               label,
               style: TextStyle(
-                color: selected ? OriginColors.bgDeep : OriginColors.secondary,
+                color: selected ? Colors.white : OriginColors.secondary,
                 fontSize: 12,
                 height: 1.15,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
@@ -377,19 +384,15 @@ class _QuickPrefTag extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(999),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 170),
-            padding: const EdgeInsets.symmetric(horizontal: 10.5, vertical: 5.5),
+            padding: const EdgeInsets.symmetric(horizontal: 11.5, vertical: 6),
             decoration: BoxDecoration(
-              color: selected
-                  ? mint.withValues(alpha: .15)
-                  : TwitchDiscoveryColors.pillBg,
-              borderRadius: BorderRadius.circular(7),
+              color: selected ? OriginColors.infoSoft : OriginColors.raised,
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: selected
-                    ? mint.withValues(alpha: .52)
-                    : Colors.transparent,
+                color: selected ? OriginColors.infoBorder : OriginColors.border,
               ),
             ),
             child: Text(
