@@ -12,7 +12,7 @@ import '../widgets/black_hole_refresh.dart';
 import '../widgets/discovery_deck_stage.dart';
 import '../widgets/discovery_interactions.dart';
 import '../widgets/origin_ui.dart';
-import '../widgets/service_consult_button.dart';
+import '../widgets/service_list_card.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'service_detail_screen.dart';
 
@@ -592,70 +592,11 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 return StaggeredRevealItem(
                   index: index,
                   epoch: _revealEpoch,
-                  child: TwitchServiceOfferCard(
+                  child: ServiceListItemCard(
                     key: ValueKey(service.id),
                     service: service,
                     currency: state.playerCurrencyName,
                     onTap: open,
-                    footerActions: Row(
-                      children: [
-                        Expanded(
-                          child: TactilePressScale(
-                            child: Container(
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: OriginColors.raised,
-                                borderRadius: BorderRadius.circular(11),
-                                border: Border.all(color: OriginColors.border),
-                              ),
-                              child: ServiceConsultButton(
-                                compact: true,
-                                intent: {'scene': 1, 'productId': service.id},
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TactilePressScale(
-                            hapticOnPress: true,
-                            child: SizedBox(
-                              height: 38,
-                              child: FilledButton(
-                                onPressed: open,
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(44, 38),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(11),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        '立即下单',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    SizedBox(width: 3),
-                                    Icon(Icons.arrow_forward_rounded, size: 14),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 );
               },

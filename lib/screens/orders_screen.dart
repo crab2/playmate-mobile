@@ -4,6 +4,8 @@ import '../core/api/api_error.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../features/orders/order_status_style.dart';
+import '../widgets/order_room_entry_button.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'auth_gate.dart';
@@ -582,9 +584,20 @@ class _OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveStatus = overrideStatus ?? order.status;
+    final effectiveTone = overrideStatus == null
+        ? order.tone
+        : OrderTone.success;
+    final palette = resolveOrderStatusPalette(
+      effectiveStatus,
+      tone: effectiveTone,
+    );
     final pendingPay = effectiveStatus == '待支付';
     final inService = effectiveStatus == '服务中';
     final pendingAcceptance = effectiveStatus == '待验收';
+    final isException = effectiveStatus == '履约异常';
+    final isCancelled = effectiveStatus == '已取消';
+    final emphasizeCard =
+        pendingPay || inService || pendingAcceptance || isException;
     final actionText =
         overrideAction ?? (overrideStatus != null ? '查看详情' : order.action);
     final summaryText =
@@ -592,30 +605,12 @@ class _OrderCard extends StatelessWidget {
         (overrideStatus == '已支付'
             ? '支付已完成，等待陪玩确认开始。'
             : order.description);
-    final borderColor = pendingPay
-        ? OriginColors.limeSoftBorder
-        : inService
-        ? OriginColors.infoBorder
-        : pendingAcceptance
-        ? OriginColors.warningBorder
-        : OriginColors.border;
-    final cardGradient = pendingPay
-        ? const LinearGradient(
+    final borderColor = emphasizeCard ? palette.border : OriginColors.border;
+    final cardGradient = emphasizeCard
+        ? LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [OriginColors.surface, Color(0xFFF9FEEB)],
-          )
-        : inService
-        ? const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [OriginColors.surface, Color(0xFFF2FCFA)],
-          )
-        : pendingAcceptance
-        ? const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [OriginColors.surface, Color(0xFFFFFDF2)],
+            colors: [OriginColors.surface, palette.cardTint],
           )
         : null;
     final timeText = _formatOrderTimestamp(order.updatedAt);
@@ -668,12 +663,10 @@ class _OrderCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    _OrderStatusBadge(
+                    OrderStatusBadge(
                       label: effectiveStatus,
-                      tone: overrideStatus == null
-                          ? order.tone
-                          : OrderTone.success,
-                      inService: inService,
+                      tone: effectiveTone,
+                      compact: true,
                     ),
                   ],
                 ),
@@ -682,8 +675,10 @@ class _OrderCard extends StatelessWidget {
                   order.serviceName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: OriginColors.text,
+                  style: TextStyle(
+                    color: isCancelled
+                        ? OriginColors.secondary
+                        : OriginColors.text,
                     fontSize: 16,
                     height: 1.3,
                     fontWeight: FontWeight.w800,
@@ -694,7 +689,7 @@ class _OrderCard extends StatelessWidget {
                   skuName: order.skuName,
                   playmateName: order.playmateName,
                   memberCount: order.memberCount,
-                  highlightPlaymate: pendingPay || inService,
+                  highlightPlaymate: inService,
                 ),
                 if (summaryText.isNotEmpty) ...[
                   const SizedBox(height: 6),
@@ -723,6 +718,7 @@ class _OrderCard extends StatelessWidget {
                   timeText: timeText,
                   highlightPrice: pendingPay,
                   inService: inService,
+                  isCancelled: isCancelled,
                   actionText: actionText,
                   onAction: onAction,
                 ),
@@ -730,61 +726,6 @@ class _OrderCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _OrderStatusBadge extends StatelessWidget {
-  const _OrderStatusBadge({
-    required this.label,
-    required this.tone,
-    this.inService = false,
-  });
-
-  final String label;
-  final OrderTone tone;
-  final bool inService;
-
-  Color get _color {
-    if (inService) return OriginColors.info;
-    return switch (tone) {
-      OrderTone.warning => OriginColors.warning,
-      OrderTone.accent => OriginColors.accent,
-      OrderTone.success => OriginColors.success,
-      OrderTone.danger => OriginColors.danger,
-      OrderTone.muted => OriginColors.secondary,
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _color;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-        border: Border.all(color: color.withValues(alpha: .30)),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -890,6 +831,7 @@ class _OrderCardFooter extends StatelessWidget {
     required this.timeText,
     required this.highlightPrice,
     required this.inService,
+    required this.isCancelled,
     required this.actionText,
     required this.onAction,
   });
@@ -899,13 +841,14 @@ class _OrderCardFooter extends StatelessWidget {
   final String timeText;
   final bool highlightPrice;
   final bool inService;
+  final bool isCancelled;
   final String actionText;
   final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
     final useLimeCta = highlightPrice || actionText == '去验收';
-    final useMintCta = !useLimeCta && (inService || actionText == '进入订单房');
+    final useRoomCta = !useLimeCta && (inService || actionText == '进入订单房');
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -923,7 +866,9 @@ class _OrderCardFooter extends StatelessWidget {
                     TextSpan(
                       text: '$amount',
                       style: TextStyle(
-                        color: highlightPrice
+                        color: isCancelled
+                            ? OriginColors.muted
+                            : highlightPrice
                             ? OriginColors.accent
                             : OriginColors.text,
                         fontSize: 22,
@@ -934,8 +879,10 @@ class _OrderCardFooter extends StatelessWidget {
                     ),
                     TextSpan(
                       text: ' $currency',
-                      style: const TextStyle(
-                        color: OriginColors.secondary,
+                      style: TextStyle(
+                        color: isCancelled
+                            ? OriginColors.muted
+                            : OriginColors.secondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -982,26 +929,11 @@ class _OrderCardFooter extends StatelessWidget {
               ),
             ),
           )
-        else if (useMintCta)
-          OutlinedButton.icon(
+        else if (useRoomCta)
+          OrderRoomEntryButton(
+            label: actionText,
+            compact: true,
             onPressed: onAction,
-            icon: const Icon(Icons.chevron_right_rounded, size: 17),
-            iconAlignment: IconAlignment.end,
-            label: Text(actionText),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(48, 38),
-              foregroundColor: OriginColors.infoDeep,
-              backgroundColor: OriginColors.infoSoft,
-              side: const BorderSide(color: OriginColors.infoBorder),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
           )
         else
           OutlinedButton.icon(

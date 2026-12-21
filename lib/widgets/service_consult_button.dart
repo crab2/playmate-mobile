@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../screens/auth_gate.dart';
 import '../screens/support_chat_screen.dart';
 import 'origin_ui.dart';
+import 'twitch_discovery_ui.dart';
 
 /// Scene 1 asks about a product. Scene 3 hands the current specification and
 /// requirement draft to reception. The server resolves the active reception.
@@ -17,11 +18,13 @@ class ServiceConsultButton extends StatefulWidget {
     this.label = '咨询',
     this.enabled = true,
     this.compact = false,
+    this.outlined = false,
   });
   final Map<String, dynamic> intent;
   final String label;
   final bool enabled;
   final bool compact;
+  final bool outlined;
   @override
   State<ServiceConsultButton> createState() => _ServiceConsultButtonState();
 }
@@ -76,31 +79,66 @@ class _ServiceConsultButtonState extends State<ServiceConsultButton> {
   }
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: busy || !widget.enabled ? null : _open,
-    style: widget.compact
-        ? TextButton.styleFrom(
-            minimumSize: const Size(44, 34),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            foregroundColor: OriginColors.text,
-            textStyle: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-            ),
-          )
-        : TextButton.styleFrom(
-            foregroundColor: OriginColors.text,
-            textStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
+  Widget build(BuildContext context) {
+    final disabled = busy || !widget.enabled;
+    final labelText = busy ? '正在接入…' : widget.label;
+    if (widget.outlined) {
+      return OutlinedButton(
+        onPressed: disabled ? null : _open,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(44, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          backgroundColor: TwitchDiscoveryColors.pillBg,
+          foregroundColor: OriginColors.text,
+          side: const BorderSide(color: OriginColors.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
           ),
-    icon: Icon(
-      Icons.headset_mic_rounded,
-      size: widget.compact ? 15 : 17,
-      color: OriginColors.info,
-    ),
-    label: Text(busy ? '正在接入…' : widget.label),
-  );
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.headset_mic_rounded, size: 13.5),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                labelText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return TextButton.icon(
+      onPressed: disabled ? null : _open,
+      style: widget.compact
+          ? TextButton.styleFrom(
+              minimumSize: const Size(44, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: OriginColors.text,
+              textStyle: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          : TextButton.styleFrom(
+              foregroundColor: OriginColors.text,
+              textStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+      icon: Icon(
+        Icons.headset_mic_rounded,
+        size: widget.compact ? 15 : 17,
+        color: OriginColors.info,
+      ),
+      label: Text(labelText),
+    );
+  }
 }

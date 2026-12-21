@@ -419,6 +419,7 @@ class ProfileMenuAction extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.isLast = false,
+    this.flat = false,
   });
 
   final IconData icon;
@@ -427,94 +428,135 @@ class ProfileMenuAction extends StatelessWidget {
   final VoidCallback onTap;
   final int? badge;
   final bool isLast;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          border: isLast
-              ? null
-              : const Border(
-                  bottom: BorderSide(color: TwitchDiscoveryColors.pillBorder),
-                ),
-        ),
-        child: Row(
+    final isPlayerLime = accent == OriginColors.accent;
+    final iconColor = isPlayerLime
+        ? OriginColors.accent
+        : CompanionColors.accentDeep;
+    final dividerColor = flat
+        ? const Color(0xFFE3E8EF)
+        : TwitchDiscoveryColors.pillBorder;
+    return Material(
+      type: flat ? MaterialType.transparency : MaterialType.canvas,
+      color: flat ? null : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: flat ? BorderRadius.circular(10) : null,
+        splashColor: flat ? accent.withValues(alpha: 0.06) : null,
+        highlightColor: flat
+            ? OriginColors.pressed.withValues(alpha: 0.35)
+            : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: accent == OriginColors.accent
-                    ? OriginColors.limeSoft
-                    : CompanionColors.soft,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: accent == OriginColors.accent
-                      ? OriginColors.limeSoftBorder
-                      : CompanionColors.softBorder,
-                ),
+              constraints: BoxConstraints(minHeight: flat ? 60 : 72),
+              padding: EdgeInsets.symmetric(
+                horizontal: flat ? 2 : 14,
+                vertical: flat ? 12 : 11,
               ),
-              child: Icon(
-                icon,
-                color: accent == OriginColors.accent
-                    ? OriginColors.accentDeep
-                    : CompanionColors.accentDeep,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              decoration: flat || isLast
+                  ? null
+                  : BoxDecoration(
+                      border: Border(bottom: BorderSide(color: dividerColor)),
+                    ),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: OriginColors.text,
-                      fontWeight: FontWeight.w800,
+                  if (flat)
+                    SizedBox(
+                      width: 24,
+                      child: Icon(icon, color: iconColor, size: 21),
+                    )
+                  else
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: isPlayerLime
+                            ? OriginColors.limeSoft
+                            : CompanionColors.soft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isPlayerLime
+                              ? OriginColors.limeSoftBorder
+                              : CompanionColors.softBorder,
+                        ),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: isPlayerLime
+                            ? OriginColors.accentDeep
+                            : CompanionColors.accentDeep,
+                        size: 20,
+                      ),
+                    ),
+                  SizedBox(width: flat ? 11 : 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: OriginColors.text,
+                            fontSize: flat ? 14.5 : 14,
+                            fontWeight: flat ? FontWeight.w700 : FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: OriginColors.muted,
+                            fontSize: flat ? 12 : 11,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: OriginColors.muted,
-                      fontSize: 11,
+                  if (badge != null && badge! > 0)
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 22),
+                      height: 22,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: OriginColors.hot,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Text(
+                        '$badge',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: flat ? 20 : 24,
+                      color: flat
+                          ? OriginColors.borderStrong
+                          : OriginColors.muted,
                     ),
-                  ),
                 ],
               ),
             ),
-            if (badge != null && badge! > 0)
-              Container(
-                constraints: const BoxConstraints(minWidth: 22),
-                height: 22,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: OriginColors.hot,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Text(
-                  '$badge',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              )
-            else
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: OriginColors.muted,
+            if (flat && !isLast)
+              Divider(
+                height: 1,
+                thickness: 0.85,
+                indent: 37,
+                endIndent: 2,
+                color: dividerColor,
               ),
           ],
         ),

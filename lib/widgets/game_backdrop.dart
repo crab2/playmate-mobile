@@ -258,16 +258,24 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
       widget.scene == BackdropScene.home &&
       (widget.phaseIndex == 1 || _motion.effectiveHomeMorph > 0.005);
 
-  // Avoid continuous full-screen painting and motion sensor sampling on iOS.
-  bool get _allowAmbientMotion =>
+  // Keep continuous motion sensor sampling disabled on iOS for battery savings.
+  bool get _allowGyroMotion =>
       !_isIOS &&
       widget.isActive &&
       !_disableAnimations &&
       _tickerEnabled &&
       _appResumed;
 
+  // Wish match aurora uses lightweight analytical gradients (no full-screen blur),
+  // so it can animate smoothly on all platforms when active.
+  bool get _allowHomeAmbientMotion =>
+      widget.isActive &&
+      !_disableAnimations &&
+      _tickerEnabled &&
+      _appResumed;
+
   void _syncHomeAmbientTicker() {
-    final shouldRun = _isHomeWishAuroraActive && _allowAmbientMotion;
+    final shouldRun = _isHomeWishAuroraActive && _allowHomeAmbientMotion;
     if (shouldRun) {
       if (!_homeAmbientTicker.isActive) {
         _lastAmbientElapsed = null;
@@ -339,7 +347,7 @@ class _GameVectorBackdropState extends State<GameVectorBackdrop>
   }
 
   void _syncGyroSubscription() {
-    final shouldListen = _allowAmbientMotion;
+    final shouldListen = _allowGyroMotion;
     if (shouldListen && _gyroSub == null) {
       _gyroSub = BackdropGyroService.instance.stream.listen(_onGyroSample);
     } else if (!shouldListen && _gyroSub != null) {

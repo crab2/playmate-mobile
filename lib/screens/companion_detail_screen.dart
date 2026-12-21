@@ -523,7 +523,11 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverList.separated(
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
+                  separatorBuilder: (_, _) => const Divider(
+                    height: 1,
+                    thickness: 0.9,
+                    color: Color(0xFFE3E8EF),
+                  ),
                   itemBuilder: (context, index) {
                     final service = items[index];
                     return TwitchServiceOfferCard(

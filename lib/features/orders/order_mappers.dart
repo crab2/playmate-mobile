@@ -38,9 +38,9 @@ OrderTone mapOrderTone(String status) {
   return switch (status) {
     '待支付' || '待验收' || '待完单资料' || '待接单' || '售后中' => OrderTone.warning,
     '匹配中' || '审核中' || '待客服确认' || '处理中' => OrderTone.accent,
-    '服务中' || '待开始' || '已支付' => OrderTone.success,
-    '已取消' || '履约异常' => OrderTone.danger,
-    _ => OrderTone.muted,
+    '服务中' || '待开始' || '已支付' || '已完成' => OrderTone.success,
+    '履约异常' => OrderTone.danger,
+    '已取消' || _ => OrderTone.muted,
   };
 }
 

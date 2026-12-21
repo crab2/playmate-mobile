@@ -152,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
             child: Column(
               children: [
                 _BrandHeader(
@@ -172,13 +172,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 6),
-                HomeScreenPageIndicator(
-                  activeIndex: _activeScreen,
-                  onlineCount: onlineCount,
-                  onSelect: _setActiveScreen,
-                  onOpenAllCompanions: () =>
-                      widget.onFind(FindMethod.companions),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: HomeScreenPageIndicator(
+                    activeIndex: _activeScreen,
+                    onlineCount: onlineCount,
+                    onSelect: _setActiveScreen,
+                    onOpenAllCompanions: () =>
+                        widget.onFind(FindMethod.companions),
+                  ),
                 ),
               ],
             ),
@@ -226,171 +229,239 @@ class _HomeScreenState extends State<HomeScreen> {
     return LayoutBuilder(
       key: const Key('home-primary-screen'),
       builder: (context, constraints) {
-        final availableHeight = constraints.maxHeight;
-        final compact = availableHeight < 560 || constraints.maxWidth < 350;
-        final bannerHeight = (availableHeight * 0.165).clamp(100.0, 114.0);
-        final quickEntryHeight = compact ? 60.0 : 64.0;
-        final tagBarHeight = compact ? 28.0 : 30.0;
-        final serviceCardHeight = (availableHeight * 0.22).clamp(124.0, 142.0);
-        final sectionGap = compact ? 6.0 : 8.0;
+        final supportCompact =
+            constraints.maxHeight < 560 || constraints.maxWidth < 350;
         final serviceCategories = _resolveServiceCategories(services);
-
-        final topBlocks = Padding(
-          padding: EdgeInsets.fromLTRB(16, 4, 16, compact ? 6 : 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              HomeCascadeSlideBlock(
-                topOrder: 0,
-                bottomOrder: 6,
-                child: HomePromoBannerCarousel(
-                  height: bannerHeight,
-                  ads: RankingDataProvider.promoAds,
-                  onTapAd: (ad) async {
-                    switch (ad.action) {
-                      case HomePromoAction.openAceRanking:
-                        pushScreen(context, const AceRankingScreen());
-                      case HomePromoAction.openTycoonRanking:
-                        pushScreen(context, const TycoonRankingScreen());
-                      case HomePromoAction.openWallet:
-                        if (await ensureSignedIn(context) &&
-                            context.mounted) {
-                          pushScreen(context, const WalletDetailScreen());
-                        }
-                      case HomePromoAction.openCompanions:
-                        widget.onFind(FindMethod.companions);
-                    }
-                  },
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              HomeCascadeSlideBlock(
-                topOrder: 1,
-                bottomOrder: 5,
-                child: HomeRankingDualRow(
-                  key: const Key('home-ranking-dual-row'),
-                  aceEntries: aceRankings,
-                  tycoonEntries: tycoonRankings,
-                  currencyName: state.playerCurrencyName,
-                  onOpenAce: () =>
-                      pushScreen(context, const AceRankingScreen()),
-                  onOpenTycoon: () =>
-                      pushScreen(context, const TycoonRankingScreen()),
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              HomeCascadeSlideBlock(
-                topOrder: 2,
-                bottomOrder: 4,
-                child: HomeQuickEntryRow(
-                  compact: compact,
-                  onSelect: _handleQuickEntry,
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              HomeCascadeSlideBlock(
-                topOrder: 3,
-                bottomOrder: 3,
-                child: HomeServiceTypeTagBar(
-                  compact: compact,
-                  categories: serviceCategories,
-                  onSelectCategory: _handleServiceCategorySelect,
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              HomeCascadeSlideBlock(
-                topOrder: 4,
-                bottomOrder: 2,
-                child: _SectionTitle(
-                  title: '推荐服务',
-                  accent: TwitchDiscoveryColors.serviceLime,
-                  subtitle: '热门实战上分',
-                  action: '全部服务',
-                  onAction: () => widget.onFind(FindMethod.services),
-                  topPadding: 0,
-                  bottomPadding: compact ? 4 : 6,
-                ),
-              ),
-              HomeCascadeSlideBlock(
-                topOrder: 5,
-                bottomOrder: 1,
-                child: state.catalogLoading && services.isEmpty
-                    ? SizedBox(
-                        height: serviceCardHeight,
-                        child: const Center(
-                          child: CircularProgressIndicator(),
-                        ),
-                      )
-                    : state.catalogError != null && services.isEmpty
-                    ? SizedBox(
-                        height: serviceCardHeight,
-                        child: Center(
-                          child: Surface(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(state.catalogError!),
-                                const SizedBox(height: 10),
-                                TextButton(
-                                  onPressed: state.loadCatalog,
-                                  child: const Text('重新加载'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      )
-                    : HomeServiceCoverCarousel(
-                        services: services,
-                        currencyName: state.playerCurrencyName,
-                        cardHeight: serviceCardHeight,
-                        compact: compact,
-                        autoPlayActive: widget.isActive && _activeScreen == 0,
-                        onTapService: (service) => pushScreen(
-                          context,
-                          ServiceDetailScreen(service: service),
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        );
 
         return Column(
           children: [
             Expanded(
               child: LayoutBuilder(
                 builder: (context, topConstraints) {
-                  final estimatedTopHeight =
-                      bannerHeight +
-                      sectionGap +
-                      (compact ? 106.0 : 116.0) +
-                      sectionGap +
+                  final topHeight = topConstraints.maxHeight;
+                  final topWidth = topConstraints.maxWidth;
+                  final compact = topHeight < 500 || topWidth < 350;
+                  final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                  final extraTextHeight =
+                      ((textScale - 1.0).clamp(0.0, 1.0)) * 28.0;
+
+                  final baseBannerHeight = compact ? 102.0 : 114.0;
+                  final rankingHeight = (topWidth - 32) < 336 ? 106.0 : 116.0;
+                  final quickEntryHeight = compact ? 62.0 : 68.0;
+                  final tagBarHeight = compact ? 28.0 : 30.0;
+                  final baseTitleBottomPadding = compact ? 5.0 : 6.0;
+                  final sectionTitleHeight = 32.0 + baseTitleBottomPadding;
+                  final baseServiceCardHeight = compact ? 128.0 : 144.0;
+                  final dotsHeight =
+                      services.length > 1 ? (compact ? 19.0 : 20.0) : 0.0;
+                  final minGap = compact ? 8.0 : 10.0;
+                  final minTopPad = compact ? 4.0 : 6.0;
+                  final minBottomPad = compact ? 6.0 : 8.0;
+
+                  final minTotalHeight =
+                      minTopPad +
+                      baseBannerHeight +
+                      rankingHeight +
                       quickEntryHeight +
-                      sectionGap +
                       tagBarHeight +
-                      sectionGap +
-                      30.0 +
-                      serviceCardHeight +
-                      22.0 +
-                      (compact ? 10.0 : 12.0);
-                  if (topConstraints.maxHeight < estimatedTopHeight) {
+                      sectionTitleHeight +
+                      baseServiceCardHeight +
+                      dotsHeight +
+                      minGap * 4 +
+                      minBottomPad +
+                      extraTextHeight;
+
+                  final needsScroll = topHeight < minTotalHeight;
+                  final extra = needsScroll ? 0.0 : (topHeight - minTotalHeight);
+
+                  final bannerBonus = needsScroll
+                      ? 0.0
+                      : (extra * 0.22).clamp(0.0, compact ? 14.0 : 24.0);
+                  final serviceBonus = needsScroll
+                      ? 0.0
+                      : (extra * 0.34).clamp(0.0, compact ? 18.0 : 30.0);
+                  final titleGapBonus = needsScroll
+                      ? 0.0
+                      : (extra * 0.05).clamp(0.0, 4.0);
+
+                  final bannerHeight = baseBannerHeight + bannerBonus;
+                  final serviceCardHeight =
+                      baseServiceCardHeight + serviceBonus;
+                  final titleBottomPadding =
+                      baseTitleBottomPadding + titleGapBonus;
+
+                  final remainingSpace =
+                      (extra - bannerBonus - serviceBonus - titleGapBonus)
+                          .clamp(0.0, double.infinity);
+                  final unitSpace = remainingSpace / 5.5;
+                  final topPad = (minTopPad + unitSpace * 0.6).clamp(
+                    minTopPad,
+                    20.0,
+                  );
+                  final bottomPad = (minBottomPad + unitSpace * 0.9).clamp(
+                    minBottomPad,
+                    24.0,
+                  );
+
+                  final blocks = <Widget>[
+                    HomeCascadeSlideBlock(
+                      topOrder: 0,
+                      bottomOrder: 5,
+                      child: HomePromoBannerCarousel(
+                        height: bannerHeight,
+                        ads: RankingDataProvider.promoAds,
+                        onTapAd: (ad) async {
+                          switch (ad.action) {
+                            case HomePromoAction.openAceRanking:
+                              pushScreen(context, const AceRankingScreen());
+                            case HomePromoAction.openTycoonRanking:
+                              pushScreen(context, const TycoonRankingScreen());
+                            case HomePromoAction.openWallet:
+                              if (await ensureSignedIn(context) &&
+                                  context.mounted) {
+                                pushScreen(context, const WalletDetailScreen());
+                              }
+                            case HomePromoAction.openCompanions:
+                              widget.onFind(FindMethod.companions);
+                          }
+                        },
+                      ),
+                    ),
+                    HomeCascadeSlideBlock(
+                      topOrder: 1,
+                      bottomOrder: 4,
+                      child: HomeRankingDualRow(
+                        key: const Key('home-ranking-dual-row'),
+                        aceEntries: aceRankings,
+                        tycoonEntries: tycoonRankings,
+                        currencyName: state.playerCurrencyName,
+                        onOpenAce: () =>
+                            pushScreen(context, const AceRankingScreen()),
+                        onOpenTycoon: () =>
+                            pushScreen(context, const TycoonRankingScreen()),
+                      ),
+                    ),
+                    HomeCascadeSlideBlock(
+                      topOrder: 2,
+                      bottomOrder: 3,
+                      child: HomeQuickEntryRow(
+                        compact: compact,
+                        onSelect: _handleQuickEntry,
+                      ),
+                    ),
+                    HomeCascadeSlideBlock(
+                      topOrder: 3,
+                      bottomOrder: 2,
+                      child: HomeServiceTypeTagBar(
+                        compact: compact,
+                        categories: serviceCategories,
+                        onSelectCategory: _handleServiceCategorySelect,
+                      ),
+                    ),
+                    HomeCascadeSlideBlock(
+                      topOrder: 4,
+                      bottomOrder: 1,
+                      child: Column(
+                        key: const Key('home-recommend-section'),
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _SectionTitle(
+                            title: '推荐服务',
+                            accent: TwitchDiscoveryColors.serviceLime,
+                            subtitle: '热门实战上分',
+                            action: '全部服务',
+                            onAction: () => widget.onFind(FindMethod.services),
+                            topPadding: 0,
+                            bottomPadding: titleBottomPadding,
+                          ),
+                          state.catalogLoading && services.isEmpty
+                              ? SizedBox(
+                                  height: serviceCardHeight,
+                                  child: const Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                )
+                              : state.catalogError != null && services.isEmpty
+                              ? SizedBox(
+                                  height: serviceCardHeight,
+                                  child: Center(
+                                    child: Surface(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(state.catalogError!),
+                                          const SizedBox(height: 10),
+                                          TextButton(
+                                            onPressed: state.loadCatalog,
+                                            child: const Text('重新加载'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : HomeServiceCoverCarousel(
+                                  services: services,
+                                  currencyName: state.playerCurrencyName,
+                                  cardHeight: serviceCardHeight,
+                                  compact: compact,
+                                  autoPlayActive:
+                                      widget.isActive && _activeScreen == 0,
+                                  onTapService: (service) => pushScreen(
+                                    context,
+                                    ServiceDetailScreen(service: service),
+                                  ),
+                                ),
+                        ],
+                      ),
+                    ),
+                  ];
+
+                  if (needsScroll) {
                     return SingleChildScrollView(
                       key: const PageStorageKey('home-scroll'),
                       physics: const ClampingScrollPhysics(),
-                      child: topBlocks,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          minTopPad,
+                          16,
+                          minBottomPad,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var i = 0; i < blocks.length; i++) ...[
+                              if (i > 0) SizedBox(height: minGap),
+                              blocks[i],
+                            ],
+                          ],
+                        ),
+                      ),
                     );
                   }
-                  return topBlocks;
+
+                  return SizedBox(
+                    height: topHeight,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, topPad, 16, bottomPad),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: blocks,
+                      ),
+                    ),
+                  );
                 },
               ),
             ),
             HomeCascadeSlideBlock(
-              topOrder: 6,
+              topOrder: 5,
               bottomOrder: 0,
               child: HomeSupportEntryCard(
                 key: const Key('home-support-entry-card'),
-                compact: compact,
+                compact: supportCompact,
                 docked: true,
                 onTap: () => widget.onFind(FindMethod.support),
               ),
@@ -417,7 +488,12 @@ class _HomeScreenState extends State<HomeScreen> {
         final content = SizedBox(
           height: effectiveHeight,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(0, compact ? 4 : 8, 0, compact ? 8 : 12),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              compact ? 4 : 8,
+              0,
+              compact ? 8 : 12,
+            ),
             child: HomeCompanionGachaModule(
               companions: companions,
               expandedStage: true,
@@ -460,6 +536,13 @@ class _BrandHeader extends StatelessWidget {
     required this.onMessages,
   });
 
+  /// 与首页纯平中性背景（scene_home_art.dart `#F2F2F7`）一致，用于未读角标镂空描边。
+  static const _canvasColor = Color(0xFFF2F2F7);
+  static const _dividerColor = Color(0xFFD1D5DB);
+  static const _onlineBg = Color(0xFFE0F2E9);
+  static const _onlineDot = Color(0xFF16A34A);
+  static const _onlineText = Color(0xFF166534);
+
   final int unreadCount;
   final int onlineCount;
   final int? balance;
@@ -471,88 +554,91 @@ class _BrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 52,
+      height: 48,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const OriginBrandMark(size: 44),
-          const SizedBox(width: 8),
+          const OriginBrandMark(size: 40),
+          const SizedBox(width: 9),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text(
+                  'ORIGIN ESPORTS',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: OriginColors.accentDeep,
+                    fontSize: 9.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.65,
+                  ),
+                ),
+                const SizedBox(height: 1),
                 Row(
                   children: [
-                    const Flexible(
+                    Flexible(
                       child: Text(
-                        'ORIGIN ESPORTS',
+                        '起源电竞',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: OriginColors.signal,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: OriginColors.ink,
+                          fontSize: 18,
+                          height: 1.12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.25,
                         ),
                       ),
                     ),
                     if (onlineCount > 0) ...[
                       const SizedBox(width: 5),
-                      Flexible(
-                        flex: 0,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: TwitchDiscoveryColors.violet.withValues(
-                              alpha: .22,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5.5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _onlineBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                color: _onlineDot,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 5,
-                                height: 5,
-                                decoration: const BoxDecoration(
-                                  color: TwitchDiscoveryColors.liveHot,
-                                  shape: BoxShape.circle,
-                                ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '$onlineCount 在线',
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: _onlineText,
+                                fontSize: 9.5,
+                                height: 1.05,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
                               ),
-                              const SizedBox(width: 3),
-                              Text(
-                                '$onlineCount 在线',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: TwitchDiscoveryColors.violetText,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ],
                 ),
-                Text(
-                  '起源电竞',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
               ],
             ),
           ),
           const SizedBox(width: 6),
-          _HeaderBalancePill(
+          _HeaderBalanceEntry(
             key: const Key('home-balance-entry'),
             balance: balance,
             currencyName: currencyName,
@@ -560,47 +646,12 @@ class _BrandHeader extends StatelessWidget {
             onTap: onBalance,
           ),
           const SizedBox(width: 6),
-          Semantics(
-            button: true,
-            label: unreadCount > 0 ? '消息，$unreadCount 条未读' : '消息',
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _SquareIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  tooltip: '消息',
-                  size: 44,
-                  onPressed: onMessages,
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      height: 18,
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: OriginColors.hot,
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: OriginColors.bgDeep,
-                          width: 2,
-                        ),
-                      ),
-                      child: Text(
-                        unreadCount > 99 ? '99+' : '$unreadCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          Container(width: 1, height: 22, color: _dividerColor),
+          const SizedBox(width: 2),
+          _HeaderBellAction(
+            unreadCount: unreadCount,
+            badgeCutoutColor: _canvasColor,
+            onPressed: onMessages,
           ),
         ],
       ),
@@ -608,8 +659,9 @@ class _BrandHeader extends StatelessWidget {
   }
 }
 
-class _HeaderBalancePill extends StatelessWidget {
-  const _HeaderBalancePill({
+/// 首页顶部无边框原石余额入口：去掉按钮外框与箭头，以清晰的图标 + 标签 + 等宽数字呈现。
+class _HeaderBalanceEntry extends StatelessWidget {
+  const _HeaderBalanceEntry({
     super.key,
     required this.balance,
     required this.currencyName,
@@ -624,7 +676,8 @@ class _HeaderBalancePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final balanceText = signedIn && balance != null ? '$balance' : '--';
+    final hasValue = signedIn && balance != null;
+    final balanceText = hasValue ? '$balance' : '--';
     return Semantics(
       button: true,
       label: '$currencyName余额 ${signedIn ? balanceText : '未登录'}，点击查看详情并充值',
@@ -632,68 +685,128 @@ class _HeaderBalancePill extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Ink(
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
             height: 44,
-            padding: const EdgeInsets.fromLTRB(8, 0, 5, 0),
-            decoration: BoxDecoration(
-              color: TwitchDiscoveryColors.pillBg,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: OriginColors.signal.withValues(alpha: .38),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.diamond_rounded,
-                  color: OriginColors.signal,
-                  size: 15,
-                ),
-                const SizedBox(width: 4),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 66),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            alignment: Alignment.center,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 80),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '$currencyName余额',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: OriginColors.secondary,
-                          fontSize: 9.5,
-                          height: 1.1,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      const Icon(
+                        Icons.diamond_rounded,
+                        color: OriginColors.accent,
+                        size: 12.5,
                       ),
-                      const SizedBox(height: 1.5),
-                      Text(
-                        balanceText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          height: 1.1,
-                          fontWeight: FontWeight.w900,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                      const SizedBox(width: 2.5),
+                      Flexible(
+                        child: Text(
+                          '$currencyName余额',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: OriginColors.secondary,
+                            fontSize: 10,
+                            height: 1.15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 1),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: OriginColors.secondary,
-                  size: 14,
-                ),
-              ],
+                  const SizedBox(height: 1.5),
+                  Text(
+                    balanceText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: hasValue ? OriginColors.ink : OriginColors.muted,
+                      fontSize: 16,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 首页顶部无边框消息铃铛：去掉方形按钮底框，未读角标使用与画布同色的浅色镂空描边。
+class _HeaderBellAction extends StatelessWidget {
+  const _HeaderBellAction({
+    required this.unreadCount,
+    required this.badgeCutoutColor,
+    required this.onPressed,
+  });
+
+  final int unreadCount;
+  final Color badgeCutoutColor;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: unreadCount > 0 ? '消息，$unreadCount 条未读' : '消息',
+      child: SizedBox(
+        width: 38,
+        height: 44,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            IconButton(
+              onPressed: onPressed,
+              tooltip: '消息',
+              padding: EdgeInsets.zero,
+              iconSize: 23,
+              constraints: const BoxConstraints.tightFor(width: 38, height: 44),
+              splashRadius: 20,
+              color: OriginColors.ink,
+              icon: const Icon(Icons.notifications_none_rounded),
+            ),
+            if (unreadCount > 0)
+              Positioned(
+                top: 5,
+                right: 1,
+                child: IgnorePointer(
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 16),
+                    height: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: OriginColors.hot,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: badgeCutoutColor, width: 1.6),
+                    ),
+                    child: Text(
+                      unreadCount > 99 ? '99+' : '$unreadCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        height: 1.0,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -749,9 +862,9 @@ class _SectionTitle extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: TwitchDiscoveryColors.violetText,
+                  color: OriginColors.secondary,
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -774,42 +887,6 @@ class _SectionTitle extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SquareIconButton extends StatelessWidget {
-  const _SquareIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.size = 48,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        icon: Icon(icon, size: 22),
-        color: OriginColors.text,
-        style: IconButton.styleFrom(
-          backgroundColor: TwitchDiscoveryColors.pillBg,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: TwitchDiscoveryColors.pillBorder),
-          ),
-        ),
       ),
     );
   }

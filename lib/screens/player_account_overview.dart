@@ -9,7 +9,6 @@ import '../widgets/member_level_widgets.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/profile_read_result.dart';
 import '../widgets/profile_ui.dart';
-import '../widgets/twitch_discovery_ui.dart';
 import 'benefits_screen.dart';
 import 'member_cards_screen.dart';
 import 'player_profile_header.dart';
@@ -75,7 +74,7 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                 _profile = state.readPlayerProfile();
               }),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             _MemberTierOverviewCard(
               memberFuture: _member,
               onRetry: () => setState(() {
@@ -86,31 +85,70 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                 BenefitsScreen(initial: _member, owner: state.currentUser),
               ),
             ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-              decoration: BoxDecoration(
-                color: OriginColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: OriginColors.limeSoftBorder),
-                boxShadow: const [
-                  BoxShadow(
-                    color: OriginColors.cardShadow,
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 22, 2, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _AssetHeader(
-                    title: '账户余额',
-                    icon: Icons.account_balance_wallet_outlined,
-                    tint: OriginColors.accent,
-                    action: '充值',
-                    onTap: () => pushScreen(context, const RechargeScreen()),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 16.5,
+                        color: OriginColors.accent,
+                      ),
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          '账户余额',
+                          style: TextStyle(
+                            color: OriginColors.secondary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Material(
+                        color: OriginColors.signal,
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
+                          onTap: () =>
+                              pushScreen(context, const RechargeScreen()),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            height: 30,
+                            padding: const EdgeInsets.only(left: 12, right: 8),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: OriginColors.limeBorder,
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '充值',
+                                  style: TextStyle(
+                                    color: OriginColors.ink,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                SizedBox(width: 1),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 15,
+                                  color: OriginColors.ink,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 8),
                   if (_wallet case final future?)
                     ProfileReadResult(
                       future: future,
@@ -125,21 +163,13 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-              decoration: BoxDecoration(
-                color: OriginColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: TwitchDiscoveryColors.pillBorder),
-                boxShadow: const [
-                  BoxShadow(
-                    color: OriginColors.cardShadow,
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
+            const Divider(
+              height: 1,
+              thickness: 0.9,
+              color: Color(0xFFE3E8EF),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 14, 2, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -147,9 +177,11 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                     title: '我的会员卡',
                     icon: Icons.credit_card_rounded,
                     tint: OriginColors.info,
+                    actionTint: OriginColors.infoDeep,
                     action: '全部',
                     onTap: () => pushScreen(context, const MemberCardsScreen()),
                   ),
+                  const SizedBox(height: 4),
                   ProfileReadResult(
                     future: _cards,
                     onRetry: () => setState(() {
@@ -158,7 +190,10 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                     builder: (cards) => cards.deck.isEmpty
                         ? const Text(
                             '暂无已购会员卡',
-                            style: TextStyle(color: OriginColors.secondary),
+                            style: TextStyle(
+                              color: OriginColors.muted,
+                              fontSize: 13,
+                            ),
                           )
                         : Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,28 +218,23 @@ class _PlayerAccountOverviewState extends State<PlayerAccountOverview> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Container(
-              decoration: BoxDecoration(
-                color: OriginColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: TwitchDiscoveryColors.pillBorder),
-                boxShadow: const [
-                  BoxShadow(
-                    color: OriginColors.cardShadow,
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: ProfileMenuAction(
-                icon: Icons.receipt_long_outlined,
-                title: '账户记录',
-                subtitle: '查看充值、消费与退款明细',
-                isLast: true,
-                onTap: () => pushScreen(context, const WalletHistoryScreen()),
-              ),
+            const Divider(
+              height: 1,
+              thickness: 0.9,
+              color: Color(0xFFE3E8EF),
+            ),
+            ProfileMenuAction(
+              icon: Icons.receipt_long_outlined,
+              title: '账户记录',
+              subtitle: '查看充值、消费与退款明细',
+              flat: true,
+              isLast: true,
+              onTap: () => pushScreen(context, const WalletHistoryScreen()),
+            ),
+            const Divider(
+              height: 1,
+              thickness: 0.9,
+              color: Color(0xFFE3E8EF),
             ),
             widget.footer,
           ],
@@ -577,24 +607,28 @@ class _AssetHeader extends StatelessWidget {
     required this.action,
     required this.onTap,
     this.tint,
+    this.actionTint,
   });
 
   final String title, action;
   final IconData icon;
   final VoidCallback onTap;
   final Color? tint;
+  final Color? actionTint;
 
   @override
   Widget build(BuildContext context) {
     final color = tint ?? Theme.of(context).colorScheme.primary;
+    final fg = actionTint ?? color;
     return Row(
       children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 8),
+        Icon(icon, size: 17, color: color),
+        const SizedBox(width: 6),
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            style: const TextStyle(
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               color: OriginColors.text,
             ),
@@ -602,8 +636,14 @@ class _AssetHeader extends StatelessWidget {
         ),
         TextButton.icon(
           style: TextButton.styleFrom(
-            foregroundColor: color,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            foregroundColor: fg,
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            textStyle: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           onPressed: onTap,
           iconAlignment: IconAlignment.end,
@@ -630,7 +670,9 @@ class _Balance extends StatelessWidget {
           text: '${state.balance}',
           style: const TextStyle(
             color: OriginColors.text,
-            fontSize: 30,
+            fontSize: 38,
+            height: 1.08,
+            letterSpacing: -0.6,
             fontWeight: FontWeight.w900,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
@@ -639,15 +681,25 @@ class _Balance extends StatelessWidget {
               text: '  ${state.playerCurrencyName}',
               style: const TextStyle(
                 color: OriginColors.secondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                letterSpacing: 0,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
       ),
-      if (rate.isNotEmpty)
-        Text(rate, style: Theme.of(context).textTheme.bodySmall),
+      if (rate.isNotEmpty) ...[
+        const SizedBox(height: 5),
+        Text(
+          rate,
+          style: const TextStyle(
+            color: OriginColors.muted,
+            fontSize: 11.5,
+            height: 1.4,
+          ),
+        ),
+      ],
     ],
   );
 }

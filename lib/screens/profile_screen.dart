@@ -4,7 +4,6 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/profile_ui.dart';
-import '../widgets/twitch_discovery_ui.dart';
 import 'auth_gate.dart';
 import 'identity_screen.dart';
 import 'login_screen.dart';
@@ -35,65 +34,74 @@ class ProfileScreen extends StatelessWidget {
               footer: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SectionHeading(title: '我的服务'),
-                  _ProfileCardGroup(
-                    children: [
-                      ProfileMenuAction(
-                        icon: Icons.receipt_long_rounded,
-                        title: '我的订单',
-                        subtitle: '查看服务安排与处理进度',
-                        onTap: onOrders,
-                      ),
-                      ProfileMenuAction(
-                        icon: Icons.notifications_rounded,
-                        title: '消息中心',
-                        subtitle: state.unreadCount == null
-                            ? '私聊、群聊与系统通知'
-                            : '${state.unreadCount} 条未读消息',
-                        badge: state.unreadCount,
-                        onTap: () async {
-                          if (await ensureSignedIn(context) &&
-                              context.mounted) {
-                            pushScreen(context, const MessagesScreen());
-                          }
-                        },
-                        isLast: true,
-                      ),
-                    ],
+                  const _ProfileSectionLabel(title: '我的服务'),
+                  ProfileMenuAction(
+                    icon: Icons.receipt_long_rounded,
+                    title: '我的订单',
+                    subtitle: '查看服务安排与处理进度',
+                    flat: true,
+                    onTap: onOrders,
                   ),
-                  const SectionHeading(title: '账户与支持'),
-                  _ProfileCardGroup(
-                    children: [
-                      ProfileMenuAction(
-                        icon: Icons.rule_rounded,
-                        title: '服务与取消规则',
-                        subtitle: '价格、服务边界与退款约定',
-                        onTap: () => _showRules(context),
-                      ),
-                      ProfileMenuAction(
-                        icon: Icons.headset_mic_rounded,
-                        title: '联系客服',
-                        subtitle: '请客服帮你找陪玩',
-                        onTap: onSupport,
-                        isLast: true,
-                      ),
-                    ],
+                  ProfileMenuAction(
+                    icon: Icons.notifications_rounded,
+                    title: '消息中心',
+                    subtitle: state.unreadCount == null
+                        ? '私聊、群聊与系统通知'
+                        : '${state.unreadCount} 条未读消息',
+                    badge: state.unreadCount,
+                    flat: true,
+                    isLast: true,
+                    onTap: () async {
+                      if (await ensureSignedIn(context) && context.mounted) {
+                        pushScreen(context, const MessagesScreen());
+                      }
+                    },
                   ),
-                  const SizedBox(height: 20),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.9,
+                    color: Color(0xFFE3E8EF),
+                  ),
+                  const _ProfileSectionLabel(title: '账户与支持'),
+                  ProfileMenuAction(
+                    icon: Icons.rule_rounded,
+                    title: '服务与取消规则',
+                    subtitle: '价格、服务边界与退款约定',
+                    flat: true,
+                    onTap: () => _showRules(context),
+                  ),
+                  ProfileMenuAction(
+                    icon: Icons.headset_mic_rounded,
+                    title: '联系客服',
+                    subtitle: '请客服帮你找陪玩',
+                    flat: true,
+                    isLast: true,
+                    onTap: onSupport,
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.9,
+                    color: Color(0xFFE3E8EF),
+                  ),
+                  const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton.icon(
+                    child: TextButton.icon(
                       onPressed: () => _confirmSignOut(context, state),
-                      icon: const Icon(Icons.logout_rounded),
+                      icon: const Icon(Icons.logout_rounded, size: 17),
                       label: Text(state.isLive ? '退出登录' : '退出当前身份'),
-                      style: OutlinedButton.styleFrom(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 46),
                         foregroundColor: OriginColors.danger,
-                        backgroundColor: OriginColors.dangerSoft,
-                        side: const BorderSide(
-                          color: OriginColors.dangerBorder,
+                        overlayColor: OriginColors.danger.withValues(
+                          alpha: 0.08,
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                     ),
@@ -162,28 +170,24 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-class _ProfileCardGroup extends StatelessWidget {
-  const _ProfileCardGroup({required this.children});
+class _ProfileSectionLabel extends StatelessWidget {
+  const _ProfileSectionLabel({required this.title});
 
-  final List<Widget> children;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: OriginColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TwitchDiscoveryColors.pillBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: OriginColors.cardShadow,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 22, 2, 4),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: OriginColors.muted,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+        ),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: children),
     );
   }
 }
@@ -232,24 +236,8 @@ class _BindingPanelState extends State<_BindingPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [OriginColors.limeWash, OriginColors.surface],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: OriginColors.limeSoftBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: OriginColors.cardShadow,
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
           const AssetPlate(asset: 'assets/icons/account.png', size: 62),

@@ -721,7 +721,7 @@ packages:
     dependency: "direct main"
     description:
       name: tencent_rtc_sdk
-      sha256: "a0fce5f13c2455c8b3985b5e48ba010a02081bda7573f73e7bec89f923fea1e1"
+      sha256: a0fce5f13c2455c8b3985b5e48ba010a02081bda7573f73e7bec89f923fea1e1
       url: "https://pub.dev"
     source: hosted
     version: "13.2.3"

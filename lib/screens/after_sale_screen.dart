@@ -4,6 +4,7 @@ import '../core/api/api_error.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../features/orders/order_status_style.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
 
@@ -156,7 +157,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                StatusPill(label: order.status, tone: order.tone),
+                OrderStatusBadge(label: order.status, tone: order.tone),
               ],
             ),
           ),

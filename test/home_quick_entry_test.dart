@@ -183,4 +183,52 @@ void main() {
     expect(find.text('绝密撤离物资专车'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('首页各模块在常规与高屏手机下均匀协调铺满，无底部大块留白，小屏自动降级滚动无溢出', (tester) async {
+    for (final size in const [Size(390, 844), Size(412, 915)]) {
+      final state = ClubState();
+      await pumpHome(tester, state: state, size: size);
+
+      final bannerRect = tester.getRect(
+        find.byKey(const Key('home-promo-banner-module')),
+      );
+      final dualRect = tester.getRect(
+        find.byKey(const Key('home-ranking-dual-row')),
+      );
+      final quickRect = tester.getRect(
+        find.byKey(const Key('home-quick-entry-row')),
+      );
+      final tagRect = tester.getRect(
+        find.byKey(const Key('home-service-type-tag-bar')),
+      );
+      final recommendRect = tester.getRect(
+        find.byKey(const Key('home-recommend-section')),
+      );
+      final carouselRect = tester.getRect(
+        find.byKey(const Key('home-service-carousel')),
+      );
+      final supportRect = tester.getRect(
+        find.byKey(const Key('home-support-entry-card')),
+      );
+
+      final gap1 = dualRect.top - bannerRect.bottom;
+      final gap2 = quickRect.top - dualRect.bottom;
+      final gap3 = tagRect.top - quickRect.bottom;
+      final gap4 = recommendRect.top - tagRect.bottom;
+      final bottomGap = supportRect.top - carouselRect.bottom;
+
+      expect(gap1, greaterThanOrEqualTo(9.0));
+      expect((gap1 - gap2).abs(), lessThanOrEqualTo(1.5));
+      expect((gap2 - gap3).abs(), lessThanOrEqualTo(1.5));
+      expect((gap3 - gap4).abs(), lessThanOrEqualTo(1.5));
+      expect(bottomGap, inInclusiveRange(8.0, 26.0));
+      expect(tester.takeException(), isNull);
+    }
+
+    // 小屏（375x667）自动降级为可滚动布局且无溢出
+    final smallState = ClubState();
+    await pumpHome(tester, state: smallState, size: const Size(375, 667));
+    expect(find.byKey(const PageStorageKey('home-scroll')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

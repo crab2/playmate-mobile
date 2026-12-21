@@ -8,7 +8,9 @@ import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/orders/order_service_timing.dart';
+import '../features/orders/order_status_style.dart';
 import '../widgets/order_matching_effects.dart';
+import '../widgets/order_room_entry_button.dart';
 import '../widgets/order_service_completion_dialog.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/twitch_discovery_ui.dart';
@@ -101,17 +103,6 @@ class _OrderDetailContent extends StatelessWidget {
 
   ClubOrder _resolved(ClubState state) => state.orderById(order.id) ?? order;
 
-  Color _heroAccent(OrderTone tone, String status) {
-    if (status == '服务中') return OriginColors.info;
-    return switch (tone) {
-      OrderTone.warning => OriginColors.warning,
-      OrderTone.accent => OriginColors.accent,
-      OrderTone.success => OriginColors.success,
-      OrderTone.danger => OriginColors.danger,
-      OrderTone.muted => OriginColors.secondary,
-    };
-  }
-
   Future<void> _copyOrderNumber(BuildContext context, String number) async {
     await Clipboard.setData(ClipboardData(text: number));
     if (context.mounted) {
@@ -139,7 +130,13 @@ class _OrderDetailContent extends StatelessWidget {
         ? order.fundName
         : state.playerCurrencyName;
     final currentProgressStep = _currentProgressStep(displayStatus);
-    final accent = _heroAccent(effectiveTone, displayStatus);
+    final palette = resolveOrderStatusPalette(
+      displayStatus,
+      tone: effectiveTone,
+    );
+    final isCancelled = displayStatus == '已取消';
+    final isInService = displayStatus == '服务中';
+    final isPendingPay = displayStatus == '待支付';
     final hasRequirementSnapshots =
         order.requirementSnapshots.isNotEmpty ||
         !state.isLive ||
@@ -151,7 +148,7 @@ class _OrderDetailContent extends StatelessWidget {
       body: OrderMatchingMotionScope(
         active: isMatching,
         child: RefreshIndicator(
-          color: OriginColors.accent,
+          color: palette.fg,
           onRefresh: () async {
             try {
               await state.refreshOrder(order.id);
@@ -182,19 +179,22 @@ class _OrderDetailContent extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: const Alignment(0.45, 0.7),
-                      colors: [
-                        accent.withValues(alpha: .10),
-                        OriginColors.surface,
-                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [palette.heroTop, OriginColors.surface],
+                      stops: const [0.0, 0.72],
                     ),
-                    border: Border.all(color: accent.withValues(alpha: .28)),
+                    border: Border.all(color: palette.border),
                     boxShadow: const [
                       BoxShadow(
                         color: OriginColors.cardShadow,
                         blurRadius: 14,
-                        offset: Offset(0, 5),
+                        offset: Offset(0, 4),
+                      ),
+                      BoxShadow(
+                        color: OriginColors.cardShadowSoft,
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
                       ),
                     ],
                   ),
@@ -203,10 +203,9 @@ class _OrderDetailContent extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          _DetailStatusBadge(
+                          OrderStatusBadge(
                             label: displayStatus,
                             tone: effectiveTone,
-                            inService: displayStatus == '服务中',
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -281,7 +280,7 @@ class _OrderDetailContent extends StatelessWidget {
                     ],
                   ),
                 ),
-            const _DetailSectionHeader(title: '服务安排'),
+            _DetailSectionHeader(title: '服务安排', muted: isCancelled),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
@@ -322,7 +321,7 @@ class _OrderDetailContent extends StatelessWidget {
                     label: '陪玩',
                     valueLeading: order.playmateName.isEmpty && isMatching
                         ? const OrderMatchingInlinePulseDot()
-                        : order.playmateName.isNotEmpty
+                        : order.playmateName.isNotEmpty && isInService
                         ? Container(
                             width: 7,
                             height: 7,
@@ -333,8 +332,10 @@ class _OrderDetailContent extends StatelessWidget {
                           )
                         : null,
                     valueColor: order.playmateName.isEmpty && isMatching
-                        ? OriginColors.accentLight
-                        : null,
+                        ? OriginColors.accent
+                        : (order.playmateName.isEmpty && isCancelled
+                            ? OriginColors.muted
+                            : null),
                     value: order.playmateName.isNotEmpty
                         ? order.playmateName
                         : (isMatching ? '正在匹配' : '待确认'),
@@ -362,16 +363,14 @@ class _OrderDetailContent extends StatelessWidget {
                 ],
               ),
             ),
-            const _DetailSectionHeader(title: '报价信息'),
+            _DetailSectionHeader(title: '报价信息', muted: isCancelled),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: OriginColors.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: order.status == '待支付'
-                      ? OriginColors.limeSoftBorder
-                      : OriginColors.border,
+                  color: isPendingPay ? palette.border : OriginColors.border,
                 ),
                 boxShadow: const [
                   BoxShadow(
@@ -406,7 +405,7 @@ class _OrderDetailContent extends StatelessWidget {
                           ? const Text(
                               '待选定陪玩',
                               style: TextStyle(
-                                color: OriginColors.info,
+                                color: OriginColors.infoDeep,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -416,19 +415,25 @@ class _OrderDetailContent extends StatelessWidget {
                                 children: [
                                   TextSpan(
                                     text: '${order.amount}',
-                                    style: const TextStyle(
-                                      color: OriginColors.accent,
+                                    style: TextStyle(
+                                      color: isCancelled
+                                          ? OriginColors.muted
+                                          : isPendingPay
+                                          ? OriginColors.accent
+                                          : OriginColors.text,
                                       fontSize: 26,
                                       fontWeight: FontWeight.w900,
-                                      fontFeatures: [
+                                      fontFeatures: const [
                                         FontFeature.tabularFigures(),
                                       ],
                                     ),
                                   ),
                                   TextSpan(
                                     text: ' $currency',
-                                    style: const TextStyle(
-                                      color: OriginColors.secondary,
+                                    style: TextStyle(
+                                      color: isCancelled
+                                          ? OriginColors.muted
+                                          : OriginColors.secondary,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -467,7 +472,7 @@ class _OrderDetailContent extends StatelessWidget {
                 ],
               ),
             ),
-            const _DetailSectionHeader(title: '处理进度'),
+            _DetailSectionHeader(title: '处理进度', muted: isCancelled),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
               decoration: BoxDecoration(
@@ -488,17 +493,18 @@ class _OrderDetailContent extends StatelessWidget {
                   order: order,
                   live: state.isLive,
                   effectiveStatus: displayStatus,
+                  palette: palette,
                   currentProgressStep: currentProgressStep,
                   matchingPulse: isMatching,
                 ),
               ),
             ),
             if (review != null) ...[
-              const _DetailSectionHeader(title: '我的评价'),
+              _DetailSectionHeader(title: '我的评价', muted: isCancelled),
               _ReviewSummary(review: review),
             ],
             if (hasRequirementSnapshots) ...[
-              const _DetailSectionHeader(title: '需求快照'),
+              _DetailSectionHeader(title: '需求快照', muted: isCancelled),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -562,12 +568,13 @@ class _OrderDetailContent extends StatelessWidget {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: OriginColors.info.withValues(alpha: .11),
+                            color: OriginColors.infoSoft,
+                            border: Border.all(color: OriginColors.infoBorder),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
                             Icons.headset_mic_rounded,
-                            color: OriginColors.info,
+                            color: OriginColors.infoDeep,
                             size: 20,
                           ),
                         ),
@@ -633,19 +640,26 @@ class _OrderDetailContent extends StatelessWidget {
     required ClubOrder order,
     required bool live,
     required String effectiveStatus,
+    required OrderStatusPalette palette,
     required int currentProgressStep,
     required bool matchingPulse,
   }) {
+    final isCancelled = effectiveStatus == '已取消';
+    final isException = effectiveStatus == '履约异常';
     if (live && order.timeline.isEmpty) {
       return [
         _TimelineItem(
           index: 0,
           title: effectiveStatus,
           description: order.description,
-          state: order.isPaid && effectiveStatus == '已完成'
+          palette: palette,
+          state: isCancelled
+              ? _TimelineItemState.cancelled
+              : order.isPaid && effectiveStatus == '已完成'
               ? _TimelineItemState.completed
               : _TimelineItemState.current,
-          isCurrent: effectiveStatus != '已完成' && effectiveStatus != '已取消',
+          isCurrent: effectiveStatus != '已完成' && !isCancelled,
+          isException: isException,
           matchingPulse: matchingPulse,
           last: true,
         ),
@@ -658,17 +672,21 @@ class _OrderDetailContent extends StatelessWidget {
             index: index,
             title: order.timeline[index].$1,
             description: order.timeline[index].$2,
-            state: index == 0 && order.timeline.length == 1
-                ? _TimelineItemState.current
-                : index < order.timeline.length - 1
-                ? _TimelineItemState.completed
-                : (effectiveStatus == '已完成' || effectiveStatus == '已取消')
+            palette: palette,
+            state: index < order.timeline.length - 1
+                ? (isCancelled
+                    ? _TimelineItemState.mutedCompleted
+                    : _TimelineItemState.completed)
+                : isCancelled
+                ? _TimelineItemState.cancelled
+                : effectiveStatus == '已完成'
                 ? _TimelineItemState.completed
                 : _TimelineItemState.current,
             isCurrent:
                 index == order.timeline.length - 1 &&
                 effectiveStatus != '已完成' &&
-                effectiveStatus != '已取消',
+                !isCancelled,
+            isException: isException && index == order.timeline.length - 1,
             matchingPulse: matchingPulse,
             last: index == order.timeline.length - 1,
           ),
@@ -676,9 +694,13 @@ class _OrderDetailContent extends StatelessWidget {
     }
     return List.generate(_orderProgressSteps.length, (index) {
       final step = _orderProgressSteps[index];
-      final isCurrent = index == currentProgressStep;
-      final itemState =
-          index < currentProgressStep || (effectiveStatus == '已完成' && isCurrent)
+      final isCurrent = !isCancelled && index == currentProgressStep;
+      final itemState = isCancelled
+          ? (index < currentProgressStep
+              ? _TimelineItemState.mutedCompleted
+              : _TimelineItemState.upcoming)
+          : index < currentProgressStep ||
+                (effectiveStatus == '已完成' && isCurrent)
           ? _TimelineItemState.completed
           : isCurrent
           ? _TimelineItemState.current
@@ -687,8 +709,10 @@ class _OrderDetailContent extends StatelessWidget {
         index: index,
         title: step.$1,
         description: step.$2,
+        palette: palette,
         state: itemState,
         isCurrent: isCurrent,
+        isException: isException && isCurrent,
         matchingPulse: matchingPulse,
         last: index == _orderProgressSteps.length - 1,
       );
@@ -701,25 +725,8 @@ class _OrderDetailContent extends StatelessWidget {
     ClubOrder order,
   ) {
     final primaryActions = <Widget>[];
+    final roomActions = <Widget>[];
     final secondaryActions = <Widget>[];
-    if (order.isOpenAudition) {
-      primaryActions.add(
-        PrimaryButton(
-          label: '进入试音房',
-          icon: Icons.headphones_rounded,
-          onPressed: () => pushScreen(context, AuditionScreen(order: order)),
-        ),
-      );
-    } else if (order.canEnterOrderRoom) {
-      primaryActions.add(
-        PrimaryButton(
-          key: const Key('enter-order-room-button'),
-          label: '进入订单房',
-          icon: Icons.headset_mic_rounded,
-          onPressed: () => _enterOrderRoom(context, state, order),
-        ),
-      );
-    }
     if (order.canPay && !order.isOpenAudition) {
       primaryActions.add(
         PrimaryButton(
@@ -753,6 +760,24 @@ class _OrderDetailContent extends StatelessWidget {
               : '确认验收并评价',
           icon: Icons.star_rounded,
           onPressed: () => _openReviewSheet(context, state, order),
+        ),
+      );
+    }
+    if (order.isOpenAudition) {
+      primaryActions.add(
+        PrimaryButton(
+          label: '进入试音房',
+          icon: Icons.headphones_rounded,
+          onPressed: () => pushScreen(context, AuditionScreen(order: order)),
+        ),
+      );
+    } else if (order.canEnterOrderRoom) {
+      roomActions.add(
+        OrderRoomEntryButton(
+          key: const Key('enter-order-room-button'),
+          label: '进入订单房',
+          icon: Icons.headset_mic_rounded,
+          onPressed: () => _enterOrderRoom(context, state, order),
         ),
       );
     }
@@ -848,11 +873,9 @@ class _OrderDetailContent extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 42),
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              backgroundColor: OriginColors.danger.withValues(alpha: .09),
+              backgroundColor: OriginColors.dangerSoft,
               foregroundColor: OriginColors.danger,
-              side: BorderSide(
-                color: OriginColors.danger.withValues(alpha: .22),
-              ),
+              side: const BorderSide(color: OriginColors.dangerBorder),
               textStyle: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
@@ -863,19 +886,20 @@ class _OrderDetailContent extends StatelessWidget {
         ),
       );
     }
-    if (primaryActions.isEmpty && secondaryActions.isEmpty) return null;
+    final topActions = [...primaryActions, ...roomActions];
+    if (topActions.isEmpty && secondaryActions.isEmpty) return null;
 
     return TwitchBottomActionBar(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < primaryActions.length; i++) ...[
+          for (var i = 0; i < topActions.length; i++) ...[
             if (i > 0) const SizedBox(height: 8),
-            primaryActions[i],
+            topActions[i],
           ],
           if (secondaryActions.isNotEmpty) ...[
-            if (primaryActions.isNotEmpty) const SizedBox(height: 8),
+            if (topActions.isNotEmpty) const SizedBox(height: 8),
             Row(
               children: [
                 for (var i = 0; i < secondaryActions.length; i++) ...[
@@ -949,7 +973,7 @@ class _OrderDetailContent extends StatelessWidget {
   }) {
     Widget? action;
     if (order.status == '服务中' || order.status == '待开始' || paid) {
-      action = PrimaryButton(
+      action = OrderRoomEntryButton(
         key: const Key('enter-order-room-button'),
         label: '进入订单语音室',
         icon: Icons.headset_mic_rounded,
@@ -1086,9 +1110,10 @@ const _orderProgressSteps = <(String, String)>[
 ];
 
 class _DetailSectionHeader extends StatelessWidget {
-  const _DetailSectionHeader({required this.title});
+  const _DetailSectionHeader({required this.title, this.muted = false});
 
   final String title;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -1100,7 +1125,7 @@ class _DetailSectionHeader extends StatelessWidget {
             width: 3,
             height: 14,
             decoration: BoxDecoration(
-              color: OriginColors.accent,
+              color: muted ? OriginColors.borderStrong : OriginColors.accent,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
@@ -1110,60 +1135,6 @@ class _DetailSectionHeader extends StatelessWidget {
             style: const TextStyle(
               color: OriginColors.text,
               fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailStatusBadge extends StatelessWidget {
-  const _DetailStatusBadge({
-    required this.label,
-    required this.tone,
-    this.inService = false,
-  });
-
-  final String label;
-  final OrderTone tone;
-  final bool inService;
-
-  Color get _color {
-    if (inService) return OriginColors.info;
-    return switch (tone) {
-      OrderTone.warning => OriginColors.warning,
-      OrderTone.accent => OriginColors.accent,
-      OrderTone.success => OriginColors.success,
-      OrderTone.danger => OriginColors.danger,
-      OrderTone.muted => OriginColors.secondary,
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _color;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1248,35 +1219,46 @@ class _TimelineItem extends StatelessWidget {
     required this.index,
     required this.title,
     required this.description,
+    required this.palette,
     required this.state,
     required this.isCurrent,
     required this.last,
+    this.isException = false,
     this.matchingPulse = false,
   });
 
   final int index;
   final String title;
   final String description;
+  final OrderStatusPalette palette;
   final _TimelineItemState state;
   final bool isCurrent;
   final bool last;
+  final bool isException;
   final bool matchingPulse;
 
   @override
   Widget build(BuildContext context) {
     final stateLabel = switch (state) {
       _TimelineItemState.completed => '已完成',
-      _TimelineItemState.current => '当前步骤',
+      _TimelineItemState.mutedCompleted => '已记录',
+      _TimelineItemState.cancelled => '已取消',
+      _TimelineItemState.current => isException ? '异常待处理' : '当前步骤',
       _TimelineItemState.upcoming => '未开始',
     };
     final titleColor = switch (state) {
       _TimelineItemState.completed => OriginColors.text,
-      _TimelineItemState.current => OriginColors.accent,
+      _TimelineItemState.mutedCompleted => OriginColors.secondary,
+      _TimelineItemState.cancelled => OriginColors.secondary,
+      _TimelineItemState.current => palette.fg,
       _TimelineItemState.upcoming => OriginColors.muted,
     };
-    final descriptionColor = state == _TimelineItemState.upcoming
-        ? OriginColors.muted.withValues(alpha: .65)
-        : OriginColors.secondary;
+    final descriptionColor = switch (state) {
+      _TimelineItemState.upcoming => OriginColors.muted.withValues(alpha: .65),
+      _TimelineItemState.mutedCompleted ||
+      _TimelineItemState.cancelled => OriginColors.muted,
+      _ => OriginColors.secondary,
+    };
 
     return Semantics(
       label: '$title，$stateLabel',
@@ -1292,6 +1274,8 @@ class _TimelineItem extends StatelessWidget {
                   _TimelineMarker(
                     index: index,
                     state: state,
+                    palette: palette,
+                    isException: isException,
                     pulse: matchingPulse && state == _TimelineItemState.current,
                   ),
                   if (!last)
@@ -1299,7 +1283,7 @@ class _TimelineItem extends StatelessWidget {
                       child: Container(
                         width: 1.5,
                         color: state == _TimelineItemState.completed
-                            ? OriginColors.accent.withValues(alpha: .48)
+                            ? palette.stepCompleted.withValues(alpha: .42)
                             : OriginColors.divider,
                       ),
                     ),
@@ -1330,7 +1314,10 @@ class _TimelineItem extends StatelessWidget {
                         ),
                         if (isCurrent) ...[
                           const SizedBox(width: 8),
-                          _CurrentStepLabel(glint: matchingPulse),
+                          _CurrentStepLabel(
+                            palette: palette,
+                            glint: matchingPulse,
+                          ),
                         ],
                       ],
                     ),
@@ -1354,52 +1341,99 @@ class _TimelineItem extends StatelessWidget {
   }
 }
 
-enum _TimelineItemState { completed, current, upcoming }
+enum _TimelineItemState {
+  completed,
+  mutedCompleted,
+  cancelled,
+  current,
+  upcoming,
+}
 
 class _TimelineMarker extends StatelessWidget {
   const _TimelineMarker({
     required this.index,
     required this.state,
+    required this.palette,
+    this.isException = false,
     this.pulse = false,
   });
 
   final int index;
   final _TimelineItemState state;
+  final OrderStatusPalette palette;
+  final bool isException;
   final bool pulse;
 
   @override
   Widget build(BuildContext context) {
-    final currentDot = DecoratedBox(
-      decoration: BoxDecoration(
-        color: OriginColors.surface,
-        shape: BoxShape.circle,
-        border: Border.all(color: OriginColors.accent, width: 2.2),
-      ),
-      child: Center(
-        child: Container(
-          width: 6,
-          height: 6,
-          decoration: const BoxDecoration(
-            color: OriginColors.accent,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-    );
+    final currentDot = isException
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.bg,
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.fg, width: 1.6),
+            ),
+            child: Icon(
+              Icons.priority_high_rounded,
+              size: 11.5,
+              color: palette.fg,
+            ),
+          )
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: OriginColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.fg, width: 2.0),
+            ),
+            child: Center(
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: palette.dot,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          );
     return SizedBox(
       key: Key('order-progress-step-$index-${state.name}'),
       width: 18,
       height: 18,
       child: switch (state) {
-        _TimelineItemState.completed => const DecoratedBox(
+        _TimelineItemState.completed => DecoratedBox(
           decoration: BoxDecoration(
-            color: OriginColors.accent,
+            color: palette.stepCompleted,
             shape: BoxShape.circle,
           ),
-          child: Icon(
+          child: const Icon(
             Icons.check_rounded,
-            size: 13,
+            size: 12.5,
             color: Colors.white,
+          ),
+        ),
+        _TimelineItemState.mutedCompleted => DecoratedBox(
+          decoration: BoxDecoration(
+            color: OriginColors.raised,
+            shape: BoxShape.circle,
+            border: Border.all(color: OriginColors.borderInput),
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 11.5,
+            color: OriginColors.secondary,
+          ),
+        ),
+        _TimelineItemState.cancelled => DecoratedBox(
+          decoration: BoxDecoration(
+            color: OriginColors.raised,
+            shape: BoxShape.circle,
+            border: Border.all(color: OriginColors.borderStrong),
+          ),
+          child: const Icon(
+            Icons.close_rounded,
+            size: 11.5,
+            color: OriginColors.secondary,
           ),
         ),
         _TimelineItemState.current =>
@@ -1409,9 +1443,9 @@ class _TimelineMarker extends StatelessWidget {
             width: 10,
             height: 10,
             decoration: BoxDecoration(
-              color: OriginColors.surfaceRaised,
+              color: OriginColors.raised,
               shape: BoxShape.circle,
-              border: Border.all(color: OriginColors.border),
+              border: Border.all(color: OriginColors.borderInput),
             ),
           ),
         ),
@@ -1421,30 +1455,33 @@ class _TimelineMarker extends StatelessWidget {
 }
 
 class _CurrentStepLabel extends StatelessWidget {
-  const _CurrentStepLabel({this.glint = false});
+  const _CurrentStepLabel({required this.palette, this.glint = false});
 
+  final OrderStatusPalette palette;
   final bool glint;
 
   @override
   Widget build(BuildContext context) {
     final badge = Container(
       key: const Key('order-progress-current-label'),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: OriginColors.limeSoft,
-        borderRadius: BorderRadius.circular(4),
+        color: palette.bg,
+        border: Border.all(color: palette.border),
+        borderRadius: BorderRadius.circular(5),
       ),
-      child: const Text(
+      child: Text(
         '当前',
         style: TextStyle(
-          color: OriginColors.accentDeep,
+          color: palette.fg,
           fontSize: 10.5,
+          height: 1.1,
           fontWeight: FontWeight.w800,
         ),
       ),
     );
     if (!glint) return badge;
-    return OrderMatchingGlintSurface(borderRadius: 4, child: badge);
+    return OrderMatchingGlintSurface(borderRadius: 5, child: badge);
   }
 }
 

@@ -1284,7 +1284,7 @@ Future<T?> showTwitchModalSheet<T>(
   );
 }
 
-/// Shared compact info-first service offer card used in Services and Companion Detail.
+/// Shared frameless, open-canvas service offer row used in Services and Companion Detail.
 class TwitchServiceOfferCard extends StatelessWidget {
   const TwitchServiceOfferCard({
     super.key,
@@ -1292,6 +1292,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
     required this.currency,
     required this.onTap,
     this.footerActions,
+    this.trailingAction,
     this.coverHeight = 158,
     this.startingPrice,
   });
@@ -1300,6 +1301,7 @@ class TwitchServiceOfferCard extends StatelessWidget {
   final String currency;
   final VoidCallback onTap;
   final Widget? footerActions;
+  final Widget? trailingAction;
   final double coverHeight;
   final int? startingPrice;
 
@@ -1307,274 +1309,264 @@ class TwitchServiceOfferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasPrice = service.priceAvailable || startingPrice != null;
     final displayPrice = startingPrice ?? service.startingPrice;
+    final priceBlock = Text.rich(
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      TextSpan(
+        children: [
+          TextSpan(
+            text: hasPrice ? '$displayPrice' : '暂无报价',
+            style: TextStyle(
+              color: hasPrice ? OriginColors.accentDeep : OriginColors.muted,
+              fontSize: hasPrice ? 19 : 13,
+              height: 1.05,
+              fontWeight: hasPrice ? FontWeight.w900 : FontWeight.w700,
+              letterSpacing: hasPrice ? -0.3 : 0,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (hasPrice)
+            TextSpan(
+              text: ' $currency起',
+              style: const TextStyle(
+                fontSize: 11,
+                color: OriginColors.muted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+    );
 
     return TactilePressScale(
-      pressedScale: 0.985,
+      pressedScale: 0.99,
       child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: service.featured
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [OriginColors.limeWash, OriginColors.surface],
-                  )
-                : null,
-            color: service.featured ? null : OriginColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: service.featured
-                  ? OriginColors.limeSoftBorder
-                  : OriginColors.border,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: OriginColors.cardShadow,
-                blurRadius: 14,
-                offset: Offset(0, 4),
-              ),
-              BoxShadow(
-                color: OriginColors.cardShadowSoft,
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-            ],
-          ),
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onTap();
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.all(13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          width: 82,
-                          height: 82,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              OriginMedia(
-                                url: service.coverUrl,
-                                asset: service.coverAsset,
-                                fit: BoxFit.cover,
-                                semanticLabel: '${service.game} 游戏服务画面',
-                              ),
-                              const DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0x100F172A),
-                                      Color(0x520F172A),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              if (service.featured)
-                                Positioned(
-                                  left: 5,
-                                  top: 5,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: OriginColors.signal,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: const Text(
-                                      '热推',
-                                      style: TextStyle(
-                                        color: OriginColors.ink,
-                                        fontSize: 9.5,
-                                        height: 1.05,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(12),
+          splashColor: OriginColors.accent.withValues(alpha: 0.06),
+          highlightColor: OriginColors.pressed.withValues(alpha: 0.35),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: 88,
+                        height: 88,
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    service.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: OriginColors.text,
-                                      fontSize: 15.5,
-                                      height: 1.25,
+                            OriginMedia(
+                              url: service.coverUrl,
+                              asset: service.coverAsset,
+                              fit: BoxFit.cover,
+                              semanticLabel: '${service.game} 游戏服务画面',
+                            ),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0x140F172A),
+                                  width: 0.8,
+                                ),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.center,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    Color(0x280F172A),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (service.featured)
+                              Positioned(
+                                left: 5,
+                                top: 5,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5.5,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: OriginColors.signal,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    '热推',
+                                    style: TextStyle(
+                                      color: OriginColors.ink,
+                                      fontSize: 9.5,
+                                      height: 1.05,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: hasPrice
-                                            ? '$displayPrice'
-                                            : '暂无报价',
-                                        style: const TextStyle(
-                                          color: OriginColors.accentDeep,
-                                          fontSize: 16.5,
-                                          fontWeight: FontWeight.w900,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                                      if (hasPrice)
-                                        TextSpan(
-                                          text: ' $currency起',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: OriginColors.secondary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7.5,
-                                    vertical: 2.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: OriginColors.limeSoft,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: OriginColors.limeSoftBorder,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '${service.game} · ${service.category}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: OriginColors.accentDeep,
-                                      fontSize: 10.5,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                if (service.primaryCategory.isNotEmpty)
-                                  TagPill(
-                                    label: service.primaryCategory,
-                                    compact: true,
-                                  ),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.local_fire_department_rounded,
-                                      size: 12,
-                                      color: OriginColors.gold,
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      '已售 ${service.soldCount ?? '—'}',
-                                      style: const TextStyle(
-                                        color: OriginColors.muted,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            if (service.shortDescription.isNotEmpty) ...[
-                              const SizedBox(height: 5),
-                              Text(
-                                service.shortDescription,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: OriginColors.secondary,
-                                  fontSize: 11.5,
-                                  height: 1.32,
-                                ),
                               ),
-                            ],
-                            if (service.tags.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 5,
-                                runSpacing: 4,
-                                children: [
-                                  for (final tag in service.tags.take(3))
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: OriginColors.raised,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        tag,
-                                        style: const TextStyle(
-                                          color: OriginColors.secondary,
-                                          fontSize: 10,
-                                          height: 1.15,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
                           ],
                         ),
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            service.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: OriginColors.text,
+                              fontSize: 15.5,
+                              height: 1.25,
+                              letterSpacing: -0.15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 3,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                '${service.game} · ${service.category}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: OriginColors.accent,
+                                  fontSize: 11.5,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (service.primaryCategory.isNotEmpty) ...[
+                                const Text(
+                                  '·',
+                                  style: TextStyle(
+                                    color: OriginColors.borderStrong,
+                                    fontSize: 11,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  service.primaryCategory,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: OriginColors.secondary,
+                                    fontSize: 11,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.local_fire_department_rounded,
+                                    size: 12,
+                                    color: OriginColors.gold,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '已售 ${service.soldCount ?? '—'}',
+                                    style: const TextStyle(
+                                      color: OriginColors.muted,
+                                      fontSize: 11,
+                                      height: 1.2,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          if (service.shortDescription.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              service.shortDescription,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: OriginColors.secondary,
+                                fontSize: 12,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                          if (service.tags.isNotEmpty) ...[
+                            const SizedBox(height: 7),
+                            Wrap(
+                              spacing: 5,
+                              runSpacing: 4,
+                              children: [
+                                for (final tag in service.tags.take(3))
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6.5,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0x0D0F172A),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style: const TextStyle(
+                                        color: OriginColors.secondary,
+                                        fontSize: 10,
+                                        height: 1.15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (trailingAction == null &&
+                              footerActions == null) ...[
+                            const SizedBox(height: 8),
+                            priceBlock,
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (trailingAction != null) ...[
+                  const SizedBox(height: 11),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: priceBlock),
+                      const SizedBox(width: 10),
+                      trailingAction!,
                     ],
                   ),
-                  if (footerActions != null) ...[
-                    const SizedBox(height: 9),
-                    const Divider(height: 1, color: OriginColors.divider),
-                    const SizedBox(height: 9),
-                    footerActions!,
-                  ],
+                ] else if (footerActions != null) ...[
+                  const SizedBox(height: 10),
+                  priceBlock,
+                  const SizedBox(height: 9),
+                  footerActions!,
                 ],
-              ),
+              ],
             ),
           ),
         ),

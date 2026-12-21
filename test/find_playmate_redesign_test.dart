@@ -907,6 +907,21 @@ void main() {
       find.byKey(const ValueKey('svc-lol-coaching')),
     );
     expect(serviceCard.height, lessThan(200));
+    final serviceCoverRect = tester.getRect(
+      find.byKey(const Key('service-cover-svc-lol-coaching')),
+    );
+    final serviceConsultRect = tester.getRect(
+      find.byKey(const Key('service-consult-svc-lol-coaching')),
+    );
+    final serviceOrderRect = tester.getRect(
+      find.byKey(const Key('service-order-svc-lol-coaching')),
+    );
+    expect(serviceCoverRect.width, greaterThanOrEqualTo(95));
+    expect(serviceCoverRect.height, greaterThanOrEqualTo(116));
+    expect(serviceConsultRect.left, greaterThan(serviceCoverRect.right));
+    expect(serviceOrderRect.left, greaterThan(serviceConsultRect.right));
+    expect(serviceConsultRect.top, closeTo(serviceOrderRect.top, 0.5));
+    expect(serviceOrderRect.bottom, lessThanOrEqualTo(serviceCoverRect.bottom + 2));
     expect(find.text('Apex 英雄战术陪练'), findsOneWidget);
     expect(find.text('Apex 英雄 · 战术陪练'), findsOneWidget);
 
