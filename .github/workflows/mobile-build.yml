@@ -29,6 +29,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/wrapper/gradle-wrapper.properties
+            pubspec.lock
+            .github/workflows/mobile-build.yml
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -62,7 +68,23 @@ jobs:
             signing=release
           fi
 
-          flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER"
+          build_android() {
+            local log="$RUNNER_TEMP/flutter-$1.log" delay status
+            for delay in 30 90 0; do
+              if flutter build "$1" --release --no-pub --build-number="$GITHUB_RUN_NUMBER" 2>&1 | tee "$log"; then
+                return 0
+              else
+                status=$?
+              fi
+              if [[ "$delay" == 0 ]] || ! grep -qiE 'status code 429|429 Too Many Requests' "$log"; then
+                return "$status"
+              fi
+              echo "::warning::HTTP 429 during $1 build. Retrying in ${delay}s."
+              sleep "$delay"
+            done
+          }
+
+          build_android apk
           mkdir -p dist/android
           cp build/app/outputs/flutter-apk/app-release.apk "dist/android/playmate-$signing.apk"
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
@@ -75,7 +97,7 @@ jobs:
           fi
 
           if [[ "$signing" == release ]]; then
-            flutter build appbundle --release --no-pub --build-number="$GITHUB_RUN_NUMBER"
+            build_android appbundle
             cp build/app/outputs/bundle/release/app-release.aab dist/android/playmate-release.aab
           fi
           echo "artifact=android-$signing" >> "$GITHUB_OUTPUT"
