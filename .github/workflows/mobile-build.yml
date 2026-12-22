@@ -176,6 +176,12 @@ jobs:
 
           with zipfile.ZipFile(sys.argv[1]) as ipa:
               info = plistlib.loads(ipa.read("Payload/Runner.app/Info.plist"))
+          # UIKit traps at launch without scene lifecycle adoption on iOS 27.
+          manifest = info.get("UIApplicationSceneManifest", {})
+          roles = manifest.get("UISceneConfigurations", {})
+          scenes = roles.get("UIWindowSceneSessionRoleApplication", [])
+          if not scenes or scenes[0].get("UISceneDelegateClassName") != "FlutterSceneDelegate" or scenes[0].get("UISceneStoryboardFile") != "Main":
+              sys.exit("::error::IPA is missing the FlutterSceneDelegate / Main launch configuration.")
           sdk = info["DTSDKName"]
           minimum = info["MinimumOSVersion"]
           print(f"IPA built with {sdk}, minimum iOS {minimum}")
