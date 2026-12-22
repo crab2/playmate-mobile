@@ -7,7 +7,7 @@ import '../core/api/api_error.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
-import '../widgets/black_hole_refresh.dart';
+import '../widgets/find_channel_refresh.dart';
 import '../widgets/companion_list_card.dart';
 import '../widgets/discovery_interactions.dart';
 import '../widgets/origin_ui.dart';
@@ -15,9 +15,14 @@ import '../widgets/twitch_discovery_ui.dart';
 import 'companion_detail_screen.dart';
 
 class CompanionsScreen extends StatefulWidget {
-  const CompanionsScreen({super.key, this.embedded = false});
+  const CompanionsScreen({
+    super.key,
+    this.embedded = false,
+    this.scrollToTopSignal,
+  });
 
   final bool embedded;
+  final Listenable? scrollToTopSignal;
 
   @override
   State<CompanionsScreen> createState() => _CompanionsScreenState();
@@ -53,9 +58,15 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
   bool loading = true;
   String? error;
 
+  void _handleScrollToTop() {
+    if (!mounted) return;
+    animateScrollControllerToTop(context, scrollController);
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.scrollToTopSignal?.addListener(_handleScrollToTop);
     scrollController.addListener(() {
       if (scrollController.position.extentAfter < 300 &&
           !loading &&
@@ -67,6 +78,15 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refresh();
     });
+  }
+
+  @override
+  void didUpdateWidget(CompanionsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollToTopSignal != widget.scrollToTopSignal) {
+      oldWidget.scrollToTopSignal?.removeListener(_handleScrollToTop);
+      widget.scrollToTopSignal?.addListener(_handleScrollToTop);
+    }
   }
 
   Future<void> _refresh() {
@@ -290,6 +310,7 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
 
   @override
   void dispose() {
+    widget.scrollToTopSignal?.removeListener(_handleScrollToTop);
     searchController.dispose();
     scrollController.dispose();
     debounce?.cancel();
@@ -532,9 +553,8 @@ class _CompanionsScreenState extends State<CompanionsScreen> {
       ],
     );
 
-    final content = BlackHolePullToRefresh(
-      accentColor: BlackHoleRefreshTones.companionAccent,
-      secondaryColor: BlackHoleRefreshTones.companionSecondary,
+    final content = FindChannelPullToRefresh(
+      channel: FindRefreshChannel.companions,
       onRefresh: _refresh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

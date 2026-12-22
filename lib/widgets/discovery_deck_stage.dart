@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/theme.dart';
-import 'black_hole_refresh.dart';
+import 'find_channel_refresh.dart';
 import 'discovery_interactions.dart';
 import 'origin_ui.dart';
 import 'service_consult_button.dart';
@@ -13,7 +13,7 @@ import 'twitch_discovery_ui.dart';
 
 /// 找陪玩列表与滑卡布局外壳：
 /// - 在滑卡模式（[fullScreenDeck] 为 `true`）下锁定当前视口高度，让标题、筛选条、3D 滑卡舞台与底栏操作区完整呈现在一整屏内；
-/// - 在清单或空/加载态下将顶部标题与筛选项固定在视口上方，下方列表区域独立滚动并保留黑洞下拉刷新手势体验。
+/// - 在清单或空/加载态下将顶部标题与筛选项固定在视口上方，下方列表区域独立滚动并保留频道专属下拉刷新手势体验。
 class DiscoveryDeckViewportShell extends StatelessWidget {
   const DiscoveryDeckViewportShell({
     super.key,
@@ -24,8 +24,7 @@ class DiscoveryDeckViewportShell extends StatelessWidget {
     required this.header,
     required this.deck,
     required this.bodySlivers,
-    this.refreshAccentColor = BlackHoleRefreshTones.supportAccent,
-    this.refreshSecondaryColor = BlackHoleRefreshTones.supportSecondary,
+    this.refreshChannel = FindRefreshChannel.services,
   });
 
   final Key scrollKey;
@@ -35,15 +34,13 @@ class DiscoveryDeckViewportShell extends StatelessWidget {
   final Widget header;
   final Widget deck;
   final List<Widget> bodySlivers;
-  final Color refreshAccentColor;
-  final Color refreshSecondaryColor;
+  final FindRefreshChannel refreshChannel;
 
   @override
   Widget build(BuildContext context) {
     if (!fullScreenDeck) {
-      return BlackHolePullToRefresh(
-        accentColor: refreshAccentColor,
-        secondaryColor: refreshSecondaryColor,
+      return FindChannelPullToRefresh(
+        channel: refreshChannel,
         onRefresh: onRefresh,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,9 +70,8 @@ class DiscoveryDeckViewportShell extends StatelessWidget {
             ? math.max(viewport.maxHeight, 480.0)
             : 620.0;
 
-        return BlackHolePullToRefresh(
-          accentColor: refreshAccentColor,
-          secondaryColor: refreshSecondaryColor,
+        return FindChannelPullToRefresh(
+          channel: refreshChannel,
           onRefresh: onRefresh,
           child: CustomScrollView(
             key: scrollKey,

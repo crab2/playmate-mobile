@@ -19,6 +19,7 @@ class HomeRankingDualRow extends StatelessWidget {
     required this.currencyName,
     required this.onOpenAce,
     required this.onOpenTycoon,
+    this.height,
   });
 
   final List<AceRankEntry> aceEntries;
@@ -26,6 +27,7 @@ class HomeRankingDualRow extends StatelessWidget {
   final String currencyName;
   final VoidCallback onOpenAce;
   final VoidCallback onOpenTycoon;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +36,13 @@ class HomeRankingDualRow extends StatelessWidget {
         final totalWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : 358.0;
-        final compact = totalWidth < 336;
-        final height = compact ? 106.0 : 116.0;
-        final gap = compact ? 8.0 : 10.0;
+        final narrow = totalWidth < 336;
+        final resolvedHeight = height ?? (narrow ? 106.0 : 116.0);
+        final compact = narrow || resolvedHeight < 108.0;
+        final gap = narrow ? 8.0 : 10.0;
 
         return SizedBox(
-          height: height,
+          height: resolvedHeight,
           width: totalWidth,
           child: Row(
             children: [
@@ -47,8 +50,9 @@ class HomeRankingDualRow extends StatelessWidget {
                 child: HomeAceRankingModule(
                   entries: aceEntries,
                   onOpenDetail: onOpenAce,
-                  height: height,
+                  height: resolvedHeight,
                   compact: compact,
+                  narrow: narrow,
                 ),
               ),
               SizedBox(width: gap),
@@ -57,8 +61,9 @@ class HomeRankingDualRow extends StatelessWidget {
                   entries: tycoonEntries,
                   currencyName: currencyName,
                   onOpenDetail: onOpenTycoon,
-                  height: height,
+                  height: resolvedHeight,
                   compact: compact,
+                  narrow: narrow,
                 ),
               ),
             ],
@@ -77,12 +82,14 @@ class HomeAceRankingModule extends StatelessWidget {
     required this.onOpenDetail,
     this.height = 116.0,
     this.compact = false,
+    this.narrow = false,
   });
 
   final List<AceRankEntry> entries;
   final VoidCallback onOpenDetail;
   final double height;
   final bool compact;
+  final bool narrow;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +112,7 @@ class HomeAceRankingModule extends StatelessWidget {
         emptyLabel: '榜单更新中…',
         luxuryGold: false,
         compact: compact,
+        narrow: narrow,
         onTap: onOpenDetail,
         slots: [
           for (final entry in top3)
@@ -129,6 +137,7 @@ class HomeTycoonRankingModule extends StatelessWidget {
     required this.onOpenDetail,
     this.height = 116.0,
     this.compact = false,
+    this.narrow = false,
   });
 
   final List<TycoonRankEntry> entries;
@@ -136,6 +145,7 @@ class HomeTycoonRankingModule extends StatelessWidget {
   final VoidCallback onOpenDetail;
   final double height;
   final bool compact;
+  final bool narrow;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +168,7 @@ class HomeTycoonRankingModule extends StatelessWidget {
         emptyLabel: '榜单更新中…',
         luxuryGold: true,
         compact: compact,
+        narrow: narrow,
         onTap: onOpenDetail,
         slots: [
           for (final entry in top3)
@@ -201,6 +212,7 @@ class _FlatBentoRankingCard extends StatelessWidget {
     required this.emptyLabel,
     required this.luxuryGold,
     required this.compact,
+    required this.narrow,
     required this.onTap,
     required this.slots,
   });
@@ -214,14 +226,29 @@ class _FlatBentoRankingCard extends StatelessWidget {
   final String emptyLabel;
   final bool luxuryGold;
   final bool compact;
+  final bool narrow;
   final VoidCallback onTap;
   final List<_BentoRankSlot> slots;
 
   @override
   Widget build(BuildContext context) {
-    final padX = compact ? 8.5 : 10.5;
-    final padTop = compact ? 7.5 : 9.0;
-    final padBottom = compact ? 7.0 : 8.5;
+    final tight = height < 96.0;
+    final padX = narrow ? 8.5 : (compact ? 9.5 : 10.5);
+    final padTop = tight ? 5.5 : (compact ? 7.0 : 9.0);
+    final padBottom = tight ? 5.0 : (compact ? 6.5 : 8.5);
+    final titleFontSize = tight ? 13.5 : (compact ? 15.0 : 17.0);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
+    final reservedForTitleAndName =
+        padTop +
+        padBottom +
+        titleFontSize * 1.15 * textScale +
+        (tight ? 18.0 : 22.0) * textScale;
+    final maxVerticalAvatar = (height - reservedForTitleAndName).clamp(
+      26.0,
+      41.0,
+    );
+    final maxHorizontalAvatar = narrow ? 35.0 : 41.0;
+    final avatarSize = math.min(maxVerticalAvatar, maxHorizontalAvatar);
 
     return SizedBox(
       height: height,
@@ -298,7 +325,8 @@ class _FlatBentoRankingCard extends StatelessWidget {
                                   child: _StickerSlantedTitle(
                                     title: title,
                                     strokeColor: titleStrokeColor,
-                                    compact: compact,
+                                    fontSize: titleFontSize,
+                                    compact: compact || tight,
                                   ),
                                 ),
                               ),
@@ -314,7 +342,10 @@ class _FlatBentoRankingCard extends StatelessWidget {
                             slots: slots,
                             emptyLabel: emptyLabel,
                             luxuryGold: luxuryGold,
-                            compact: compact,
+                            compact: compact || tight,
+                            narrow: narrow,
+                            tight: tight,
+                            avatarSize: avatarSize,
                           ),
                         ],
                       ),
@@ -369,17 +400,17 @@ class _StickerSlantedTitle extends StatelessWidget {
   const _StickerSlantedTitle({
     required this.title,
     required this.strokeColor,
+    required this.fontSize,
     required this.compact,
   });
 
   final String title;
   final Color strokeColor;
+  final double fontSize;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final fontSize = compact ? 15.0 : 17.0;
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -500,18 +531,24 @@ class _Top3SquareShowcaseRow extends StatelessWidget {
     required this.emptyLabel,
     required this.luxuryGold,
     required this.compact,
+    required this.narrow,
+    required this.tight,
+    required this.avatarSize,
   });
 
   final List<_BentoRankSlot> slots;
   final String emptyLabel;
   final bool luxuryGold;
   final bool compact;
+  final bool narrow;
+  final bool tight;
+  final double avatarSize;
 
   @override
   Widget build(BuildContext context) {
     if (slots.isEmpty) {
       return SizedBox(
-        height: compact ? 52 : 58,
+        height: avatarSize + (tight ? 12 : 16),
         child: Center(
           child: Text(
             emptyLabel,
@@ -525,13 +562,11 @@ class _Top3SquareShowcaseRow extends StatelessWidget {
       );
     }
 
-    final avatarSize = compact ? 35.0 : 41.0;
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         for (var i = 0; i < slots.length; i++) ...[
-          if (i > 0) SizedBox(width: compact ? 4 : 6),
+          if (i > 0) SizedBox(width: narrow ? 4 : (compact ? 5 : 6)),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -542,7 +577,7 @@ class _Top3SquareShowcaseRow extends StatelessWidget {
                   luxuryGold: luxuryGold,
                   compact: compact,
                 ),
-                SizedBox(height: compact ? 3.5 : 4.5),
+                SizedBox(height: tight ? 2.5 : (compact ? 3.5 : 4.5)),
                 Text(
                   slots[i].name,
                   maxLines: 1,
@@ -550,7 +585,7 @@ class _Top3SquareShowcaseRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: compact ? 9.2 : 10.2,
+                    fontSize: tight ? 8.8 : (compact ? 9.4 : 10.2),
                     height: 1.12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -579,9 +614,10 @@ class _CrownedSquareAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = compact ? 9.0 : 10.5;
-    final crownW = compact ? 15.0 : 17.5;
-    final crownH = compact ? 12.5 : 14.5;
+    final scale = (size / 41.0).clamp(0.68, 1.0);
+    final radius = (10.5 * scale).clamp(7.0, 10.5);
+    final crownW = (17.5 * scale).clamp(12.5, 17.5);
+    final crownH = (14.5 * scale).clamp(10.5, 14.5);
 
     return Stack(
       clipBehavior: Clip.none,
@@ -595,8 +631,8 @@ class _CrownedSquareAvatar extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: compact ? -6.0 : -7.0,
-          right: compact ? -4.5 : -5.5,
+          top: (-7.0 * scale).clamp(-7.0, -4.5),
+          right: (-5.5 * scale).clamp(-5.5, -3.5),
           child: Transform.rotate(
             angle: 0.28,
             child: SizedBox(
@@ -612,7 +648,7 @@ class _CrownedSquareAvatar extends StatelessWidget {
                       color: slot.rank == 2
                           ? const Color(0xFF334155)
                           : const Color(0xFF78350F),
-                      fontSize: compact ? 7.2 : 8.2,
+                      fontSize: (8.2 * scale).clamp(6.4, 8.2),
                       height: 1.0,
                       fontWeight: FontWeight.w900,
                       fontFeatures: const [FontFeature.tabularFigures()],

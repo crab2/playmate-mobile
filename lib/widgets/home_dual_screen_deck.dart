@@ -513,10 +513,11 @@ class HomeDualScreenDeckState extends State<HomeDualScreenDeck>
     } else if (notification is ScrollEndNotification &&
         _nestedOverscroll.abs() > 0) {
       final accumulated = _nestedOverscroll;
+      final velocity = notification.dragDetails?.primaryVelocity ?? 0;
       _nestedOverscroll = 0;
-      if (_displayedIndex == 0 && accumulated < -44) {
+      if (_displayedIndex == 0 && (accumulated < -44 || velocity < -260)) {
         _requestScreenSwitch(1, viaSwipeOrHud: true);
-      } else if (_displayedIndex == 1 && accumulated > 44) {
+      } else if (_displayedIndex == 1 && (accumulated > 44 || velocity > 260)) {
         _requestScreenSwitch(0);
       } else {
         _snapBackOrReset();

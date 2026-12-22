@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../core/models.dart';
@@ -21,8 +23,30 @@ abstract final class TwitchDiscoveryColors {
   static const liveRed = OriginColors.hot;
   static const liveHot = OriginColors.hot;
   static const supportMint = OriginColors.info;
+  static const supportHighlight = Color(0xFF2DD4BF);
   static const serviceLime = OriginColors.accent;
+  static const serviceHighlight = OriginColors.signal;
   static const companionViolet = violetText;
+  static const companionHighlight = Color(0xFFC4B5FD);
+}
+
+/// Smoothly returns a channel scroll view to the top when its active tab is tapped again.
+void animateScrollControllerToTop(
+  BuildContext context,
+  ScrollController controller,
+) {
+  if (!controller.hasClients) return;
+  final position = controller.position;
+  if (position.pixels <= 0.5) return;
+  if (MediaQuery.disableAnimationsOf(context)) {
+    controller.jumpTo(0);
+    return;
+  }
+  controller.animateTo(
+    0,
+    duration: const Duration(milliseconds: 280),
+    curve: Curves.easeOutCubic,
+  );
 }
 
 /// Descriptor for one top-level channel in [TwitchChannelSwitcher].
@@ -34,6 +58,8 @@ class TwitchChannelItem<T> {
     required this.subtitle,
     required this.icon,
     required this.accent,
+    this.highlightColor,
+    this.badgeText,
     this.showLiveDot = false,
   });
 
@@ -43,10 +69,17 @@ class TwitchChannelItem<T> {
   final String subtitle;
   final IconData icon;
   final Color accent;
+  final Color? highlightColor;
+  final String? badgeText;
   final bool showLiveDot;
+
+  Color get effectiveHighlight =>
+      highlightColor ?? Color.lerp(accent, Colors.white, 0.42)!;
 }
 
-/// Prominent Twitch-inspired top channel switcher with real-time gliding indicator.
+/// Clean, non-button left-aligned top channel TabBar with Origin Club Scheme A
+/// decorative accents (slanted highlighter stroke, 4-point star spark, and
+/// elastic slanted energy indicator) synchronized frame-by-frame with [PageView].
 class TwitchChannelSwitcher<T> extends StatelessWidget {
   const TwitchChannelSwitcher({
     super.key,
@@ -54,12 +87,14 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
     required this.selected,
     required this.pageProgress,
     required this.onSelect,
+    this.onReselect,
   });
 
   final List<TwitchChannelItem<T>> items;
   final T selected;
   final Listenable pageProgress;
   final ValueChanged<T> onSelect;
+  final ValueChanged<T>? onReselect;
 
   double _currentPage(int selectedIndex) {
     if (pageProgress case final PageController controller) {
@@ -72,6 +107,7 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
     final selectedIndex = items.indexWhere((item) => item.value == selected);
     final safeIndex = selectedIndex < 0 ? 0 : selectedIndex;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
@@ -79,7 +115,9 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
     return AnimatedBuilder(
       animation: pageProgress,
       builder: (context, _) {
-        final rawPage = _currentPage(safeIndex);
+        final rawPage = disableAnimations
+            ? safeIndex.toDouble()
+            : _currentPage(safeIndex);
         final clamped = rawPage.clamp(0.0, (items.length - 1).toDouble());
         final lower = clamped.floor();
         final upper = clamped.ceil();
@@ -87,273 +125,574 @@ class TwitchChannelSwitcher<T> extends StatelessWidget {
         final activeAccent =
             Color.lerp(items[lower].accent, items[upper].accent, t) ??
             items[safeIndex].accent;
+        final activeHighlight =
+            Color.lerp(
+              items[lower].effectiveHighlight,
+              items[upper].effectiveHighlight,
+              t,
+            ) ??
+            items[safeIndex].effectiveHighlight;
 
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(
-                items.length <= 1
-                    ? 0
-                    : -0.68 + (clamped / (items.length - 1)) * 1.36,
-                -0.9,
-              ),
-              radius: 1.5,
-              colors: [
-                Color.alphaBlend(
-                  activeAccent.withValues(alpha: .08),
-                  OriginColors.surface,
-                ),
-                OriginColors.surface,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _LeftAlignedChannelStrip(
+              progress: clamped,
+              activeAccent: activeAccent,
+              activeHighlight: activeHighlight,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  _OriginChannelTab<T>(
+                    item: items[i],
+                    selected: items[i].value == selected,
+                    activeWeight: (1.0 - (clamped - i).abs()).clamp(0.0, 1.0),
+                    onTap: () {
+                      if (items[i].value == selected) {
+                        onReselect?.call(items[i].value);
+                      } else {
+                        onSelect(items[i].value);
+                      }
+                    },
+                  ),
               ],
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        for (var i = 0; i < items.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: _ChannelPlate<T>(
-                              item: items[i],
-                              active: items[i].value == selected,
-                              disableAnimations: disableAnimations,
-                              onTap: () => onSelect(items[i].value),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    _GlidingChannelIndicator(
-                      count: items.length,
-                      progress: clamped,
-                      color: activeAccent,
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: OriginColors.border,
-              ),
-            ],
-          ),
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: OriginColors.border,
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _ChannelPlate<T> extends StatelessWidget {
-  const _ChannelPlate({
+class _OriginChannelTab<T> extends StatelessWidget {
+  const _OriginChannelTab({
     required this.item,
-    required this.active,
-    required this.disableAnimations,
+    required this.selected,
+    required this.activeWeight,
     required this.onTap,
   });
 
   final TwitchChannelItem<T> item;
-  final bool active;
-  final bool disableAnimations;
+  final bool selected;
+  final double activeWeight;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final duration = disableAnimations
-        ? Duration.zero
-        : const Duration(milliseconds: 200);
     final accent = item.accent;
+    final highlight = item.effectiveHighlight;
+    final hasBadgeText = item.badgeText != null && item.badgeText!.isNotEmpty;
+    final hasRightMeta = hasBadgeText || item.showLiveDot;
+    final textColor =
+        Color.lerp(OriginColors.muted, OriginColors.text, activeWeight) ??
+        OriginColors.text;
+    final badgeColor =
+        Color.lerp(const Color(0xFF94A3B8), accent, activeWeight) ?? accent;
+    final dotColor =
+        Color.lerp(OriginColors.hotDot, accent, activeWeight) ?? accent;
+    final fontSize = lerpDouble(15.0, 18.0, activeWeight)!;
+    final fontWeight = activeWeight >= 0.45 ? FontWeight.w900 : FontWeight.w600;
+    final brushAlpha = highlight == OriginColors.signal ? 0.62 : 0.40;
 
     return Semantics(
       button: true,
-      selected: active,
+      selected: selected,
       label: '${item.label}，${item.subtitle}',
-      child: TactilePressScale(
-        pressedScale: 0.95,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: item.buttonKey,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onTap();
-            },
-            borderRadius: BorderRadius.circular(14),
-            child: AnimatedContainer(
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: active
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color.alphaBlend(
-                          accent.withValues(alpha: .10),
-                          OriginColors.surface,
-                        ),
-                        OriginColors.surface,
-                      ],
-                    )
-                  : null,
-              color: active ? null : OriginColors.bg,
-              border: Border.all(
-                color: active
-                    ? accent.withValues(alpha: .46)
-                    : OriginColors.border,
-                width: active ? 1.3 : 1.0,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: item.buttonKey,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(12),
+          splashColor: accent.withValues(alpha: 0.08),
+          highlightColor: accent.withValues(alpha: 0.04),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 52, minHeight: 48),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                10,
+                0,
+                hasRightMeta ? 8 : 10,
+                2,
               ),
-              boxShadow: active
-                  ? [
-                      BoxShadow(
-                        color: accent.withValues(alpha: .12),
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Invisible sizing anchor prevents horizontal jitter during swipe.
+                      ExcludeSemantics(
+                        child: Opacity(
+                          opacity: 0,
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              height: 1.15,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
                       ),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: 16,
-                      color: active ? accent : OriginColors.muted,
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
+                      if (activeWeight > 0.01)
+                        Positioned(
+                          left: 2,
+                          right: -3,
+                          bottom: 1,
+                          height: 8,
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _SlantedBrushPainter(
+                                color: highlight.withValues(
+                                  alpha: brushAlpha * activeWeight,
+                                ),
+                                progress: activeWeight,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (activeWeight > 0.01)
+                        Positioned(
+                          top: -5,
+                          left: -11,
+                          width: 13,
+                          height: 13,
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _OriginStarSparkPainter(
+                                accent: accent,
+                                highlight: highlight,
+                                weight: activeWeight,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Text(
                         item.label,
                         maxLines: 1,
+                        softWrap: false,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: active
-                              ? OriginColors.text
-                              : OriginColors.secondary,
-                          fontSize: 15.5,
+                          color: textColor,
+                          fontSize: fontSize,
                           height: 1.15,
-                          fontWeight: active
-                              ? FontWeight.w900
-                              : FontWeight.w800,
-                          letterSpacing: 0.1,
+                          fontWeight: fontWeight,
+                          letterSpacing: -0.2,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (item.showLiveDot) ...[
-                      Container(
-                        width: 5.5,
-                        height: 5.5,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? accent
-                              : TwitchDiscoveryColors.liveHot,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
                     ],
-                    Flexible(
-                      child: Text(
-                        item.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: active ? accent : OriginColors.muted,
-                          fontSize: 10.5,
-                          height: 1.1,
-                          fontWeight: active
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                  ),
+                  if (hasRightMeta) ...[
+                    const SizedBox(width: 3),
+                    Transform.translate(
+                      offset: const Offset(0, -4.5),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (item.showLiveDot)
+                            SizedBox(
+                              width: hasBadgeText ? 6 : 9,
+                              height: hasBadgeText ? 6 : 9,
+                              child: Center(
+                                child: Container(
+                                  width: hasBadgeText ? 5.5 : 9,
+                                  height: hasBadgeText ? 5.5 : 9,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: hasBadgeText
+                                        ? Colors.transparent
+                                        : accent.withValues(
+                                            alpha: 0.22 * activeWeight,
+                                          ),
+                                  ),
+                                  child: Container(
+                                    width: 5.5,
+                                    height: 5.5,
+                                    decoration: BoxDecoration(
+                                      color: dotColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (item.showLiveDot && hasBadgeText)
+                            const SizedBox(width: 2.5),
+                          if (hasBadgeText)
+                            Text(
+                              item.badgeText!,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                color: badgeColor,
+                                fontSize: 11,
+                                height: 1.0,
+                                fontWeight: activeWeight >= 0.45
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
 }
 
-class _GlidingChannelIndicator extends StatelessWidget {
-  const _GlidingChannelIndicator({
-    required this.count,
-    required this.progress,
+class _SlantedBrushPainter extends CustomPainter {
+  const _SlantedBrushPainter({
     required this.color,
+    required this.progress,
   });
 
-  final int count;
-  final double progress;
   final Color color;
+  final double progress;
 
   @override
-  Widget build(BuildContext context) {
-    if (count <= 0) return const SizedBox(height: 3);
-    const gap = 8.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final totalWidth = constraints.maxWidth;
-        final itemWidth = (totalWidth - (gap * (count - 1))) / count;
-        final barWidth = (itemWidth * 0.44).clamp(32.0, 52.0);
-        final leftCenter = itemWidth / 2;
-        final stride = itemWidth + gap;
-        final centerX = lerpDouble(
-          leftCenter,
-          leftCenter + stride * (count - 1),
-          count == 1 ? 0 : progress / (count - 1),
-        )!;
-        final left = (centerX - barWidth / 2).clamp(0.0, totalWidth - barWidth);
+  void paint(Canvas canvas, Size size) {
+    final t = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
+    final width = size.width * lerpDouble(0.18, 1.0, t)!;
+    if (width <= 0.5 || size.height <= 0.5) return;
 
-        return SizedBox(
-          height: 3,
-          width: double.infinity,
-          child: Stack(
-            children: [
-              Positioned(
-                left: left,
-                top: 0,
-                width: barWidth,
-                height: 2.5,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    canvas.save();
+    canvas.translate(size.width * 0.5, size.height * 0.5);
+    canvas.skew(-0.28, 0);
+    final rect = Rect.fromCenter(
+      center: Offset.zero,
+      width: width,
+      height: size.height,
     );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(size.height * 0.5)),
+      Paint()..color = color,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SlantedBrushPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.progress != progress;
+}
+
+class _OriginStarSparkPainter extends CustomPainter {
+  const _OriginStarSparkPainter({
+    required this.accent,
+    required this.highlight,
+    required this.weight,
+  });
+
+  final Color accent;
+  final Color highlight;
+  final double weight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = Curves.easeOutCubic.transform(weight.clamp(0.0, 1.0));
+    if (t <= 0.01) return;
+
+    final scale = lerpDouble(0.24, 1.0, t)!;
+    final rotation = lerpDouble(-0.48, 0.0, t)!;
+    final center = Offset(size.width * 0.56, size.height * 0.50);
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(rotation);
+    canvas.scale(scale, scale);
+
+    // Concave 4-point sparkle star in channel accent.
+    final outer = size.width * 0.40;
+    final inner = size.width * 0.125;
+    final star = Path()
+      ..moveTo(0, -outer)
+      ..quadraticBezierTo(inner * 0.45, -inner * 0.45, outer, 0)
+      ..quadraticBezierTo(inner * 0.45, inner * 0.45, 0, outer)
+      ..quadraticBezierTo(-inner * 0.45, inner * 0.45, -outer, 0)
+      ..quadraticBezierTo(-inner * 0.45, -inner * 0.45, 0, -outer)
+      ..close();
+    canvas.drawPath(
+      star,
+      Paint()..color = accent.withValues(alpha: t),
+    );
+
+    // Tiny companion satellite spark dot in upper-left.
+    final dotCenter = Offset(-size.width * 0.34, -size.height * 0.28);
+    canvas.drawCircle(
+      dotCenter,
+      1.55,
+      Paint()..color = highlight.withValues(alpha: t),
+    );
+    canvas.drawCircle(
+      dotCenter,
+      1.55,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.65
+        ..color = accent.withValues(alpha: 0.55 * t),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _OriginStarSparkPainter oldDelegate) =>
+      oldDelegate.accent != accent ||
+      oldDelegate.highlight != highlight ||
+      oldDelegate.weight != weight;
+}
+
+class _ChannelStripParentData extends ContainerBoxParentData<RenderBox> {}
+
+/// Single-pass left-aligned channel strip that lays out compact tabs from the
+/// left edge and paints both the gliding atmosphere wash and the slanted
+/// elastic energy bar directly aligned to each laid-out tab's exact center.
+class _LeftAlignedChannelStrip extends MultiChildRenderObjectWidget {
+  const _LeftAlignedChannelStrip({
+    required this.progress,
+    required this.activeAccent,
+    required this.activeHighlight,
+    required super.children,
+  });
+
+  final double progress;
+  final Color activeAccent;
+  final Color activeHighlight;
+
+  @override
+  _RenderLeftAlignedChannelStrip createRenderObject(BuildContext context) {
+    return _RenderLeftAlignedChannelStrip(
+      progress: progress,
+      activeAccent: activeAccent,
+      activeHighlight: activeHighlight,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLeftAlignedChannelStrip renderObject,
+  ) {
+    renderObject
+      ..progress = progress
+      ..activeAccent = activeAccent
+      ..activeHighlight = activeHighlight;
+  }
+}
+
+class _RenderLeftAlignedChannelStrip extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _ChannelStripParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _ChannelStripParentData> {
+  _RenderLeftAlignedChannelStrip({
+    required double progress,
+    required Color activeAccent,
+    required Color activeHighlight,
+  }) : _progress = progress,
+       _activeAccent = activeAccent,
+       _activeHighlight = activeHighlight;
+
+  static const double _barHeight = 50.0;
+  static const double _horizontalPadding = 8.0;
+  static const double _defaultGap = 6.0;
+
+  double _progress;
+  Color _activeAccent;
+  Color _activeHighlight;
+  List<double> _childCenters = const [];
+
+  set progress(double value) {
+    if (_progress == value) return;
+    _progress = value;
+    markNeedsPaint();
+  }
+
+  set activeAccent(Color value) {
+    if (_activeAccent == value) return;
+    _activeAccent = value;
+    markNeedsPaint();
+  }
+
+  set activeHighlight(Color value) {
+    if (_activeHighlight == value) return;
+    _activeHighlight = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ChannelStripParentData) {
+      child.parentData = _ChannelStripParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _barHeight;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _barHeight;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : constraints.minWidth;
+    return constraints.constrain(Size(width, _barHeight));
+  }
+
+  @override
+  void performLayout() {
+    final maxWidth = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : 360.0;
+    final availableWidth = math.max(0.0, maxWidth - _horizontalPadding * 2);
+    final children = getChildrenAsList();
+
+    final naturalConstraints = BoxConstraints(
+      minHeight: 48,
+      maxHeight: _barHeight,
+      maxWidth: availableWidth,
+    );
+
+    var naturalTotalWidth = 0.0;
+    for (final child in children) {
+      child.layout(naturalConstraints, parentUsesSize: true);
+      naturalTotalWidth += child.size.width;
+    }
+
+    final count = children.length;
+    var gap = count > 1 ? _defaultGap : 0.0;
+    if (count > 1 &&
+        naturalTotalWidth + gap * (count - 1) > availableWidth) {
+      gap = math.max(
+        0.0,
+        (availableWidth - naturalTotalWidth) / (count - 1),
+      );
+    }
+
+    // Extreme narrow / huge text scale fallback: cap child width proportionally so zero overflow occurs.
+    if (count > 0 && naturalTotalWidth > availableWidth && availableWidth > 0) {
+      final scale = availableWidth / naturalTotalWidth;
+      for (final child in children) {
+        child.layout(
+          BoxConstraints(
+            minHeight: 48,
+            maxHeight: _barHeight,
+            maxWidth: math.max(1.0, child.size.width * scale),
+          ),
+          parentUsesSize: true,
+        );
+      }
+      gap = 0.0;
+    }
+
+    final centers = <double>[];
+    var dx = _horizontalPadding;
+    for (final child in children) {
+      final parentData = child.parentData! as _ChannelStripParentData;
+      final dy = (_barHeight - child.size.height) * 0.5;
+      parentData.offset = Offset(dx, dy);
+      centers.add(dx + child.size.width * 0.5);
+      dx += child.size.width + gap;
+    }
+    _childCenters = centers;
+
+    size = constraints.constrain(Size(maxWidth, _barHeight));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final canvas = context.canvas;
+    final bounds = offset & size;
+
+    // Base crisp white surface.
+    canvas.drawRect(bounds, Paint()..color = OriginColors.surface);
+
+    final count = _childCenters.length;
+    if (count == 0) return;
+
+    final clamped = _progress.clamp(0.0, (count - 1).toDouble());
+    final lower = clamped.floor();
+    final upper = clamped.ceil();
+    final t = clamped - lower;
+    final centerX =
+        offset.dx + lerpDouble(_childCenters[lower], _childCenters[upper], t)!;
+
+    // 1. Subtle radial daylight atmosphere wash following active left-aligned tab.
+    const washRadius = 136.0;
+    final washOrigin = Offset(centerX, offset.dy);
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = RadialGradient(
+          center: Alignment.topCenter,
+          radius: 1.0,
+          colors: [
+            _activeHighlight.withValues(alpha: 0.14),
+            _activeAccent.withValues(alpha: 0.035),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.52, 1.0],
+        ).createShader(Rect.fromCircle(center: washOrigin, radius: washRadius)),
+    );
+
+    // 2. Paint left-aligned channel tabs.
+    defaultPaint(context, offset);
+
+    // 3. Paint slanted dual-color gliding energy indicator with elastic mid-swipe stretch.
+    final stretch = math.sin(t * math.pi);
+    final barWidth = 26.0 + stretch * 22.0;
+    const barHeight = 3.5;
+    final barCenterY = offset.dy + size.height - 2.0 - barHeight * 0.5;
+
+    canvas.save();
+    canvas.translate(centerX, barCenterY);
+    canvas.skew(-0.30, 0);
+    final barRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: barWidth,
+      height: barHeight,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        barRect,
+        const Radius.circular(barHeight * 0.5),
+      ),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [_activeHighlight, _activeAccent],
+        ).createShader(barRect),
+    );
+    canvas.restore();
   }
 }
 

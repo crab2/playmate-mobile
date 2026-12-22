@@ -11,7 +11,7 @@ import 'identity_screen.dart';
 import '../core/theme.dart';
 import '../features/reception/reception_repository.dart';
 import '../features/reception/reception_state.dart';
-import '../widgets/black_hole_refresh.dart';
+import '../widgets/find_channel_refresh.dart';
 import '../widgets/discovery_interactions.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/support_agent_card.dart';
@@ -27,11 +27,13 @@ class SupportScreen extends StatelessWidget {
     this.embedded = false,
     this.onBrowseServices,
     this.random,
+    this.scrollToTopSignal,
   });
 
   final bool embedded;
   final VoidCallback? onBrowseServices;
   final math.Random? random;
+  final Listenable? scrollToTopSignal;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,7 @@ class SupportScreen extends StatelessWidget {
         embedded: embedded,
         onBrowseServices: onBrowseServices,
         random: random,
+        scrollToTopSignal: scrollToTopSignal,
       ),
     );
     if (embedded) return body;
@@ -62,18 +65,21 @@ class _SupportLobby extends StatefulWidget {
     required this.embedded,
     this.onBrowseServices,
     this.random,
+    this.scrollToTopSignal,
   });
 
   final ClubState state;
   final bool embedded;
   final VoidCallback? onBrowseServices;
   final math.Random? random;
+  final Listenable? scrollToTopSignal;
 
   @override
   State<_SupportLobby> createState() => _SupportLobbyState();
 }
 
 class _SupportLobbyState extends State<_SupportLobby> {
+  final ScrollController _scrollController = ScrollController();
   int page = 1;
   int _revealEpoch = 0;
   bool busy = false;
@@ -87,6 +93,33 @@ class _SupportLobbyState extends State<_SupportLobby> {
   String _selectedScene = SupportGuidedMatcher.scenes.first;
   final Set<String> _selectedPrefs = <String>{};
   int _glintToken = 0;
+
+  void _handleScrollToTop() {
+    if (!mounted) return;
+    animateScrollControllerToTop(context, _scrollController);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollToTopSignal?.addListener(_handleScrollToTop);
+  }
+
+  @override
+  void didUpdateWidget(_SupportLobby oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollToTopSignal != widget.scrollToTopSignal) {
+      oldWidget.scrollToTopSignal?.removeListener(_handleScrollToTop);
+      widget.scrollToTopSignal?.addListener(_handleScrollToTop);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollToTopSignal?.removeListener(_handleScrollToTop);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<ActiveReception?> _current() async =>
       widget.state.reception?.current();
@@ -320,12 +353,12 @@ class _SupportLobbyState extends State<_SupportLobby> {
         final agents = dirSnapshot.data?.list ?? const <SupportAgent>[];
         final hasAvailableSeat = agents.any((item) => item.canContact);
 
-        return BlackHolePullToRefresh(
-          accentColor: BlackHoleRefreshTones.supportAccent,
-          secondaryColor: BlackHoleRefreshTones.supportSecondary,
+        return FindChannelPullToRefresh(
+          channel: FindRefreshChannel.support,
           onRefresh: _pullRefresh,
           child: CustomScrollView(
             key: const PageStorageKey('support-scroll'),
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(
               parent: ClampingScrollPhysics(),
             ),

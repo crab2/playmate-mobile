@@ -162,9 +162,9 @@ class HomeServiceCoverCard extends StatelessWidget {
                         color: OriginColors.surface,
                         padding: EdgeInsets.fromLTRB(
                           compact ? 9 : 11,
-                          compact ? 6 : 7.5,
+                          compact ? 5.5 : 7.5,
                           compact ? 9 : 11,
-                          compact ? 7 : 8.5,
+                          compact ? 6.5 : 8.5,
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,

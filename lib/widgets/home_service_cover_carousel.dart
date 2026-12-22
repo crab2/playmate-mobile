@@ -38,6 +38,7 @@ class HomeServiceCoverCarousel extends StatefulWidget {
     required this.currencyName,
     required this.onTapService,
     this.cardHeight = 152,
+    this.dotsGap,
     this.compact = false,
     this.autoPlayActive = true,
     this.autoPlayInterval = const Duration(milliseconds: 4200),
@@ -47,6 +48,7 @@ class HomeServiceCoverCarousel extends StatefulWidget {
   final String currencyName;
   final ValueChanged<ClubService> onTapService;
   final double cardHeight;
+  final double? dotsGap;
   final bool compact;
   final bool autoPlayActive;
   final Duration autoPlayInterval;
@@ -342,7 +344,7 @@ class _HomeServiceCoverCarouselState extends State<HomeServiceCoverCarousel>
           },
         ),
         if (_items.length > 1) ...[
-          SizedBox(height: widget.compact ? 5 : 6),
+          SizedBox(height: widget.dotsGap ?? (widget.compact ? 5 : 6)),
           _CarouselDotsIndicator(
             count: _items.length,
             activeIndex: active,

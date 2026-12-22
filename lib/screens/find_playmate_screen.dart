@@ -45,6 +45,9 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
   late final PageController _pageController = PageController(
     initialPage: widget.method.index,
   );
+  late final Map<FindMethod, ValueNotifier<int>> _scrollToTopSignals = {
+    for (final method in FindMethod.values) method: ValueNotifier<int>(0),
+  };
   FindMethod? _swipeTarget;
 
   @override
@@ -72,6 +75,9 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
   @override
   void dispose() {
     _pageController.dispose();
+    for (final signal in _scrollToTopSignals.values) {
+      signal.dispose();
+    }
     super.dispose();
   }
 
@@ -88,6 +94,7 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
         subtitle: '在线接待',
         icon: Icons.headset_mic_rounded,
         accent: TwitchDiscoveryColors.supportMint,
+        highlightColor: TwitchDiscoveryColors.supportHighlight,
         showLiveDot: true,
       ),
       TwitchChannelItem(
@@ -97,6 +104,8 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
         subtitle: serviceCount > 0 ? '$serviceCount 项精选' : '严选服务',
         icon: Icons.grid_view_rounded,
         accent: TwitchDiscoveryColors.serviceLime,
+        highlightColor: TwitchDiscoveryColors.serviceHighlight,
+        badgeText: serviceCount > 0 ? '$serviceCount' : null,
       ),
       TwitchChannelItem(
         value: FindMethod.companions,
@@ -105,6 +114,8 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
         subtitle: onlineCount > 0 ? '$onlineCount 人可约' : '陪玩大厅',
         icon: Icons.sports_esports_rounded,
         accent: TwitchDiscoveryColors.companionViolet,
+        highlightColor: TwitchDiscoveryColors.companionHighlight,
+        badgeText: onlineCount > 0 ? '$onlineCount' : null,
         showLiveDot: onlineCount > 0,
       ),
     ];
@@ -115,14 +126,19 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
       FindMethod.support => SupportScreen(
         embedded: true,
         onBrowseServices: () => widget.onSelect(FindMethod.services),
+        scrollToTopSignal: _scrollToTopSignals[FindMethod.support],
       ),
       FindMethod.services => ServicesScreen(
         key: ValueKey(widget.catalogEntry),
         initialTags: widget.serviceTags,
         initialCategoryKeyword: widget.serviceCategoryKeyword,
         embedded: true,
+        scrollToTopSignal: _scrollToTopSignals[FindMethod.services],
       ),
-      FindMethod.companions => const CompanionsScreen(embedded: true),
+      FindMethod.companions => CompanionsScreen(
+        embedded: true,
+        scrollToTopSignal: _scrollToTopSignals[FindMethod.companions],
+      ),
     };
     return _KeepAliveChannelPage(key: ValueKey(method), child: child);
   }
@@ -200,6 +216,10 @@ class _FindPlaymateScreenState extends State<FindPlaymateScreen> {
               onSelect: (method) {
                 if (method == widget.method) return;
                 widget.onSelect(method);
+              },
+              onReselect: (method) {
+                final signal = _scrollToTopSignals[method];
+                if (signal != null) signal.value++;
               },
             ),
           ),

@@ -13,7 +13,8 @@ import 'package:origin_club/screens/service_detail_screen.dart';
 import 'package:origin_club/screens/services_screen.dart';
 import 'package:origin_club/screens/support_chat_screen.dart';
 import 'package:origin_club/screens/support_screen.dart';
-import 'package:origin_club/widgets/black_hole_refresh.dart';
+import 'package:origin_club/widgets/find_channel_refresh.dart';
+import 'package:origin_club/widgets/find_channel_refresh_painter.dart';
 import 'package:origin_club/widgets/twitch_discovery_ui.dart';
 import 'support/checkout_fixture.dart';
 import 'support/companion_fixture.dart';
@@ -60,9 +61,30 @@ void main() {
     expect(servicesTab, findsOneWidget);
     expect(companionsTab, findsOneWidget);
 
-    expect(find.text('在线接待'), findsOneWidget);
-    expect(find.text('3 项精选'), findsOneWidget);
-    expect(find.text('6 人可约'), findsOneWidget);
+    // 单行角标样式：去按钮化、不再渲染双行副标文案，服务与陪玩保留数字角标
+    expect(find.text('在线接待'), findsNothing);
+    expect(find.text('3 项精选'), findsNothing);
+    expect(find.text('6 人可约'), findsNothing);
+    expect(
+      find.descendant(of: servicesTab, matching: find.text('3')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: companionsTab, matching: find.text('6')),
+      findsOneWidget,
+    );
+
+    // 左对齐紧凑排布且高度精简、触控热区均不小于 48x48
+    final switcherRect = tester.getRect(
+      find.byType(TwitchChannelSwitcher<FindMethod>),
+    );
+    final supportRect = tester.getRect(supportTab);
+    final servicesRect = tester.getRect(servicesTab);
+    final companionsRect = tester.getRect(companionsTab);
+    expect(switcherRect.height, lessThanOrEqualTo(54));
+    expect(supportRect.left, lessThan(servicesRect.left));
+    expect(servicesRect.left, lessThan(companionsRect.left));
+    expect(companionsRect.right, lessThan(switcherRect.right - 60));
 
     for (final tab in [supportTab, servicesTab, companionsTab]) {
       final box = tester.getSize(tab);
@@ -94,6 +116,59 @@ void main() {
     expect(find.text('陪玩大厅'), findsOneWidget);
     expect(find.text('队友大厅'), findsNothing);
     expect(find.text('实时可约'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('再次点击当前已选中的顶部 Tab，平滑滚回当前频道列表顶部', (tester) async {
+    await pumpFindTab(tester, size: const Size(390, 620));
+
+    // 1. 服务频道列表态下滑后再次点击「服务」滚回顶部
+    await tester.tap(find.byKey(const Key('services-view-toggle')));
+    await tester.pumpAndSettle();
+    final servicesController = tester
+        .widget<CustomScrollView>(
+          find.byKey(const PageStorageKey('services-scroll')),
+        )
+        .controller!;
+    servicesController.jumpTo(180);
+    await tester.pump();
+    expect(servicesController.offset, greaterThan(100));
+
+    await tester.tap(find.byKey(const Key('find-services')));
+    await tester.pumpAndSettle();
+    expect(servicesController.offset, closeTo(0, 0.5));
+
+    // 2. 陪玩频道下滑后再次点击「陪玩」滚回顶部
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+    final companionsController = tester
+        .widget<CustomScrollView>(
+          find.byKey(const PageStorageKey('companions-scroll')),
+        )
+        .controller!;
+    companionsController.jumpTo(220);
+    await tester.pump();
+    expect(companionsController.offset, greaterThan(100));
+
+    await tester.tap(find.byKey(const Key('find-companions')));
+    await tester.pumpAndSettle();
+    expect(companionsController.offset, closeTo(0, 0.5));
+
+    // 3. 客服频道下滑后再次点击「客服」滚回顶部
+    await tester.tap(find.byKey(const Key('find-support')));
+    await tester.pumpAndSettle();
+    final supportController = tester
+        .widget<CustomScrollView>(
+          find.byKey(const PageStorageKey('support-scroll')),
+        )
+        .controller!;
+    supportController.jumpTo(160);
+    await tester.pump();
+    expect(supportController.offset, greaterThan(100));
+
+    await tester.tap(find.byKey(const Key('find-support')));
+    await tester.pumpAndSettle();
+    expect(supportController.offset, closeTo(0, 0.5));
     expect(tester.takeException(), isNull);
   });
 
@@ -315,7 +390,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('下拉刷新展现三段式黑洞生成、顶峰与坍缩寂灭动画并在完成后收起', (tester) async {
+  testWidgets('下拉刷新展现四阶段战术准星蓄能、咔嗒锁定、扫描与完成对勾脉冲并在完成后收起', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -326,9 +401,10 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: OriginTheme.dark(),
+        theme: OriginTheme.light(),
         home: Scaffold(
-          body: BlackHolePullToRefresh(
+          body: FindChannelPullToRefresh(
+            channel: FindRefreshChannel.services,
             onRefresh: () {
               refreshCount++;
               return completer.future;
@@ -349,38 +425,44 @@ void main() {
     final listCenter = tester.getCenter(find.byType(ListView));
     final gesture = await tester.startGesture(listCenter);
 
-    BlackHolePainter readPainter() =>
+    TacticalLockRefreshPainter readPainter() =>
         tester
                 .widget<CustomPaint>(
-                  find.byKey(const Key('black-hole-refresh-canvas')),
+                  find.byKey(const Key('find-refresh-canvas')),
                 )
                 .painter!
-            as BlackHolePainter;
+            as TacticalLockRefreshPainter;
 
     Finder stageTexts() => find.descendant(
-      of: find.byKey(const Key('black-hole-refresh-stage')),
+      of: find.byKey(const Key('find-refresh-stage')),
       matching: find.byType(Text),
     );
 
-    // 阶段 1：开始下拉 -> 黑洞生成（动画下方不展示文字描述）
-    await gesture.moveBy(const Offset(0, 72));
+    // 阶段 1：开始下拉 -> 准星蓄能展开（全程纯图形，无文字干扰）
+    await gesture.moveBy(const Offset(0, 84));
     await tester.pump();
-    expect(find.byKey(const Key('black-hole-refresh-stage')), findsOneWidget);
+    expect(find.byKey(const Key('find-refresh-stage')), findsOneWidget);
     expect(stageTexts(), findsNothing);
     final stage1 = readPainter();
-    expect(stage1.openProgress, greaterThan(0.1));
+    expect(stage1.channel, FindRefreshChannel.services);
+    expect(stage1.phase, FindRefreshPhase.pulling);
+    expect(stage1.openProgress, greaterThan(0.25));
     expect(stage1.openProgress, lessThan(1.0));
+    expect(stage1.isArmed, isFalse);
     expect(stage1.isRefreshing, isFalse);
 
-    // 阶段 2：下拉到底 -> 黑洞顶峰（同样不展示文字描述）
-    await gesture.moveBy(const Offset(0, 110));
+    // 阶段 2：越过 80 px 阈值 -> 咔嗒锁色 + 冲击脉冲
+    await gesture.moveBy(const Offset(0, 150));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
     expect(stageTexts(), findsNothing);
-    final peakPull = readPainter();
-    expect(peakPull.openProgress, greaterThanOrEqualTo(1.0));
-    expect(peakPull.collapseProgress, 0.0);
+    final armed = readPainter();
+    expect(armed.openProgress, greaterThanOrEqualTo(1.0));
+    expect(armed.isArmed, isTrue);
+    expect(armed.armPulse, greaterThan(0.0));
+    expect(armed.collapseProgress, 0.0);
 
-    // 松手触发刷新
+    // 阶段 3：松手触发刷新 -> 紧凑 84 px 舞台 + 高速切线扫描
     await gesture.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
@@ -388,46 +470,96 @@ void main() {
     expect(refreshCount, 1);
     expect(stageTexts(), findsNothing);
     final refreshing = readPainter();
+    expect(refreshing.phase, FindRefreshPhase.refreshing);
     expect(refreshing.isRefreshing, isTrue);
     expect(refreshing.spinPhase, greaterThan(0.0));
 
-    // 阶段 3：刷新完成 -> 坍缩动画 -> 寂灭收起（全程不渲染文字）
+    // 阶段 4：刷新成功 -> 220 ms 对勾确认脉冲 -> 零速丝滑收拢
     completer.complete();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 280));
-    await tester.pump(const Duration(milliseconds: 180));
+    await tester.pump(const Duration(milliseconds: 90));
     expect(stageTexts(), findsNothing);
-    final collapsingEarly = readPainter();
-    expect(collapsingEarly.isRefreshing, isFalse);
-    expect(collapsingEarly.collapseProgress, greaterThan(0.0));
-    expect(collapsingEarly.collapseProgress, lessThan(1.0));
+    final completing = readPainter();
+    expect(completing.phase, FindRefreshPhase.completing);
+    expect(completing.completeProgress, greaterThan(0.0));
+    expect(completing.completeProgress, lessThanOrEqualTo(1.0));
 
-    await tester.pump(const Duration(milliseconds: 180));
-    expect(stageTexts(), findsNothing);
-    final collapsingLate = readPainter();
-    expect(
-      collapsingLate.collapseProgress,
-      greaterThan(collapsingEarly.collapseProgress),
-    );
+    await tester.pump(const Duration(milliseconds: 160));
+    await tester.pump(const Duration(milliseconds: 90));
+    final collapsing = readPainter();
+    expect(collapsing.phase, FindRefreshPhase.collapsing);
+    expect(collapsing.collapseProgress, greaterThan(0.0));
+    expect(collapsing.collapseProgress, lessThan(1.0));
 
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('black-hole-refresh-stage')), findsNothing);
+    expect(find.byKey(const Key('find-refresh-stage')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('下拉黑洞松手归位与微拉回退过程连续平滑且无跳变', (tester) async {
+  testWidgets('下拉刷新遵循系统减弱动效（disableAnimations）并稳定完成回调与归零', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    var refreshCount = 0;
     final completer = Completer<void>();
 
     await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          theme: OriginTheme.light(),
+          home: Scaffold(
+            body: FindChannelPullToRefresh(
+              channel: FindRefreshChannel.companions,
+              onRefresh: () {
+                refreshCount++;
+                return completer.future;
+              },
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                itemCount: 8,
+                itemBuilder: (context, index) => ListTile(title: Text('项 $index')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listCenter = tester.getCenter(find.byType(ListView));
+    final gesture = await tester.startGesture(listCenter);
+    await gesture.moveBy(const Offset(0, 260));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+    expect(refreshCount, 1);
+
+    completer.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('find-refresh-stage')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('下拉刷新橡皮筋阻尼回退、过拉归位至 84 px 及失败跳过假完成态均连续稳定', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Completer<void> completer = Completer<void>();
+
+    await tester.pumpWidget(
       MaterialApp(
-        theme: OriginTheme.dark(),
+        theme: OriginTheme.light(),
         home: Scaffold(
-          body: BlackHolePullToRefresh(
+          body: FindChannelPullToRefresh(
+            channel: FindRefreshChannel.support,
             onRefresh: () => completer.future,
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(
@@ -443,137 +575,114 @@ void main() {
     await tester.pumpAndSettle();
 
     double stageHeight() =>
-        tester.getSize(find.byKey(const Key('black-hole-refresh-stage'))).height;
-    BlackHolePainter readPainter() =>
+        tester.getSize(find.byKey(const Key('find-refresh-stage'))).height;
+    TacticalLockRefreshPainter readPainter() =>
         tester
                 .widget<CustomPaint>(
-                  find.byKey(const Key('black-hole-refresh-canvas')),
+                  find.byKey(const Key('find-refresh-canvas')),
                 )
                 .painter!
-            as BlackHolePainter;
+            as TacticalLockRefreshPainter;
 
-    // 1. 未达触发阈值的轻度下拉与松手回退：平滑收敛至隐藏
+    // 1. 未达阈值的轻度下拉与松手回退：平滑收敛至隐藏
     final listCenter = tester.getCenter(find.byType(ListView));
     var gesture = await tester.startGesture(listCenter);
-    await gesture.moveBy(const Offset(0, 72));
+    await gesture.moveBy(const Offset(0, 84));
     await tester.pump();
     final smallPullHeight = stageHeight();
-    expect(smallPullHeight, greaterThan(10.0));
-    expect(smallPullHeight, lessThan(90.0));
+    expect(smallPullHeight, greaterThan(18.0));
+    expect(smallPullHeight, lessThan(80.0));
 
     await gesture.up();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 140));
+    await tester.pump(const Duration(milliseconds: 100));
     final retractHeight = stageHeight();
     expect(retractHeight, lessThan(smallPullHeight));
     expect(retractHeight, greaterThan(0.0));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('black-hole-refresh-stage')), findsNothing);
+    expect(find.byKey(const Key('find-refresh-stage')), findsNothing);
 
-    // 2. 过拉触发刷新：松手瞬间保持连续高度并平滑过渡到 148px 刷新舞台
+    // 2. 过拉触发刷新：松手瞬间保持连续高度并平滑归位到紧凑 84 px 舞台
     gesture = await tester.startGesture(listCenter);
-    await gesture.moveBy(const Offset(0, 340));
+    await gesture.moveBy(const Offset(0, 380));
     await tester.pump();
     final overPullHeight = stageHeight();
     final overPullProgress = readPainter().openProgress;
-    expect(overPullHeight, greaterThan(152.0));
-    expect(overPullProgress, greaterThan(1.20));
+    expect(overPullHeight, greaterThan(92.0));
+    expect(overPullHeight, lessThanOrEqualTo(112.0));
+    expect(overPullProgress, greaterThan(1.15));
 
     await gesture.up();
     await tester.pump();
     expect(stageHeight(), closeTo(overPullHeight, 1.0));
 
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 100));
     final midSettleHeight = stageHeight();
     expect(midSettleHeight, lessThan(overPullHeight));
-    expect(midSettleHeight, greaterThan(148.0));
+    expect(midSettleHeight, greaterThan(84.0));
 
-    await tester.pump(const Duration(milliseconds: 220));
-    expect(stageHeight(), closeTo(148.0, 0.5));
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(stageHeight(), closeTo(84.0, 0.5));
 
-    // 3. 完成刷新进入 640ms 坍缩：前期保留足够高度避免脉冲被裁切，随后平滑收拢至 0
-    completer.complete();
+    // 3. 刷新失败时跳过「完成对勾」确认态，直接进入平滑收拢，不虚构成功
+    completer.completeError(StateError('network failed'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 220));
-    final earlyCollapse = readPainter();
-    expect(earlyCollapse.collapseProgress, greaterThan(0.25));
-    expect(earlyCollapse.collapseProgress, lessThan(0.50));
-    expect(stageHeight(), greaterThan(95.0));
-
-    await tester.pump(const Duration(milliseconds: 260));
-    final lateCollapse = readPainter();
-    expect(lateCollapse.collapseProgress, greaterThan(0.65));
-    expect(stageHeight(), lessThan(60.0));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 60));
+    final failedCollapse = readPainter();
+    expect(failedCollapse.phase, FindRefreshPhase.collapsing);
+    expect(failedCollapse.completeProgress, 0.0);
 
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('black-hole-refresh-stage')), findsNothing);
+    expect(find.byKey(const Key('find-refresh-stage')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('下拉黑洞在不同频道呈现蓝、绿、紫偏色区分', (tester) async {
+  testWidgets('下拉刷新在客服、服务、陪玩三频道分别绑定专属频道徽记与对齐顶部频道色板', (tester) async {
     await pumpFindTab(tester);
 
-    // 1. 服务频道：偏绿色
-    final servicesRefresh = tester.widget<BlackHolePullToRefresh>(
+    // 1. 服务频道：深橄榄绿轨道 + 活力青柠实底（配深炭字）
+    final servicesRefresh = tester.widget<FindChannelPullToRefresh>(
       find.descendant(
         of: find.byType(ServicesScreen),
-        matching: find.byType(BlackHolePullToRefresh),
+        matching: find.byType(FindChannelPullToRefresh),
       ),
     );
-    expect(servicesRefresh.accentColor, BlackHoleRefreshTones.serviceAccent);
-    expect(
-      servicesRefresh.secondaryColor,
-      BlackHoleRefreshTones.serviceSecondary,
-    );
-    expect(servicesRefresh.accentColor.g, greaterThan(servicesRefresh.accentColor.b));
-    expect(servicesRefresh.accentColor.g, greaterThan(servicesRefresh.accentColor.r));
+    expect(servicesRefresh.channel, FindRefreshChannel.services);
+    expect(servicesRefresh.palette.accent, OriginColors.accent);
+    expect(servicesRefresh.palette.badgeFill, OriginColors.signal);
+    expect(servicesRefresh.palette.badgeInk, OriginColors.ink);
 
-    // 2. 客服频道：偏蓝色
+    // 2. 客服频道：薄荷青（与顶部 TwitchDiscoveryColors.supportMint 严格对齐）
     await tester.tap(find.byKey(const Key('find-support')));
     await tester.pumpAndSettle();
-    final supportRefresh = tester.widget<BlackHolePullToRefresh>(
+    final supportRefresh = tester.widget<FindChannelPullToRefresh>(
       find.descendant(
         of: find.byType(SupportScreen),
-        matching: find.byType(BlackHolePullToRefresh),
+        matching: find.byType(FindChannelPullToRefresh),
       ),
     );
-    expect(supportRefresh.accentColor, BlackHoleRefreshTones.supportAccent);
-    expect(
-      supportRefresh.secondaryColor,
-      BlackHoleRefreshTones.supportSecondary,
-    );
-    expect(supportRefresh.accentColor.b, greaterThan(supportRefresh.accentColor.g));
-    expect(supportRefresh.accentColor.b, greaterThan(supportRefresh.accentColor.r));
+    expect(supportRefresh.channel, FindRefreshChannel.support);
+    expect(supportRefresh.palette.accent, TwitchDiscoveryColors.supportMint);
+    expect(supportRefresh.palette.badgeFill, OriginColors.info);
+    expect(supportRefresh.palette.badgeInk, Colors.white);
 
-    // 3. 陪玩频道：偏紫色
+    // 3. 陪玩频道：星云紫
     await tester.tap(find.byKey(const Key('find-companions')));
     await tester.pumpAndSettle();
-    final companionsRefresh = tester.widget<BlackHolePullToRefresh>(
+    final companionsRefresh = tester.widget<FindChannelPullToRefresh>(
       find.descendant(
         of: find.byType(CompanionsScreen),
-        matching: find.byType(BlackHolePullToRefresh),
+        matching: find.byType(FindChannelPullToRefresh),
       ),
     );
-    expect(
-      companionsRefresh.accentColor,
-      BlackHoleRefreshTones.companionAccent,
-    );
-    expect(
-      companionsRefresh.secondaryColor,
-      BlackHoleRefreshTones.companionSecondary,
-    );
-    expect(
-      companionsRefresh.accentColor.r,
-      greaterThan(companionsRefresh.accentColor.g),
-    );
-    expect(
-      companionsRefresh.accentColor.b,
-      greaterThan(companionsRefresh.accentColor.g),
-    );
+    expect(companionsRefresh.channel, FindRefreshChannel.companions);
+    expect(companionsRefresh.palette.accent, OriginColors.violet);
+    expect(companionsRefresh.palette.badgeFill, OriginColors.violet);
+    expect(companionsRefresh.palette.badgeInk, Colors.white);
   });
 
-  testWidgets('陪玩、客服与服务（滑卡/清单）的下拉刷新黑洞动画均位于标题上方', (tester) async {
+  testWidgets('陪玩、客服与服务（滑卡/清单）的下拉刷新舞台均位于标题上方', (tester) async {
     await pumpFindTab(tester);
 
     Future<void> verifyStageAboveHeader({
@@ -588,7 +697,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
 
-      final stageFinder = find.byKey(const Key('black-hole-refresh-stage'));
+      final stageFinder = find.byKey(const Key('find-refresh-stage'));
       expect(stageFinder, findsOneWidget);
       final stageRect = tester.getRect(stageFinder);
       final headerRect = tester.getRect(headerFinder);
@@ -607,13 +716,13 @@ void main() {
       expect(stageFinder, findsNothing);
     }
 
-    // 1. 服务默认滑卡模式：黑洞位于「选择适合你的服务」上方
+    // 1. 服务默认滑卡模式：刷新舞台位于「选择适合你的服务」上方
     await verifyStageAboveHeader(
       scrollKey: const PageStorageKey('services-scroll'),
       headerFinder: find.text('选择适合你的服务'),
     );
 
-    // 2. 服务清单模式：黑洞同样位于「选择适合你的服务」上方
+    // 2. 服务清单模式：刷新舞台同样位于「选择适合你的服务」上方
     await tester.tap(find.byKey(const Key('services-view-toggle')));
     await tester.pumpAndSettle();
     await verifyStageAboveHeader(
@@ -621,7 +730,7 @@ void main() {
       headerFinder: find.text('选择适合你的服务'),
     );
 
-    // 3. 客服频道：黑洞位于「客服接待」上方
+    // 3. 客服频道：刷新舞台位于「客服接待」上方
     await tester.tap(find.byKey(const Key('find-support')));
     await tester.pumpAndSettle();
     await verifyStageAboveHeader(
@@ -629,7 +738,7 @@ void main() {
       headerFinder: find.text('客服接待'),
     );
 
-    // 4. 陪玩频道：黑洞位于「陪玩大厅」上方，与客服、服务一致
+    // 4. 陪玩频道：刷新舞台位于「陪玩大厅」上方，与客服、服务一致
     await tester.tap(find.byKey(const Key('find-companions')));
     await tester.pumpAndSettle();
     final companionsHeader = find.descendant(

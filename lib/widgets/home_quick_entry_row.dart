@@ -15,10 +15,12 @@ class HomeQuickEntryRow extends StatelessWidget {
     super.key,
     required this.onSelect,
     this.compact = false,
+    this.height,
   });
 
   final ValueChanged<HomeQuickEntryType> onSelect;
   final bool compact;
+  final double? height;
 
   static const _items = <_QuickEntrySpec>[
     _QuickEntrySpec(
@@ -62,7 +64,7 @@ class HomeQuickEntryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gap = compact ? 8.0 : 10.0;
-    final totalHeight = compact ? 62.0 : 68.0;
+    final totalHeight = height ?? (compact ? 62.0 : 68.0);
 
     return SizedBox(
       key: const Key('home-quick-entry-row'),
@@ -75,6 +77,7 @@ class HomeQuickEntryRow extends StatelessWidget {
             Expanded(
               child: _QuickEntryTile(
                 spec: _items[i],
+                height: totalHeight,
                 compact: compact,
                 onTap: () => onSelect(_items[i].type),
               ),
@@ -109,21 +112,26 @@ class _QuickEntrySpec {
 class _QuickEntryTile extends StatelessWidget {
   const _QuickEntryTile({
     required this.spec,
+    required this.height,
     required this.compact,
     required this.onTap,
   });
 
   final _QuickEntrySpec spec;
+  final double height;
   final bool compact;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final iconSize = compact ? 35.0 : 39.0;
-    final pedestalTop = compact ? 11.0 : 12.5;
+    final t = ((height - 48.0) / (68.0 - 48.0)).clamp(0.0, 1.0);
+    final iconSize = 27.0 + t * 12.0;
+    final pedestalTop = 8.0 + t * 4.5;
+    final labelBottom = 3.0 + t * 3.5;
+    final fontSize = 11.0 + t * 1.5;
     final borderRadius = BorderRadius.only(
-      topLeft: Radius.circular(compact ? 21 : 24),
-      topRight: Radius.circular(compact ? 10 : 12),
+      topLeft: Radius.circular(17.0 + t * 7.0),
+      topRight: Radius.circular(9.0 + t * 3.0),
       bottomLeft: const Radius.circular(12),
       bottomRight: const Radius.circular(12),
     );
@@ -169,7 +177,7 @@ class _QuickEntryTile extends StatelessWidget {
               Positioned(
                 left: 4,
                 right: 4,
-                bottom: compact ? 5.0 : 6.5,
+                bottom: labelBottom,
                 child: Text(
                   spec.label,
                   maxLines: 1,
@@ -177,7 +185,7 @@ class _QuickEntryTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: const Color(0xFF374151),
-                    fontSize: compact ? 12.0 : 12.5,
+                    fontSize: fontSize,
                     height: 1.15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,
@@ -260,15 +268,18 @@ class HomeServiceTypeTagBar extends StatelessWidget {
     required this.categories,
     required this.onSelectCategory,
     this.compact = false,
+    this.height,
   });
 
   /// key 为分类键（如 `store:101` 或分类名），value 为展示文案（如 `技术护航`）。
   final Map<String, String> categories;
   final ValueChanged<String> onSelectCategory;
   final bool compact;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedHeight = height ?? (compact ? 28.0 : 30.0);
     final entries = <MapEntry<String, String>>[
       const MapEntry('', '全部'),
       ...categories.entries.where((e) => e.value.trim().isNotEmpty),
@@ -276,7 +287,7 @@ class HomeServiceTypeTagBar extends StatelessWidget {
 
     return SizedBox(
       key: const Key('home-service-type-tag-bar'),
-      height: compact ? 28 : 30,
+      height: resolvedHeight,
       child: Row(
         children: [
           Padding(
@@ -292,7 +303,7 @@ class HomeServiceTypeTagBar extends StatelessWidget {
           ),
           Expanded(
             child: EdgeFadedFilterStrip(
-              height: compact ? 28 : 30,
+              height: resolvedHeight,
               children: [
                 for (var i = 0; i < entries.length; i++) ...[
                   if (i > 0) const SizedBox(width: 6),

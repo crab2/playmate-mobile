@@ -8,7 +8,7 @@ import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/discovery/service_catalog_repository.dart';
-import '../widgets/black_hole_refresh.dart';
+import '../widgets/find_channel_refresh.dart';
 import '../widgets/discovery_deck_stage.dart';
 import '../widgets/discovery_interactions.dart';
 import '../widgets/origin_ui.dart';
@@ -43,11 +43,13 @@ class ServicesScreen extends StatefulWidget {
     this.initialTags = const [],
     this.initialCategoryKeyword = '',
     this.embedded = false,
+    this.scrollToTopSignal,
   });
 
   final List<String> initialTags;
   final String initialCategoryKeyword;
   final bool embedded;
+  final Listenable? scrollToTopSignal;
 
   @override
   State<ServicesScreen> createState() => _ServicesScreenState();
@@ -85,9 +87,15 @@ class _ServicesScreenState extends State<ServicesScreen> {
   String? error;
   Timer? debounce;
 
+  void _handleScrollToTop() {
+    if (!mounted) return;
+    animateScrollControllerToTop(context, controller);
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.scrollToTopSignal?.addListener(_handleScrollToTop);
     controller.addListener(() {
       if (controller.position.extentAfter < 300 &&
           !loading &&
@@ -102,7 +110,17 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 
   @override
+  void didUpdateWidget(ServicesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollToTopSignal != widget.scrollToTopSignal) {
+      oldWidget.scrollToTopSignal?.removeListener(_handleScrollToTop);
+      widget.scrollToTopSignal?.addListener(_handleScrollToTop);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.scrollToTopSignal?.removeListener(_handleScrollToTop);
     debounce?.cancel();
     controller.dispose();
     search.dispose();
@@ -519,7 +537,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               title: '暂无匹配服务',
               subtitle: changed
                   ? '调整游戏或类型筛选条件即可发现更多实战服务'
-                  : '下拉呼出黑洞刷新试试看',
+                  : '下拉刷新看看最新服务',
               accent: TwitchDiscoveryColors.serviceLime,
               actionLabel: changed ? '重置筛选' : null,
               onAction: changed ? _resetAll : null,
@@ -541,8 +559,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
       scrollKey: const PageStorageKey('services-scroll'),
       scrollController: controller,
       onRefresh: _refresh,
-      refreshAccentColor: BlackHoleRefreshTones.serviceAccent,
-      refreshSecondaryColor: BlackHoleRefreshTones.serviceSecondary,
+      refreshChannel: FindRefreshChannel.services,
       fullScreenDeck: fullScreenDeck,
       header: header,
       deck: deckPlaceholder != null

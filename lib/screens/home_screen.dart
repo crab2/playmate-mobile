@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
@@ -149,71 +151,81 @@ class _HomeScreenState extends State<HomeScreen> {
       phaseIndex: _activeScreen,
       isActive: widget.isActive,
       homeController: _backdropController,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
-            child: Column(
-              children: [
-                _BrandHeader(
-                  unreadCount: state.unreadCount ?? 0,
-                  onlineCount: onlineCount,
-                  balance: availableBalance,
-                  currencyName: state.playerCurrencyName,
-                  signedIn: signedIn,
-                  onBalance: () async {
-                    if (await ensureSignedIn(context) && context.mounted) {
-                      pushScreen(context, const WalletDetailScreen());
-                    }
-                  },
-                  onMessages: () async {
-                    if (await ensureSignedIn(context) && context.mounted) {
-                      pushScreen(context, const MessagesScreen());
-                    }
-                  },
+      child: LayoutBuilder(
+        builder: (context, viewportConstraints) {
+          final tightHeader = viewportConstraints.maxHeight < 630;
+          return Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  tightHeader ? 4 : 8,
+                  8,
+                  tightHeader ? 4 : 6,
                 ),
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: HomeScreenPageIndicator(
-                    activeIndex: _activeScreen,
+                child: Column(
+                  children: [
+                    _BrandHeader(
+                      unreadCount: state.unreadCount ?? 0,
+                      onlineCount: onlineCount,
+                      balance: availableBalance,
+                      currencyName: state.playerCurrencyName,
+                      signedIn: signedIn,
+                      onBalance: () async {
+                        if (await ensureSignedIn(context) && context.mounted) {
+                          pushScreen(context, const WalletDetailScreen());
+                        }
+                      },
+                      onMessages: () async {
+                        if (await ensureSignedIn(context) && context.mounted) {
+                          pushScreen(context, const MessagesScreen());
+                        }
+                      },
+                    ),
+                    SizedBox(height: tightHeader ? 6 : 10),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: HomeScreenPageIndicator(
+                        activeIndex: _activeScreen,
+                        onlineCount: onlineCount,
+                        onSelect: _setActiveScreen,
+                        onOpenAllCompanions: () =>
+                            widget.onFind(FindMethod.companions),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: HomeDualScreenDeck(
+                  key: const Key('home-dual-screen-deck'),
+                  activeIndex: _activeScreen,
+                  isActive: widget.isActive,
+                  hudPolicy: state.homeSwipeHud,
+                  onActiveIndexChanged: _setActiveScreen,
+                  onStageVisualChanged: (morph, dragTension) =>
+                      _backdropController.updateStageTransition(
+                        morph: morph,
+                        dragTension: dragTension,
+                      ),
+                  primaryScreen: _buildPrimaryOverviewScreen(
+                    context: context,
+                    state: state,
+                    services: services,
+                    aceRankings: aceRankings,
+                    tycoonRankings: tycoonRankings,
                     onlineCount: onlineCount,
-                    onSelect: _setActiveScreen,
-                    onOpenAllCompanions: () =>
-                        widget.onFind(FindMethod.companions),
+                  ),
+                  secondaryScreen: _buildSecondaryGachaScreen(
+                    context: context,
+                    companions: companions,
+                    onlineCount: onlineCount,
                   ),
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: HomeDualScreenDeck(
-              key: const Key('home-dual-screen-deck'),
-              activeIndex: _activeScreen,
-              isActive: widget.isActive,
-              hudPolicy: state.homeSwipeHud,
-              onActiveIndexChanged: _setActiveScreen,
-              onStageVisualChanged: (morph, dragTension) =>
-                  _backdropController.updateStageTransition(
-                    morph: morph,
-                    dragTension: dragTension,
-                  ),
-              primaryScreen: _buildPrimaryOverviewScreen(
-                context: context,
-                state: state,
-                services: services,
-                aceRankings: aceRankings,
-                tycoonRankings: tycoonRankings,
-                onlineCount: onlineCount,
               ),
-              secondaryScreen: _buildSecondaryGachaScreen(
-                context: context,
-                companions: companions,
-                onlineCount: onlineCount,
-              ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -240,67 +252,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (context, topConstraints) {
                   final topHeight = topConstraints.maxHeight;
                   final topWidth = topConstraints.maxWidth;
-                  final compact = topHeight < 500 || topWidth < 350;
                   final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-                  final extraTextHeight =
-                      ((textScale - 1.0).clamp(0.0, 1.0)) * 28.0;
-
-                  final baseBannerHeight = compact ? 102.0 : 114.0;
-                  final rankingHeight = (topWidth - 32) < 336 ? 106.0 : 116.0;
-                  final quickEntryHeight = compact ? 62.0 : 68.0;
-                  final tagBarHeight = compact ? 28.0 : 30.0;
-                  final baseTitleBottomPadding = compact ? 5.0 : 6.0;
-                  final sectionTitleHeight = 32.0 + baseTitleBottomPadding;
-                  final baseServiceCardHeight = compact ? 128.0 : 144.0;
-                  final dotsHeight =
-                      services.length > 1 ? (compact ? 19.0 : 20.0) : 0.0;
-                  final minGap = compact ? 8.0 : 10.0;
-                  final minTopPad = compact ? 4.0 : 6.0;
-                  final minBottomPad = compact ? 6.0 : 8.0;
-
-                  final minTotalHeight =
-                      minTopPad +
-                      baseBannerHeight +
-                      rankingHeight +
-                      quickEntryHeight +
-                      tagBarHeight +
-                      sectionTitleHeight +
-                      baseServiceCardHeight +
-                      dotsHeight +
-                      minGap * 4 +
-                      minBottomPad +
-                      extraTextHeight;
-
-                  final needsScroll = topHeight < minTotalHeight;
-                  final extra = needsScroll ? 0.0 : (topHeight - minTotalHeight);
-
-                  final bannerBonus = needsScroll
-                      ? 0.0
-                      : (extra * 0.22).clamp(0.0, compact ? 14.0 : 24.0);
-                  final serviceBonus = needsScroll
-                      ? 0.0
-                      : (extra * 0.34).clamp(0.0, compact ? 18.0 : 30.0);
-                  final titleGapBonus = needsScroll
-                      ? 0.0
-                      : (extra * 0.05).clamp(0.0, 4.0);
-
-                  final bannerHeight = baseBannerHeight + bannerBonus;
-                  final serviceCardHeight =
-                      baseServiceCardHeight + serviceBonus;
-                  final titleBottomPadding =
-                      baseTitleBottomPadding + titleGapBonus;
-
-                  final remainingSpace =
-                      (extra - bannerBonus - serviceBonus - titleGapBonus)
-                          .clamp(0.0, double.infinity);
-                  final unitSpace = remainingSpace / 5.5;
-                  final topPad = (minTopPad + unitSpace * 0.6).clamp(
-                    minTopPad,
-                    20.0,
-                  );
-                  final bottomPad = (minBottomPad + unitSpace * 0.9).clamp(
-                    minBottomPad,
-                    24.0,
+                  final layout = HomePrimaryLayoutMetrics.resolve(
+                    topWidth: topWidth,
+                    topHeight: topHeight,
+                    hasMultipleServices: services.length > 1,
+                    textScale: textScale,
                   );
 
                   final blocks = <Widget>[
@@ -308,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       topOrder: 0,
                       bottomOrder: 5,
                       child: HomePromoBannerCarousel(
-                        height: bannerHeight,
+                        height: layout.bannerHeight,
                         ads: RankingDataProvider.promoAds,
                         onTapAd: (ad) async {
                           switch (ad.action) {
@@ -332,6 +289,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       bottomOrder: 4,
                       child: HomeRankingDualRow(
                         key: const Key('home-ranking-dual-row'),
+                        height: layout.rankingHeight,
                         aceEntries: aceRankings,
                         tycoonEntries: tycoonRankings,
                         currencyName: state.playerCurrencyName,
@@ -345,7 +303,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       topOrder: 2,
                       bottomOrder: 3,
                       child: HomeQuickEntryRow(
-                        compact: compact,
+                        compact: layout.quickEntryCompact,
+                        height: layout.quickEntryHeight,
                         onSelect: _handleQuickEntry,
                       ),
                     ),
@@ -353,7 +312,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       topOrder: 3,
                       bottomOrder: 2,
                       child: HomeServiceTypeTagBar(
-                        compact: compact,
+                        compact: layout.tagBarCompact,
+                        height: layout.tagBarHeight,
                         categories: serviceCategories,
                         onSelectCategory: _handleServiceCategorySelect,
                       ),
@@ -373,18 +333,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             action: '全部服务',
                             onAction: () => widget.onFind(FindMethod.services),
                             topPadding: 0,
-                            bottomPadding: titleBottomPadding,
+                            bottomPadding: layout.titleBottomPadding,
+                            rowHeight: layout.titleRowHeight,
+                            compact: layout.titleCompact,
                           ),
                           state.catalogLoading && services.isEmpty
                               ? SizedBox(
-                                  height: serviceCardHeight,
+                                  height: layout.serviceCardHeight,
                                   child: const Center(
                                     child: CircularProgressIndicator(),
                                   ),
                                 )
                               : state.catalogError != null && services.isEmpty
                               ? SizedBox(
-                                  height: serviceCardHeight,
+                                  height: layout.serviceCardHeight,
                                   child: Center(
                                     child: Surface(
                                       child: Column(
@@ -404,8 +366,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               : HomeServiceCoverCarousel(
                                   services: services,
                                   currencyName: state.playerCurrencyName,
-                                  cardHeight: serviceCardHeight,
-                                  compact: compact,
+                                  cardHeight: layout.serviceCardHeight,
+                                  dotsGap: layout.dotsGap,
+                                  compact: layout.serviceCardCompact,
                                   autoPlayActive:
                                       widget.isActive && _activeScreen == 0,
                                   onTapService: (service) => pushScreen(
@@ -418,22 +381,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ];
 
-                  if (needsScroll) {
+                  if (layout.needsScroll) {
                     return SingleChildScrollView(
                       key: const PageStorageKey('home-scroll'),
                       physics: const ClampingScrollPhysics(),
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
-                          minTopPad,
+                          layout.topPad,
                           16,
-                          minBottomPad,
+                          layout.bottomPad,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             for (var i = 0; i < blocks.length; i++) ...[
-                              if (i > 0) SizedBox(height: minGap),
+                              if (i > 0) SizedBox(height: layout.fallbackGap),
                               blocks[i],
                             ],
                           ],
@@ -445,7 +408,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   return SizedBox(
                     height: topHeight,
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(16, topPad, 16, bottomPad),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        layout.topPad,
+                        16,
+                        layout.bottomPad,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -822,6 +790,8 @@ class _SectionTitle extends StatelessWidget {
     required this.onAction,
     this.topPadding = 22,
     this.bottomPadding = 10,
+    this.rowHeight = 32,
+    this.compact = false,
   });
 
   final String title;
@@ -831,63 +801,340 @@ class _SectionTitle extends StatelessWidget {
   final VoidCallback onAction;
   final double topPadding;
   final double bottomPadding;
+  final double rowHeight;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(top: topPadding, bottom: bottomPadding),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 16,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(2),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: rowHeight),
+        child: Row(
+          children: [
+            Container(
+              width: 4,
+              height: compact ? 14 : 16,
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontSize: 16.5,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          if (subtitle != null) ...[
             const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                subtitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: OriginColors.secondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: compact ? 15.5 : 16.5,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: OriginColors.secondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ] else
+              const Spacer(),
+            TextButton.icon(
+              onPressed: onAction,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right_rounded, size: 17),
+              label: Text(action),
+              style: TextButton.styleFrom(
+                minimumSize: Size(44, rowHeight),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: OriginColors.secondary,
+                padding: const EdgeInsets.only(left: 8),
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-          ] else
-            const Spacer(),
-          TextButton.icon(
-            onPressed: onAction,
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(Icons.chevron_right_rounded, size: 17),
-            label: Text(action),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(44, 32),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              foregroundColor: OriginColors.secondary,
-              padding: const EdgeInsets.only(left: 8),
-              textStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// 首页首屏一屏铺满自适应布局参数计算器：
+/// - 覆盖从 360×640 / 375×667（含系统安全区）到 430×932 / 1280×900 的全部竖屏手机与宽屏视口，
+///   通过分段线性插值动态分配各模块高度，确保首屏一屏铺满、不产生内部纵向滚动，上滑直接切换至「心愿匹配」；
+/// - 仅在极端非竖屏超矮视口（可用内容区低于物理安全底线）时启用滚动兜底以避免 RenderFlex 溢出。
+class HomePrimaryLayoutMetrics {
+  const HomePrimaryLayoutMetrics({
+    required this.needsScroll,
+    required this.bannerHeight,
+    required this.rankingHeight,
+    required this.quickEntryHeight,
+    required this.quickEntryCompact,
+    required this.tagBarHeight,
+    required this.tagBarCompact,
+    required this.titleRowHeight,
+    required this.titleBottomPadding,
+    required this.titleCompact,
+    required this.serviceCardHeight,
+    required this.serviceCardCompact,
+    required this.dotsGap,
+    required this.topPad,
+    required this.bottomPad,
+    required this.fallbackGap,
+  });
+
+  final bool needsScroll;
+  final double bannerHeight;
+  final double rankingHeight;
+  final double quickEntryHeight;
+  final bool quickEntryCompact;
+  final double tagBarHeight;
+  final bool tagBarCompact;
+  final double titleRowHeight;
+  final double titleBottomPadding;
+  final bool titleCompact;
+  final double serviceCardHeight;
+  final bool serviceCardCompact;
+  final double dotsGap;
+  final double topPad;
+  final double bottomPad;
+  final double fallbackGap;
+
+  static const _stops = <_HomeLayoutStop>[
+    _HomeLayoutStop(
+      height: 388,
+      banner: 74,
+      ranking: 78,
+      quickEntry: 48,
+      tagBar: 28,
+      titleRow: 26,
+      titleBottom: 2,
+      serviceCard: 89,
+      dotsGap: 2,
+      topPad: 3,
+      bottomPad: 4,
+    ),
+    _HomeLayoutStop(
+      height: 444,
+      banner: 84,
+      ranking: 88,
+      quickEntry: 54,
+      tagBar: 28,
+      titleRow: 28,
+      titleBottom: 3,
+      serviceCard: 105,
+      dotsGap: 3,
+      topPad: 4,
+      bottomPad: 6,
+    ),
+    _HomeLayoutStop(
+      height: 512,
+      banner: 98,
+      ranking: 102,
+      quickEntry: 58,
+      tagBar: 28,
+      titleRow: 30,
+      titleBottom: 4,
+      serviceCard: 127,
+      dotsGap: 4,
+      topPad: 5,
+      bottomPad: 8,
+    ),
+    _HomeLayoutStop(
+      height: 544,
+      banner: 104,
+      ranking: 106,
+      quickEntry: 62,
+      tagBar: 29,
+      titleRow: 32,
+      titleBottom: 5,
+      serviceCard: 134,
+      dotsGap: 5,
+      topPad: 6,
+      bottomPad: 10,
+    ),
+    _HomeLayoutStop(
+      height: 625,
+      banner: 122,
+      ranking: 116,
+      quickEntry: 68,
+      tagBar: 30,
+      titleRow: 32,
+      titleBottom: 7,
+      serviceCard: 154,
+      dotsGap: 6,
+      topPad: 11,
+      bottomPad: 14,
+    ),
+  ];
+
+  static HomePrimaryLayoutMetrics resolve({
+    required double topWidth,
+    required double topHeight,
+    required bool hasMultipleServices,
+    required double textScale,
+  }) {
+    final narrowWidth = (topWidth - 32.0) < 336.0;
+    final compactWidth = topWidth < 350.0;
+    final extraScale = (textScale - 1.0).clamp(0.0, 1.0);
+    final extraBanner = (extraScale * 10.0).clamp(0.0, 10.0);
+    final extraRanking = (extraScale * 8.0).clamp(0.0, 8.0);
+    final extraTag = (extraScale * 12.0).clamp(0.0, 10.0);
+    final extraTitle = (extraScale * 10.0).clamp(0.0, 10.0);
+    final extraCard = (extraScale * 14.0).clamp(0.0, 14.0);
+    final totalTextExtra =
+        extraBanner + extraRanking + extraTag + extraTitle + extraCard;
+    final effectiveHeight = topHeight - totalTextExtra;
+
+    late double bannerHeight;
+    late double rankingHeight;
+    late double quickEntryHeight;
+    late double tagBarHeight;
+    late double titleRowHeight;
+    late double titleBottomPadding;
+    late double serviceCardHeight;
+    late double dotsGap;
+    late double topPad;
+    late double bottomPad;
+
+    if (effectiveHeight <= _stops.first.height) {
+      final s = _stops.first;
+      bannerHeight = s.banner;
+      rankingHeight = s.ranking;
+      quickEntryHeight = s.quickEntry;
+      tagBarHeight = s.tagBar;
+      titleRowHeight = s.titleRow;
+      titleBottomPadding = s.titleBottom;
+      serviceCardHeight = s.serviceCard;
+      dotsGap = s.dotsGap;
+      topPad = s.topPad;
+      bottomPad = s.bottomPad;
+    } else if (effectiveHeight >= _stops.last.height) {
+      final s = _stops.last;
+      final extra = effectiveHeight - s.height;
+      bannerHeight = s.banner + (extra * 0.24).clamp(0.0, 18.0);
+      rankingHeight = s.ranking;
+      quickEntryHeight = s.quickEntry;
+      tagBarHeight = s.tagBar;
+      titleRowHeight = s.titleRow;
+      titleBottomPadding = s.titleBottom + (extra * 0.03).clamp(0.0, 1.5);
+      serviceCardHeight = s.serviceCard + (extra * 0.28).clamp(0.0, 20.0);
+      dotsGap = s.dotsGap;
+      topPad = (s.topPad + extra * 0.08).clamp(s.topPad, 18.0);
+      bottomPad = (s.bottomPad + extra * 0.12).clamp(s.bottomPad, 22.0);
+    } else {
+      var low = _stops.first;
+      var high = _stops.last;
+      for (var i = 0; i < _stops.length - 1; i++) {
+        if (effectiveHeight <= _stops[i + 1].height) {
+          low = _stops[i];
+          high = _stops[i + 1];
+          break;
+        }
+      }
+      final t = ((effectiveHeight - low.height) / (high.height - low.height))
+          .clamp(0.0, 1.0);
+      double lerp(double a, double b) => a + (b - a) * t;
+      bannerHeight = lerp(low.banner, high.banner);
+      rankingHeight = lerp(low.ranking, high.ranking);
+      quickEntryHeight = lerp(low.quickEntry, high.quickEntry);
+      tagBarHeight = lerp(low.tagBar, high.tagBar);
+      titleRowHeight = lerp(low.titleRow, high.titleRow);
+      titleBottomPadding = lerp(low.titleBottom, high.titleBottom);
+      serviceCardHeight = lerp(low.serviceCard, high.serviceCard);
+      dotsGap = lerp(low.dotsGap, high.dotsGap);
+      topPad = lerp(low.topPad, high.topPad);
+      bottomPad = lerp(low.bottomPad, high.bottomPad);
+    }
+
+    bannerHeight += extraBanner;
+    rankingHeight += extraRanking;
+    tagBarHeight += extraTag;
+    titleRowHeight += extraTitle;
+    serviceCardHeight += extraCard;
+
+    if (narrowWidth) {
+      rankingHeight = math.min(rankingHeight, 106.0 + extraRanking);
+    }
+
+    final maxServiceCardHeight = 174.0 + extraCard;
+    if (!hasMultipleServices) {
+      final freedDots = dotsGap + 14.0;
+      serviceCardHeight = math.min(
+        maxServiceCardHeight,
+        serviceCardHeight + freedDots * 0.45,
+      );
+    }
+
+    final actualDotsHeight = hasMultipleServices ? (dotsGap + 14.0) : 0.0;
+    final fixedTotal =
+        topPad +
+        bottomPad +
+        bannerHeight +
+        rankingHeight +
+        quickEntryHeight +
+        tagBarHeight +
+        titleRowHeight +
+        titleBottomPadding +
+        serviceCardHeight +
+        actualDotsHeight;
+
+    const minSafeGap = 4.0;
+    final needsScroll = topHeight < fixedTotal + minSafeGap * 4;
+
+    return HomePrimaryLayoutMetrics(
+      needsScroll: needsScroll,
+      bannerHeight: bannerHeight,
+      rankingHeight: rankingHeight,
+      quickEntryHeight: quickEntryHeight,
+      quickEntryCompact: compactWidth || quickEntryHeight < 64.0,
+      tagBarHeight: tagBarHeight,
+      tagBarCompact: compactWidth || tagBarHeight < 29.5,
+      titleRowHeight: titleRowHeight,
+      titleBottomPadding: titleBottomPadding,
+      titleCompact: compactWidth || titleRowHeight < 31.0,
+      serviceCardHeight: serviceCardHeight,
+      serviceCardCompact: compactWidth || serviceCardHeight < 140.0,
+      dotsGap: dotsGap,
+      topPad: topPad,
+      bottomPad: bottomPad,
+      fallbackGap: 6.0,
+    );
+  }
+}
+
+class _HomeLayoutStop {
+  const _HomeLayoutStop({
+    required this.height,
+    required this.banner,
+    required this.ranking,
+    required this.quickEntry,
+    required this.tagBar,
+    required this.titleRow,
+    required this.titleBottom,
+    required this.serviceCard,
+    required this.dotsGap,
+    required this.topPad,
+    required this.bottomPad,
+  });
+
+  final double height;
+  final double banner;
+  final double ranking;
+  final double quickEntry;
+  final double tagBar;
+  final double titleRow;
+  final double titleBottom;
+  final double serviceCard;
+  final double dotsGap;
+  final double topPad;
+  final double bottomPad;
 }

@@ -49,13 +49,21 @@ void main() {
     WidgetTester tester, {
     required ClubState state,
     Size size = const Size(390, 844),
+    FakeViewPadding viewPadding = FakeViewPadding.zero,
+    double textScale = 1.0,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.view.padding = viewPadding;
+    tester.view.viewPadding = viewPadding;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(OriginClubApp(state: state));
+    await tester.pumpWidget(OriginClubApp(key: UniqueKey(), state: state));
     await tester.pumpAndSettle();
   }
 
@@ -184,11 +192,137 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('首页各模块在常规与高屏手机下均匀协调铺满，无底部大块留白，小屏自动降级滚动无溢出', (tester) async {
-    for (final size in const [Size(390, 844), Size(412, 915)]) {
-      final state = ClubState();
-      await pumpHome(tester, state: state, size: size);
+  testWidgets('首页首屏在全尺寸真实竖屏手机（含系统安全区与放大字号）下均完整一屏铺满、不产生内部纵向滚动', (tester) async {
+    final devices =
+        <
+          ({
+            String label,
+            Size size,
+            FakeViewPadding padding,
+            double textScale,
+            bool checkSpaciousGaps,
+          })
+        >[
+          (
+            label: 'Android 16:9 (360x640)',
+            size: const Size(360, 640),
+            padding: const FakeViewPadding(top: 24),
+            textScale: 1.0,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: 'iPhone SE (375x667)',
+            size: const Size(375, 667),
+            padding: const FakeViewPadding(top: 20),
+            textScale: 1.0,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: '窄屏手机 (320x740)',
+            size: const Size(320, 740),
+            padding: const FakeViewPadding(top: 24),
+            textScale: 1.0,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: 'Android 19.5:9 (360x780)',
+            size: const Size(360, 780),
+            padding: const FakeViewPadding(top: 32, bottom: 24),
+            textScale: 1.0,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: 'Android 三键导航 (360x800)',
+            size: const Size(360, 800),
+            padding: const FakeViewPadding(top: 32, bottom: 48),
+            textScale: 1.0,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: 'iPhone X / 12 mini (375x812)',
+            size: const Size(375, 812),
+            padding: const FakeViewPadding(top: 47, bottom: 34),
+            textScale: 1.0,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: 'iPhone 13 / 14 (390x844)',
+            size: const Size(390, 844),
+            padding: const FakeViewPadding(top: 47, bottom: 34),
+            textScale: 1.0,
+            checkSpaciousGaps: true,
+          ),
+          (
+            label: 'iPhone 15 / 16 (393x852)',
+            size: const Size(393, 852),
+            padding: const FakeViewPadding(top: 59, bottom: 34),
+            textScale: 1.0,
+            checkSpaciousGaps: true,
+          ),
+          (
+            label: 'iPhone 14 放大字号 1.2x (390x844)',
+            size: const Size(390, 844),
+            padding: const FakeViewPadding(top: 47, bottom: 34),
+            textScale: 1.2,
+            checkSpaciousGaps: false,
+          ),
+          (
+            label: 'iPhone 15 Pro Max (430x932)',
+            size: const Size(430, 932),
+            padding: const FakeViewPadding(top: 59, bottom: 34),
+            textScale: 1.0,
+            checkSpaciousGaps: true,
+          ),
+          (
+            label: 'Pixel / 高屏测试视口 (390x844 无安全区)',
+            size: const Size(390, 844),
+            padding: FakeViewPadding.zero,
+            textScale: 1.0,
+            checkSpaciousGaps: true,
+          ),
+          (
+            label: 'Android 高屏 (412x915 无安全区)',
+            size: const Size(412, 915),
+            padding: FakeViewPadding.zero,
+            textScale: 1.0,
+            checkSpaciousGaps: true,
+          ),
+        ];
 
+    for (final device in devices) {
+      final state = ClubState();
+      await pumpHome(
+        tester,
+        state: state,
+        size: device.size,
+        viewPadding: device.padding,
+        textScale: device.textScale,
+      );
+
+      // 不应降级为内部纵向滚动容器
+      expect(
+        find.byKey(const PageStorageKey('home-scroll')),
+        findsNothing,
+        reason: '${device.label} 首屏应完整铺满，不应出现内部纵向滚动',
+      );
+      final verticalScrollablesInPrimary = tester
+          .widgetList<Scrollable>(
+            find.descendant(
+              of: find.byKey(const Key('home-primary-screen')),
+              matching: find.byType(Scrollable),
+            ),
+          )
+          .where((s) => s.axis == Axis.vertical)
+          .toList();
+      expect(
+        verticalScrollablesInPrimary,
+        isEmpty,
+        reason: '${device.label} 首屏内不应存在纵向 Scrollable 拦截上滑手势',
+      );
+
+      final primaryRect = tester.getRect(
+        find.byKey(const Key('home-primary-screen')),
+      );
       final bannerRect = tester.getRect(
         find.byKey(const Key('home-promo-banner-module')),
       );
@@ -217,18 +351,88 @@ void main() {
       final gap4 = recommendRect.top - tagRect.bottom;
       final bottomGap = supportRect.top - carouselRect.bottom;
 
-      expect(gap1, greaterThanOrEqualTo(9.0));
-      expect((gap1 - gap2).abs(), lessThanOrEqualTo(1.5));
-      expect((gap2 - gap3).abs(), lessThanOrEqualTo(1.5));
-      expect((gap3 - gap4).abs(), lessThanOrEqualTo(1.5));
-      expect(bottomGap, inInclusiveRange(8.0, 26.0));
-      expect(tester.takeException(), isNull);
+      expect(bannerRect.top, greaterThanOrEqualTo(primaryRect.top));
+      expect(
+        (primaryRect.bottom - supportRect.bottom).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: '${device.label} 底部客服栏应紧贴首屏底边',
+      );
+      expect(gap1, greaterThanOrEqualTo(4.0), reason: device.label);
+      expect((gap1 - gap2).abs(), lessThanOrEqualTo(1.5), reason: device.label);
+      expect((gap2 - gap3).abs(), lessThanOrEqualTo(1.5), reason: device.label);
+      expect((gap3 - gap4).abs(), lessThanOrEqualTo(1.5), reason: device.label);
+      expect(
+        bottomGap,
+        inInclusiveRange(3.5, 26.0),
+        reason: '${device.label} 底部间距异常: $bottomGap',
+      );
+      if (device.checkSpaciousGaps) {
+        expect(gap1, greaterThanOrEqualTo(8.5), reason: device.label);
+        expect(bottomGap, inInclusiveRange(8.0, 26.0), reason: device.label);
+      }
+      expect(tester.takeException(), isNull, reason: device.label);
     }
 
-    // 小屏（375x667）自动降级为可滚动布局且无溢出
-    final smallState = ClubState();
-    await pumpHome(tester, state: smallState, size: const Size(375, 667));
+    // 极端超矮分屏/横屏（390x480）才兜底滚动且无布局溢出
+    final tinyState = ClubState();
+    await pumpHome(tester, state: tinyState, size: const Size(390, 480));
     expect(find.byKey(const PageStorageKey('home-scroll')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('真实手机首屏在任意区域向上滑动都直接切换至心愿匹配，不先滚动首屏', (tester) async {
+    const viewports = <({String label, Size size, FakeViewPadding padding})>[
+      (
+        label: 'iPhone 13 / 14 (390x844)',
+        size: Size(390, 844),
+        padding: FakeViewPadding(top: 47, bottom: 34),
+      ),
+      (
+        label: 'iPhone SE (375x667)',
+        size: Size(375, 667),
+        padding: FakeViewPadding(top: 20),
+      ),
+    ];
+
+    const dragTargets = <Key>[
+      Key('home-promo-banner-module'),
+      Key('home-quick-entry-tech'),
+      Key('home-service-type-tag-bar'),
+      Key('home-service-carousel-stage'),
+      Key('home-support-entry-card'),
+    ];
+
+    for (final vp in viewports) {
+      for (final targetKey in dragTargets) {
+        final state = ClubState();
+        await pumpHome(
+          tester,
+          state: state,
+          size: vp.size,
+          viewPadding: vp.padding,
+        );
+
+        expect(find.byKey(const PageStorageKey('home-scroll')), findsNothing);
+        expect(
+          find.byKey(const Key('home-companion-gacha-module')),
+          findsNothing,
+        );
+
+        await tester.fling(
+          find.byKey(targetKey),
+          const Offset(0, -140),
+          750,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 650));
+
+        expect(
+          find.byKey(const Key('home-companion-gacha-module')),
+          findsOneWidget,
+          reason: '${vp.label} 在 $targetKey 上滑应直接进入心愿匹配',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 }

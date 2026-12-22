@@ -93,7 +93,7 @@ class _HomePromoBannerCarouselState extends State<HomePromoBannerCarousel> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 8,
+                bottom: widget.height < 96 ? 6 : 8,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -168,8 +168,9 @@ class _PromoBannerPosterSlide extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final tight = constraints.maxHeight < 96;
         final compact =
-            constraints.maxWidth < 330 || constraints.maxHeight < 116;
+            tight || constraints.maxWidth < 330 || constraints.maxHeight < 116;
         final rightReserve = (constraints.maxWidth * 0.35).clamp(96.0, 178.0);
 
         return TactilePressScale(
@@ -230,7 +231,7 @@ class _PromoBannerPosterSlide extends StatelessWidget {
                       overflow: TextOverflow.clip,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.10),
-                        fontSize: compact ? 38 : 46,
+                        fontSize: tight ? 32 : (compact ? 38 : 46),
                         height: 1.0,
                         fontWeight: FontWeight.w900,
                         fontStyle: FontStyle.italic,
@@ -252,10 +253,10 @@ class _PromoBannerPosterSlide extends StatelessWidget {
                   highlightColor: Colors.white.withValues(alpha: 0.05),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      compact ? 14 : 18,
-                      compact ? 10 : 12,
+                      tight ? 12 : (compact ? 14 : 18),
+                      tight ? 6 : (compact ? 9 : 12),
                       rightReserve,
-                      compact ? 16 : 18,
+                      tight ? 13 : (compact ? 15 : 18),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,26 +268,27 @@ class _PromoBannerPosterSlide extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: kickerColor,
-                            fontSize: compact ? 10 : 11,
-                            height: 1.15,
+                            fontSize: tight ? 9.5 : (compact ? 10 : 11),
+                            height: 1.12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
                           ),
                         ),
-                        SizedBox(height: compact ? 5 : 6),
+                        SizedBox(height: tight ? 2.5 : (compact ? 4.5 : 6)),
                         _BracketFramedHeadline(
                           title: ad.title,
                           compact: compact,
+                          tight: tight,
                         ),
-                        SizedBox(height: compact ? 5 : 6),
+                        SizedBox(height: tight ? 2.5 : (compact ? 4.5 : 6)),
                         Text(
                           ad.subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.86),
-                            fontSize: compact ? 9.5 : 10.5,
-                            height: 1.2,
+                            fontSize: tight ? 9.0 : (compact ? 9.5 : 10.5),
+                            height: 1.15,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -308,10 +310,12 @@ class _BracketFramedHeadline extends StatelessWidget {
   const _BracketFramedHeadline({
     required this.title,
     required this.compact,
+    this.tight = false,
   });
 
   final String title;
   final bool compact;
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
@@ -319,8 +323,8 @@ class _BracketFramedHeadline extends StatelessWidget {
       painter: const _CornerBracketsPainter(),
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 10,
-          vertical: compact ? 3.5 : 4.5,
+          horizontal: tight ? 7 : (compact ? 8 : 10),
+          vertical: tight ? 2.0 : (compact ? 3.5 : 4.5),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -330,8 +334,8 @@ class _BracketFramedHeadline extends StatelessWidget {
             maxLines: 1,
             style: TextStyle(
               color: Colors.white,
-              fontSize: compact ? 16.5 : 19.5,
-              height: 1.12,
+              fontSize: tight ? 14.5 : (compact ? 16.5 : 19.5),
+              height: 1.1,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.2,
             ),
