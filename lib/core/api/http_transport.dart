@@ -72,12 +72,14 @@ class HttpRequestOptions {
   const HttpRequestOptions({
     this.auth = true,
     this.captureSession = false,
+    this.authProof,
     this.receptionRequestVersion,
     this.timeout,
   });
 
   final bool auth;
   final bool captureSession;
+  final String? authProof;
   final int? receptionRequestVersion;
   final Duration? timeout;
 }
@@ -130,6 +132,7 @@ class DioHttpTransport implements HttpTransport {
     '/client/auth/login',
     '/client/auth/register',
     '/client/auth/register-code/send',
+    '/client/auth/reset-password-code/send',
     '/client/auth/reset-password',
   };
   static const _userInfoPaths = {
@@ -223,6 +226,8 @@ class DioHttpTransport implements HttpTransport {
       'x-client-version': _config.clientVersion,
       if (options.receptionRequestVersion case final version?)
         'X-Reception-Request-Version': version.toString(),
+      if (options.authProof != null && _authContextBodyPaths.contains(path))
+        'X-Auth-Proof': options.authProof!,
       'x-device-id': _session.deviceId,
       'x-tenant-code': _config.tenantCode,
     };

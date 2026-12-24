@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'player_library_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -62,7 +63,68 @@ class _MessagesHub extends StatefulWidget {
   State<_MessagesHub> createState() => _MessagesHubState();
 }
 
-class _MessagesHubState extends State<_MessagesHub> {
+class _MessagesHubState extends State<_MessagesHub>
+    with WidgetsBindingObserver {
+  int _inviteCount = 0, _inviteGeneration = 0;
+  StreamSubscription<dynamic>? _inviteEvents;
+  Timer? _nextExpiry;
+  Future<void> _refreshInvites() async {
+    final generation = ++_inviteGeneration, owner = widget.session;
+    if (owner == null || !_state.isLive || owner != _state.noticeSession) {
+      return;
+    }
+    try {
+      final result = await _state.playerLibrary.page(LibraryTab.invites, 1);
+      if (!mounted ||
+          generation != _inviteGeneration ||
+          owner != _state.noticeSession) {
+        return;
+      }
+      final remaining = <Duration>[];
+      var count = 0;
+      for (final row in result.rows) {
+        if (row['inviteeUserId'].toString() != owner.account.id ||
+            row['status'].toString() != '1') {
+          continue;
+        }
+        final end = DateTime.tryParse('${row['expiresAt']}'),
+            server = DateTime.tryParse('${row['serverTime']}');
+        if (end != null && server != null) {
+          final ttl = end.difference(server);
+          if (ttl <= Duration.zero) continue;
+          remaining.add(ttl);
+        }
+        count++;
+      }
+      setState(() => _inviteCount = count);
+      _nextExpiry?.cancel();
+      if (remaining.isNotEmpty) {
+        remaining.sort();
+        _nextExpiry = Timer(remaining.first, () {
+          if (mounted) {
+            setState(() => _inviteCount = 0);
+            _refreshInvites();
+          }
+        });
+      }
+    } catch (_) {
+      /* Keep the explicit inbox available for retry. */
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _refreshInvites();
+  }
+
+  @override
+  void dispose() {
+    _nextExpiry?.cancel();
+    _inviteEvents?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   final GlobalKey<NoticeListPaneState> _noticesKey =
       GlobalKey<NoticeListPaneState>();
   late MessagesTab _tab = widget.initialTab;
@@ -76,6 +138,11 @@ class _MessagesHubState extends State<_MessagesHub> {
   void initState() {
     super.initState();
     if (_state.isLive) {
+      WidgetsBinding.instance.addObserver(this);
+      _inviteEvents = _state.chatSocket?.messages.listen((e) {
+        if (e.event.startsWith('room.invite.')) _refreshInvites();
+      });
+      _refreshInvites();
       unawaited(_state.refreshAllUnreadCounts());
     }
   }
@@ -99,6 +166,19 @@ class _MessagesHubState extends State<_MessagesHub> {
       subtitle: '私聊、群聊与系统通知',
       scene: BackdropScene.home,
       actions: [
+        if (_state.isLive)
+          IconButton(
+            tooltip: '同行邀请',
+            icon: Badge(
+              isLabelVisible: _inviteCount > 0,
+              label: Text('$_inviteCount'),
+              child: const Icon(Icons.group_add_outlined),
+            ),
+            onPressed: () async {
+              await openPlayerLibrary(context, LibraryTab.invites);
+              if (mounted) await _refreshInvites();
+            },
+          ),
         if (showMarkAll)
           TextButton(
             onPressed: _noticesBusy
@@ -268,7 +348,9 @@ class _MessagesTabButton extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: active ? OriginColors.text : OriginColors.secondary,
+                      color: active
+                          ? OriginColors.text
+                          : OriginColors.secondary,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                     ),

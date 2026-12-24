@@ -134,6 +134,8 @@ ClubOrder mapClientOrderDetail(Map<String, dynamic> dto) {
   return ClubOrder(
     id: asId(dto['id'], asId(dto['orderNo'])),
     number: asString(dto['orderNo'], asId(dto['id'])),
+    productId: asId(dto['productId']),
+    skuId: asId(dto['skuId']),
     serviceName: asString(dto['productName'], '服务'),
     skuName: asString(dto['skuName'], asString(dto['skuUnit'], '规格')),
     status: status,

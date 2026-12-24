@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'player_library_screen.dart';
 
 import '../core/app_state.dart';
 import '../core/theme.dart';
@@ -36,6 +37,13 @@ class BenefitsScreen extends StatelessWidget {
               wallet: state.wallet,
               initial: owner == state.currentUser ? initial : null,
             ),
+            if (state.isLive)
+              ProfileMenuAction(
+                icon: Icons.receipt_long_outlined,
+                title: '购买退款进度',
+                subtitle: '查看已提交的购买撤销申请',
+                onTap: () => openPlayerLibrary(context, LibraryTab.refunds),
+              ),
             if (!state.isLive) ...[
               const TwitchSectionHeader(
                 title: '消费账户',

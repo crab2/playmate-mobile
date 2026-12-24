@@ -1,3 +1,4 @@
+import '../widgets/auth_puzzle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -99,7 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
       submitting = true;
     });
     try {
-      await ClubScope.of(context).login(mobile: mobile, password: password);
+      await runWithAuthPuzzle(
+        context,
+        (state, proof) =>
+            state.login(mobile: mobile, password: password, proof: proof),
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiError catch (err) {
@@ -164,7 +169,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             foregroundColor: OriginColors.text,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: const BorderSide(color: OriginColors.border),
+                              side: const BorderSide(
+                                color: OriginColors.border,
+                              ),
                             ),
                           ),
                         ),
@@ -235,7 +242,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               minimumSize: const Size(0, 42),
                               foregroundColor: OriginColors.accent,
                               side: BorderSide(
-                                color: OriginColors.accent.withValues(alpha: .52),
+                                color: OriginColors.accent.withValues(
+                                  alpha: .52,
+                                ),
                               ),
                             ),
                           ),

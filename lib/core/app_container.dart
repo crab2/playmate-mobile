@@ -11,6 +11,7 @@ import 'config/tenant_config.dart';
 import '../features/account/account_repository.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/club_brand_repository.dart';
+import '../features/discovery/player_library.dart';
 import '../features/chat/chat_attachment_repository.dart';
 import '../features/chat/chat_image_picker.dart';
 import '../features/chat/meme_sticker_repository.dart';
@@ -64,6 +65,7 @@ class AppContainer {
   late final chatAttachments = ChatAttachmentRepository(api);
   late final memeStickers = MemeStickerRepository(api);
   late final notices = NoticeRepository(api);
+  late final playerLibrary = PlayerLibrary(api, config.tenantCode);
   final HomeRepository home;
   final ServiceCatalogRepository services;
   final PlaymateCatalogRepository playmates;

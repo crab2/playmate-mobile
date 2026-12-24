@@ -2,11 +2,13 @@ import '../features/discovery/service_catalog_repository.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:uuid/uuid.dart';
 
+import '../features/discovery/player_library.dart';
 import '../features/auth/auth_models.dart';
 import '../features/account/account_models.dart';
 import '../features/account/profile_text.dart';
@@ -163,6 +165,7 @@ class ClubState extends ChangeNotifier {
   CompanionGifts? get gifts => _container?.gifts;
   ChatAttachmentRepository? get chatAttachments => _container?.chatAttachments;
   MemeStickerRepository? get memeStickers => _container?.memeStickers;
+  PlayerLibrary get playerLibrary => _container!.playerLibrary;
   ChatImagePicker get chatImagePicker =>
       _container?.chatImagePicker ?? _demoImagePicker;
   bool get rechargeEnabled => _container?.tenant.rechargeEnabled ?? true;
@@ -432,6 +435,7 @@ class ClubState extends ChangeNotifier {
   set speakingRtcUserIds(Set<String> ids) {
     if (!_disposed) _speakers.value = ids;
   }
+
   String? localRtcUserId;
   Companion? activeChatVoiceCompanion;
   final Map<String, VoiceCall> chatCallsByRoom = {};
@@ -485,12 +489,10 @@ class ClubState extends ChangeNotifier {
       activeVoiceRoom != null && voiceRoomMinimized;
 
   bool get hasMinimizedVoiceBubble =>
-      hasMinimizedVoiceRoom &&
-      (activeVoiceRoom?.usesFloatingBubble ?? false);
+      hasMinimizedVoiceRoom && (activeVoiceRoom?.usesFloatingBubble ?? false);
 
   bool get hasMinimizedChatVoice =>
-      hasMinimizedVoiceRoom &&
-      activeVoiceRoom?.kind == VoiceRoomKind.chat;
+      hasMinimizedVoiceRoom && activeVoiceRoom?.kind == VoiceRoomKind.chat;
 
   ClubOrder? get activeVoiceRoomOrder {
     final session = activeVoiceRoom;
@@ -531,9 +533,7 @@ class ClubState extends ChangeNotifier {
 
   bool get _hasOpenActiveOrderRoom {
     final room = activeOrderRoom;
-    return room != null &&
-        room.id == activeVoiceRoom?.roomId &&
-        !room.isClosed;
+    return room != null && room.id == activeVoiceRoom?.roomId && !room.isClosed;
   }
 
   bool get canRequestVoiceRoomStart {
@@ -607,7 +607,10 @@ class ClubState extends ChangeNotifier {
     if (isLive) {
       return noticeSession == _chatUnreadSession ? _chatUnreadTotal : null;
     }
-    return _demoConversations.fold<int>(0, (sum, room) => sum + room.unreadCount);
+    return _demoConversations.fold<int>(
+      0,
+      (sum, room) => sum + room.unreadCount,
+    );
   }
 
   Map<String, int> get chatUnreadByRoomId {
@@ -660,7 +663,9 @@ class ClubState extends ChangeNotifier {
     OrderRoomSnapshot? fallbackRoom,
   }) {
     if (isLive) return;
-    final list = List<RoomChatMessage>.of(_demoRoomMessages[roomId] ?? const []);
+    final list = List<RoomChatMessage>.of(
+      _demoRoomMessages[roomId] ?? const [],
+    );
     final existingIndex = list.indexWhere(
       (item) =>
           (message.id.isNotEmpty && item.id == message.id) ||
@@ -674,7 +679,9 @@ class ClubState extends ChangeNotifier {
     }
     _demoRoomMessages[roomId] = list;
     final nowIso = DateTime.now().toIso8601String();
-    final roomIndex = _demoConversations.indexWhere((room) => room.id == roomId);
+    final roomIndex = _demoConversations.indexWhere(
+      (room) => room.id == roomId,
+    );
     if (roomIndex >= 0) {
       final updated = _demoConversations[roomIndex].copyWith(
         lastMessagePreview: message.displayContent,
@@ -1140,10 +1147,7 @@ class ClubState extends ChangeNotifier {
   Future<void> _connectOrderVoice(String roomId) =>
       _connectRoomVoiceCore(roomId, isChat: false);
 
-  Future<bool> _connectRoomVoiceCore(
-    String roomId, {
-    required bool isChat,
-  }) {
+  Future<bool> _connectRoomVoiceCore(String roomId, {required bool isChat}) {
     final container = _container;
     if (!isLive || container == null) return Future<bool>.value(false);
     if (_connectingVoiceFuture != null &&
@@ -1153,17 +1157,18 @@ class ClubState extends ChangeNotifier {
     }
     final epoch = ++_voiceEpoch;
     late final Future<bool> request;
-    request = _runConnectRoomVoice(
-      container: container,
-      roomId: roomId,
-      isChat: isChat,
-      epoch: epoch,
-    ).whenComplete(() {
-      if (identical(_connectingVoiceFuture, request)) {
-        _connectingVoiceFuture = null;
-        _connectingVoiceRoomId = null;
-      }
-    });
+    request =
+        _runConnectRoomVoice(
+          container: container,
+          roomId: roomId,
+          isChat: isChat,
+          epoch: epoch,
+        ).whenComplete(() {
+          if (identical(_connectingVoiceFuture, request)) {
+            _connectingVoiceFuture = null;
+            _connectingVoiceRoomId = null;
+          }
+        });
     _connectingVoiceFuture = request;
     _connectingVoiceRoomId = roomId;
     return request;
@@ -1332,12 +1337,12 @@ class ClubState extends ChangeNotifier {
       kind: VoiceRoomKind.chat,
       playerName: playerDisplayName,
       companionId: companion?.id ?? counterpart?.userId ?? '',
-      companionName: companion?.name ??
+      companionName:
+          companion?.name ??
           counterpart?.name ??
           (support ? '在线客服' : room.name),
       companionAvatarAsset: companion?.avatarAsset ?? '',
-      companionAvatarUrl:
-          companion?.avatarUrl ?? counterpart?.avatarUrl ?? '',
+      companionAvatarUrl: companion?.avatarUrl ?? counterpart?.avatarUrl ?? '',
       startedAt: DateTime.now(),
       companionJoined: hasOtherVoiceOnlineMember(room, currentUser?.id ?? ''),
       roomId: room.id,
@@ -1455,8 +1460,8 @@ class ClubState extends ChangeNotifier {
           latestRoom,
           companion: companion,
           receptionWorkStatus: receptionWorkStatus,
-          peerAlreadyOnline: peerOnline ||
-              existingCall?.status == VoiceCallStatus.accepted,
+          peerAlreadyOnline:
+              peerOnline || existingCall?.status == VoiceCallStatus.accepted,
         );
       } else {
         await _startPeerChatVoice(
@@ -1644,12 +1649,17 @@ class ClubState extends ChangeNotifier {
     if (!isLive || _container == null) {
       incomingVoiceCalls.removeWhere((item) => item.id == call.id);
       _terminationGate.markCallTerminated(call.id);
-      final room = chatVoiceRooms[call.roomId] ??
+      final room =
+          chatVoiceRooms[call.roomId] ??
           OrderRoomSnapshot(
             id: call.roomId,
-            name: call.roomTitle.isEmpty ? call.callerDisplayName : call.roomTitle,
+            name: call.roomTitle.isEmpty
+                ? call.callerDisplayName
+                : call.roomTitle,
             chatRoomId: call.chatRoomId,
-            roomPurpose: call.supportCall ? 'CUSTOMER_SERVICE' : 'PLAYMATE_PRIVATE',
+            roomPurpose: call.supportCall
+                ? 'CUSTOMER_SERVICE'
+                : 'PLAYMATE_PRIVATE',
           );
       chatCallsByRoom[call.roomId] = VoiceCall(
         id: call.id,
@@ -1773,10 +1783,7 @@ class ClubState extends ChangeNotifier {
     }
   }
 
-  Future<void> endChatVoice({
-    String? notice,
-    bool keepCall = false,
-  }) async {
+  Future<void> endChatVoice({String? notice, bool keepCall = false}) async {
     final session = activeVoiceRoom;
     final roomId = session?.roomId ?? '';
     final existingCall = roomId.isEmpty ? null : chatCallsByRoom[roomId];
@@ -1873,7 +1880,10 @@ class ClubState extends ChangeNotifier {
   }
 
   Future<void> reconcilePendingVoiceCalls() async {
-    if (!isLive || _container == null || !authenticated || _pendingCallsSyncing) {
+    if (!isLive ||
+        _container == null ||
+        !authenticated ||
+        _pendingCallsSyncing) {
       return;
     }
     _pendingCallsSyncing = true;
@@ -2076,7 +2086,8 @@ class ClubState extends ChangeNotifier {
       if (!isChatVoiceRoom(roomId) || !isVoiceOnline) return;
       final room = chatVoiceRooms[roomId];
       final me = currentUser?.id ?? '';
-      if (room != null && !hasOtherVoiceOnlineMember(room, me) &&
+      if (room != null &&
+          !hasOtherVoiceOnlineMember(room, me) &&
           remoteRtcUserIds.isEmpty) {
         await endChatVoice(notice: '对方已结束语音');
       }
@@ -2790,8 +2801,9 @@ class ClubState extends ChangeNotifier {
         chatCallsByRoom.remove(hintRoom);
       }
       if (chatVoiceRooms.containsKey(hintRoom)) {
-        chatVoiceRooms[hintRoom] =
-            chatVoiceRooms[hintRoom]!.copyWith(status: 'CLOSED');
+        chatVoiceRooms[hintRoom] = chatVoiceRooms[hintRoom]!.copyWith(
+          status: 'CLOSED',
+        );
       }
       if (isChatVoiceRoom(hintRoom)) {
         await endChatVoice(notice: '房间已结束，语音已关闭');
@@ -2980,11 +2992,7 @@ class ClubState extends ChangeNotifier {
       }
     }
     _emitConversationPatch(
-      ConversationRealtimePatch(
-        roomId: roomId,
-        unreadCount: 0,
-        closed: true,
-      ),
+      ConversationRealtimePatch(roomId: roomId, unreadCount: 0, closed: true),
     );
   }
 
@@ -3470,9 +3478,13 @@ class ClubState extends ChangeNotifier {
   }) async {
     if (!isLive || _container == null) return service;
     try {
+      final owner = noticeSession;
       final detail = await _container.services.get(service.id);
+      if (owner != noticeSession) {
+        throw const ApiError('账号已切换，请刷新', kind: ApiErrorKind.unauthorized);
+      }
       final index = _services.indexWhere((item) => item.id == service.id);
-      if (index >= 0) {
+      if (index >= 0 && detail.favorited == null) {
         _services = [..._services]..[index] = detail;
         notifyListeners();
       }
@@ -3562,9 +3574,13 @@ class ClubState extends ChangeNotifier {
   }) async {
     if (!isLive || _container == null) return companion;
     try {
+      final owner = noticeSession;
       final detail = await _container.playmates.get(companion.id);
+      if (owner != noticeSession) {
+        throw const ApiError('账号已切换，请刷新', kind: ApiErrorKind.unauthorized);
+      }
       final index = _companions.indexWhere((item) => item.id == companion.id);
-      if (index >= 0) {
+      if (index >= 0 && detail.followed == null) {
         _companions = [..._companions]..[index] = detail;
         notifyListeners();
       }
@@ -3575,13 +3591,18 @@ class ClubState extends ChangeNotifier {
     }
   }
 
-  Future<void> login({required String mobile, required String password}) async {
+  Future<void> login({
+    required String mobile,
+    required String password,
+    String? proof,
+  }) async {
     if (_container == null) return;
     sessionBusy = true;
     notifyListeners();
     try {
       await _container.auth.login(
         LoginCommand(mobile: mobile, password: password),
+        proof: proof,
       );
       await _hydrateAccount();
     } finally {
@@ -3609,11 +3630,20 @@ class ClubState extends ChangeNotifier {
     }
   }
 
-  Future<RegisterCodeDelivery> sendRegisterCode(String mobile) {
+  Future<RegisterCodeDelivery> sendRegisterCode(
+    String mobile, {
+    String? proof,
+  }) {
     return _container!.auth.sendRegisterCode(
       SendRegisterCodeCommand(mobile: mobile),
+      proof: proof,
     );
   }
+
+  Future<RegisterCodeDelivery> sendResetCode(String mobile, {String? proof}) =>
+      _container!.auth.sendResetCode(mobile, proof: proof);
+  Future<String> checkAuthPuzzle(Map<String, dynamic> body) =>
+      _container!.auth.checkPuzzle(body);
 
   Future<void> resetPassword(ResetPasswordCommand command) {
     return _container!.auth.resetPassword(command);
@@ -3631,6 +3661,7 @@ class ClubState extends ChangeNotifier {
       throw const ApiError('当前账号已被禁用', kind: ApiErrorKind.business);
     }
     _container.orders.clearCheckoutSession();
+    orderBusy = false;
     _container.memeStickers.clearCache();
     _container.gifts.clearAllPendingRoomGifts();
     currentUser = user;
@@ -3749,6 +3780,7 @@ class ClubState extends ChangeNotifier {
 
   void _clearAccount() {
     _container?.orders.clearCheckoutSession();
+    orderBusy = false;
     _container?.memeStickers.clearCache();
     _container?.gifts.clearAllPendingRoomGifts();
     _resetOrderRoomOperations();
@@ -3819,19 +3851,23 @@ class ClubState extends ChangeNotifier {
     String name,
     String idCard, {
     required bool retry,
-  }) =>
-      _updateRealname(() => _container!.account.submitRealname(
-        name: name,
-        idCard: idCard,
-        retry: retry,
-      ));
+  }) => _updateRealname(
+    () => _container!.account.submitRealname(
+      name: name,
+      idCard: idCard,
+      retry: retry,
+    ),
+  );
 
   int _realnameRequest = 0;
   Future<RealnameSummary> _updateRealname(
     Future<RealnameSummary> Function() request,
   ) async {
     final owner = noticeSession;
-    const expired = ApiError('登录状态已变化，请重新进入认证页面', kind: ApiErrorKind.unauthorized);
+    const expired = ApiError(
+      '登录状态已变化，请重新进入认证页面',
+      kind: ApiErrorKind.unauthorized,
+    );
     if (owner == null) throw expired;
     final sequence = ++_realnameRequest;
     final summary = await request();
@@ -4244,16 +4280,22 @@ class ClubState extends ChangeNotifier {
       order.customerUserId == currentUser!.id &&
       order.canEndService;
 
-  Future<ReviewOptions> loadEndServiceOptions(ClubOrder order) async {
+  Future<ReviewOptions> loadEndServiceOptions(
+    ClubOrder order, {
+    bool ending = true,
+  }) async {
     final owner = noticeSession;
-    if (owner == null || !canEndOrderService(order)) {
+    if (owner == null ||
+        (ending
+            ? !canEndOrderService(order)
+            : order.customerUserId != currentUser?.id || !order.canReview)) {
       throw const ApiError('当前订单不能确认服务完成', kind: ApiErrorKind.business);
     }
     final options = await _container!.orders.reviewOptions(order.id);
     if (owner != noticeSession) {
       throw const ApiError('登录状态已变化', kind: ApiErrorKind.unauthorized);
     }
-    if (!options.reviewable || !options.endServiceOnSubmit) {
+    if (!options.reviewable || options.endServiceOnSubmit != ending) {
       await refreshOrder(order.id);
       throw const ApiError('订单状态已更新，请查看订单详情', kind: ApiErrorKind.business);
     }
@@ -4271,16 +4313,21 @@ class ClubState extends ChangeNotifier {
   Future<ClubOrder> endOrderService(
     ClubOrder order,
     ReviewOptions options,
-    Map<String, OrderReview> reviews,
-  ) async {
+    Map<String, OrderReview> reviews, {
+    bool ending = true,
+  }) async {
     final owner = noticeSession;
-    if (owner == null || !canEndOrderService(order)) {
+    if (owner == null ||
+        (ending
+            ? !canEndOrderService(order)
+            : order.customerUserId != currentUser?.id || !order.canReview)) {
       throw const ApiError('当前订单不能确认服务完成', kind: ApiErrorKind.business);
     }
     final updated = await _container!.orders.endAndReview(
       order,
       options,
       reviews,
+      ending: ending,
     );
     if (owner != noticeSession) {
       throw const ApiError('登录状态已变化', kind: ApiErrorKind.unauthorized);
@@ -4294,53 +4341,56 @@ class ClubState extends ChangeNotifier {
     return orderById(order.id) ?? updated;
   }
 
-  Future<ClubOrder> submitRemoteReview(
-    ClubOrder order, {
-    required int rating,
-    required String comment,
-  }) async {
-    if (!isLive || _container == null) {
-      acceptOrder(order);
-      submitOrderReview(order, rating: rating, comment: comment);
-      return order;
+  Future<ClubOrder> _playerMutation(
+    ClubOrder order,
+    Future<ClubOrder> Function(OrderRepository) write,
+  ) async {
+    final owner = noticeSession;
+    if (owner == null || order.customerUserId != currentUser?.id || orderBusy) {
+      throw const ApiError('当前不能操作该订单', kind: ApiErrorKind.business);
     }
     orderBusy = true;
     notifyListeners();
     try {
-      final next = await _container.orders.submitReview(
-        order,
-        ReviewSubmitCommand(rating: rating, comment: comment),
-      );
+      final next = await write(_container!.orders);
+      if (noticeSession != owner || next.id != order.id) {
+        throw const ApiError('订单或账号已变化', kind: ApiErrorKind.protocol);
+      }
       _upsertOrder(next);
       return next;
     } finally {
-      orderBusy = false;
-      notifyListeners();
+      if (owner == noticeSession) {
+        orderBusy = false;
+        notifyListeners();
+      }
     }
   }
+
+  Future<ClubOrder> changeServiceState(ClubOrder order, String action) =>
+      _playerMutation(order, (repo) => repo.playerAction(order, action));
+  Future<Map<String, dynamic>> afterSaleDetail(String id) =>
+      _container!.orders.afterSaleDetail(id);
+  Future<String> uploadAfterSaleImage(ChatPickedImage image) =>
+      _container!.orders.uploadAfterSaleImage(image);
+  Future<ClubOrder> cancelPlayerAfterSale(ClubOrder order, String caseId) =>
+      _playerMutation(order, (repo) => repo.cancelAfterSale(order, caseId));
 
   Future<ClubOrder> submitRemoteAfterSale(
     ClubOrder order, {
     required String reasonCode,
     required String remark,
-  }) async {
-    if (!isLive || _container == null) {
-      throw const ApiError('本地演示不会提交真实售后', kind: ApiErrorKind.business);
-    }
-    orderBusy = true;
-    notifyListeners();
-    try {
-      final next = await _container.orders.submitAfterSale(
-        order,
-        AfterSaleSubmitCommand(reasonCode: reasonCode, remark: remark),
-      );
-      _upsertOrder(next);
-      return next;
-    } finally {
-      orderBusy = false;
-      notifyListeners();
-    }
-  }
+    List<String> evidenceIds = const [],
+  }) => _playerMutation(
+    order,
+    (repo) => repo.submitAfterSale(
+      order,
+      AfterSaleSubmitCommand(
+        reasonCode: reasonCode,
+        remark: remark,
+        evidenceIds: evidenceIds,
+      ),
+    ),
+  );
 
   Future<WalletSummary> readPlayerWallet({bool refresh = false}) {
     final pending = _walletRequest;

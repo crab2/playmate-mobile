@@ -1,3 +1,4 @@
+import 'player_library_screen.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -607,6 +608,15 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _CheckoutHeroCard(service: service),
+                  if (state.isLive &&
+                      state.authenticated &&
+                      service.favorited != null)
+                    RelationButton(
+                      key: ValueKey((state.noticeSession, service.id)),
+                      follow: false,
+                      id: service.id,
+                      selected: service.favorited!,
+                    ),
                   TwitchSectionHeader(
                     key: specAnchor,
                     title: '服务规格（${skus.length}）',
@@ -689,7 +699,9 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                                     color: OriginColors.accent,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w900,
-                                    fontFeatures: [FontFeature.tabularFigures()],
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -697,7 +709,10 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                           ),
                         ],
                         if (intro.isNotEmpty) ...[
-                          const Divider(height: 24, color: OriginColors.divider),
+                          const Divider(
+                            height: 24,
+                            color: OriginColors.divider,
+                          ),
                           const Padding(
                             padding: EdgeInsets.only(bottom: 6),
                             child: Text(
@@ -863,7 +878,10 @@ class _PublishedServiceCheckoutState extends State<PublishedServiceCheckout> {
                               ),
                             ],
                           ),
-                          const Divider(height: 22, color: OriginColors.divider),
+                          const Divider(
+                            height: 22,
+                            color: OriginColors.divider,
+                          ),
                           Row(
                             children: [
                               const Expanded(
@@ -1276,8 +1294,7 @@ class _CheckoutHeroCard extends StatelessWidget {
       service.game,
       service.gameplay,
     ].where((s) => s.isNotEmpty).join('  /  ');
-    final hasArt =
-        service.coverUrl.isNotEmpty || service.coverAsset.isNotEmpty;
+    final hasArt = service.coverUrl.isNotEmpty || service.coverAsset.isNotEmpty;
 
     return TwitchCard(
       padding: EdgeInsets.zero,

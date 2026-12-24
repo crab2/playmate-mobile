@@ -14,6 +14,7 @@ class ApiError implements Exception {
     required this.kind,
     this.code,
     this.status,
+    this.retryAfterSeconds,
     this.requestId,
     this.retryable = false,
   });
@@ -22,6 +23,7 @@ class ApiError implements Exception {
   final ApiErrorKind kind;
   final Object? code;
   final int? status;
+  final int? retryAfterSeconds;
   final String? requestId;
   final bool retryable;
 
@@ -29,4 +31,10 @@ class ApiError implements Exception {
 
   @override
   String toString() => message;
+}
+
+class AuthPuzzleRequired extends ApiError {
+  AuthPuzzleRequired(this.question)
+    : super('请完成滑块验证', kind: ApiErrorKind.business, status: 428, code: 428);
+  final Map<String, dynamic> question;
 }

@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/json_codec.dart';
+import '../../core/api/http_transport.dart';
+import '../chat/chat_attachment_models.dart';
 import '../../core/models.dart';
 import 'booking_slot.dart';
 import 'companion_booking.dart';
@@ -60,24 +62,14 @@ class CreateOrderCommand {
   final String? requestNo;
 }
 
-class ReviewSubmitCommand {
-  const ReviewSubmitCommand({
-    required this.rating,
-    required this.comment,
-    this.configVersion = 1,
-  });
-
-  final int rating;
-  final String comment;
-  final int configVersion;
-}
-
 class AfterSaleSubmitCommand {
   const AfterSaleSubmitCommand({
     required this.reasonCode,
     required this.remark,
+    this.evidenceIds = const [],
   });
 
+  final List<String> evidenceIds;
   final String reasonCode;
   final String remark;
 }
@@ -356,21 +348,32 @@ class OrderRepository {
             audition)) {
       _reject('请从该陪玩师主页重新选择服务');
     }
+    final restricted = <String>[];
     for (final member in members) {
-      if (member.detailsLoaded &&
-              (!(member.serviceIds?.contains(service.id) ?? false) ||
-                  !isCompanionAvailableAt(member, slot)) ||
+      String? reason;
+      if (slot.isImmediate &&
+          member.availability != CompanionAvailability.online) {
+        reason = member.availability == CompanionAvailability.offline
+            ? '已离线'
+            : '已暂停接单';
+      } else if (!slot.isImmediate &&
+          (member.detailsLoaded
+              ? !isCompanionAvailableAt(member, slot)
+              : member.scheduledSlotAvailable != true)) {
+        reason = '未开放所选档期';
+      } else if (member.detailsLoaded &&
+              !(member.serviceIds?.contains(service.id) ?? false) ||
           member.quoteFor(service.id, sku.id) == null) {
-        _reject('陪玩服务、规格报价或档期已失效，请返回重新选择');
+        reason = '当前服务或规格报价不可用';
       }
+      if (reason != null) restricted.add('${member.name}：$reason');
     }
-    for (final member in members.where((m) => !m.detailsLoaded)) {
-      if (slot.isImmediate
-          ? member.availability != CompanionAvailability.online
-          : member.scheduledSlotAvailable != true) {
-        _reject('陪玩档期已变化，请重新选择');
-      }
+    if (restricted.isNotEmpty) {
+      _reject(
+        "${restricted.join('；')}。${command.homepagePlaymateId == null ? '请换人或调整时间' : '请重新核对服务与档期'}",
+      );
     }
+
     if (audition && (!slot.isImmediate || designated)) {
       _reject('试音仅支持立即开始和系统匹配');
     }
@@ -516,8 +519,9 @@ class OrderRepository {
 
   Future<ClubOrder> _postIdempotentOrderCommand(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    bool afterSaleEnvelope = false,
+  }) async {
     final key = jsonEncode([path, body]);
     final scope = _scope;
     final requestNo = _pendingOrderCommands.putIfAbsent(key, _requestNo);
@@ -526,7 +530,12 @@ class OrderRepository {
         path,
         body: {...body, 'requestNo': requestNo},
       );
-      final order = mapClientOrderDetail(asJsonMap(dto));
+      final raw = asJsonMap(dto);
+      final order = afterSaleEnvelope
+          ? (raw['order'] is Map
+                ? mapClientOrderDetail(asJsonMap(raw['order']))
+                : await get(asId(body['orderId'])))
+          : mapClientOrderDetail(raw);
       if (order.id != asId(body['orderId'])) {
         throw const ApiError('未收到订单确认结果，请重试', kind: ApiErrorKind.protocol);
       }
@@ -650,82 +659,123 @@ class OrderRepository {
   Future<ClubOrder> endAndReview(
     ClubOrder order,
     ReviewOptions options,
-    Map<String, OrderReview> reviews,
-  ) {
+    Map<String, OrderReview> reviews, {
+    bool ending = true,
+  }) {
     final legacyReview = options.members.isEmpty ? reviews[''] : null;
-    return _postIdempotentOrderCommand('/client/order/service/end-and-review', {
+    return _postIdempotentOrderCommand(
+      ending
+          ? '/client/order/service/end-and-review'
+          : '/client/order/review/submit',
+      {
+        'orderId': order.id,
+        'roundId': options.roundId.isEmpty ? null : options.roundId,
+        'expectedVersion': options.orderVersion,
+        'reviewConfigVersion': options.configVersion,
+        if (legacyReview != null) ...{
+          'score': legacyReview.rating,
+          'anonymous': legacyReview.anonymous,
+          if (legacyReview.tagIds.isNotEmpty) 'tagIds': legacyReview.tagIds,
+          'reviewContent': legacyReview.comment.trim(),
+        } else
+          'memberReviews': [
+            for (final member in options.members)
+              {
+                'fulfillmentId': member.id,
+                'expectedFulfillmentVersion': member.version,
+                'score': reviews[member.id]!.rating,
+                'anonymous': reviews[member.id]!.anonymous,
+                if (reviews[member.id]!.tagIds.isNotEmpty)
+                  'tagIds': reviews[member.id]!.tagIds,
+                'content': reviews[member.id]!.comment.trim(),
+              },
+          ],
+      },
+    );
+  }
+
+  Future<ClubOrder> playerAction(ClubOrder order, String action) {
+    final path = const {
+      'PAUSE_SERVICE': '/client/order/service/pause',
+      'RESUME_SERVICE': '/client/order/service/resume',
+      'CANCEL_RESUME_SERVICE_REQUEST': '/client/order/service/resume/cancel',
+    }[action];
+    if (path == null ||
+        order.version <= 0 ||
+        !order.availableActions.contains(action)) {
+      throw const ApiError('当前不能执行此操作，请刷新订单', kind: ApiErrorKind.business);
+    }
+    return _postIdempotentOrderCommand(path, {
       'orderId': order.id,
-      'roundId': options.roundId.isEmpty ? null : options.roundId,
-      'expectedVersion': options.orderVersion,
-      'reviewConfigVersion': options.configVersion,
-      if (legacyReview != null) ...{
-        'score': legacyReview.rating,
-        'reviewContent': legacyReview.comment.trim(),
-      } else
-        'memberReviews': [
-          for (final member in options.members)
-            {
-              'fulfillmentId': member.id,
-              'expectedFulfillmentVersion': member.version,
-              'score': reviews[member.id]!.rating,
-              'content': reviews[member.id]!.comment.trim(),
-            },
-        ],
+      'expectedVersion': order.version,
+      if (order.currentRoundId.isNotEmpty) 'roundId': order.currentRoundId,
     });
   }
 
-  Future<ClubOrder> submitReview(
-    ClubOrder order,
-    ReviewSubmitCommand command,
-  ) async {
-    final options = await reviewOptions(order.id);
-    final answers = <Map<String, dynamic>>[];
-    for (final dimension in options.dimensions) {
-      if (dimension.type == 'SCORE') {
-        answers.add({'code': dimension.code, 'score': command.rating});
-      } else if (dimension.type == 'TEXT' &&
-          command.comment.trim().isNotEmpty) {
-        answers.add({'code': dimension.code, 'value': command.comment.trim()});
-      }
+  Future<String> uploadAfterSaleImage(ChatPickedImage image) async {
+    if (image.bytes.isEmpty ||
+        image.bytes.length > 20 * 1024 * 1024 ||
+        !RegExp(
+          r'\.(jpe?g|png|gif|webp)$',
+          caseSensitive: false,
+        ).hasMatch(image.fileName)) {
+      throw const ApiError(
+        '请选择 20 MB 以内的 JPG、PNG、GIF 或 WebP 图片',
+        kind: ApiErrorKind.business,
+      );
     }
-    final dto = await _api.post<dynamic>(
-      '/client/order/review/submit',
-      body: {
-        'orderId': order.id,
-        'answers': answers,
-        'reviewContent': command.comment.trim(),
-        'evidenceFileIds': const <String>[],
-        'anonymous': false,
-        'reviewConfigVersion': options.configVersion,
-        'expectedVersion': order.version,
-        'requestNo': _requestNo(),
-      },
+    final dto = asJsonMap(
+      await _api.upload<dynamic>(
+        '/client/infra/file/upload',
+        MultipartFileUpload(
+          fieldName: 'file',
+          fileName: image.fileName,
+          bytes: image.bytes,
+          mimeType: image.mimeType,
+          fields: {'fileName': image.fileName, 'subBucket': 'after-sale'},
+        ),
+      ),
     );
-    return mapClientOrderDetail(asJsonMap(dto));
+    final id = asId(dto['fileId']);
+    if (id.isEmpty) {
+      throw const ApiError('未收到图片上传结果', kind: ApiErrorKind.protocol);
+    }
+    return id;
   }
+
+  Future<Map<String, dynamic>> afterSaleDetail(String orderId) async {
+    final dto = asJsonMap(
+      await _api.get<dynamic>(
+        '/client/order/after-sale/get',
+        query: {'orderId': orderId},
+      ),
+    );
+    if (asId(dto['orderId']) != orderId || asId(dto['afterSaleId']).isEmpty) {
+      throw const ApiError('售后详情不完整，请重试', kind: ApiErrorKind.protocol);
+    }
+    return dto;
+  }
+
+  Future<ClubOrder> cancelAfterSale(ClubOrder order, String caseId) =>
+      _postIdempotentOrderCommand('/client/order/after-sale/cancel', {
+        'orderId': order.id,
+        'afterSaleId': caseId,
+        'expectedVersion': order.version,
+        if (order.currentRoundId.isNotEmpty) 'roundId': order.currentRoundId,
+      });
 
   Future<ClubOrder> submitAfterSale(
     ClubOrder order,
     AfterSaleSubmitCommand command,
   ) async {
-    final result = asJsonMap(
-      await _api.post<dynamic>(
-        '/client/order/after-sale/submit',
-        body: {
-          'orderId': order.id,
-          'reasonCode': command.reasonCode,
-          'reasonRemark': command.remark,
-          'evidenceFileIds': const <String>[],
-          'expectedVersion': order.version,
-          'requestNo': _requestNo(),
-        },
-      ),
-    );
-    final next = result['order'];
-    if (next is Map) {
-      return mapClientOrderDetail(asJsonMap(next));
-    }
-    return get(order.id);
+    return _postIdempotentOrderCommand('/client/order/after-sale/submit', {
+      'orderId': order.id,
+      if (order.currentRoundId.isNotEmpty) 'roundId': order.currentRoundId,
+      'expectedVersion': order.version,
+      'reasonCode': command.reasonCode,
+      'reasonRemark': command.remark,
+      'evidenceFileIds': command.evidenceIds,
+    }, afterSaleEnvelope: true);
   }
 
   String _playmateId(Companion? companion) {

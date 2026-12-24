@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../widgets/auth_puzzle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
@@ -133,7 +134,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       sending = true;
     });
     try {
-      final delivery = await ClubScope.of(context).sendRegisterCode(mobile);
+      final delivery = await runWithAuthPuzzle(
+        context,
+        (state, proof) => state.sendRegisterCode(mobile, proof: proof),
+      );
       if (!mounted) return;
       setState(() => sendToken = delivery.sendToken);
       _tickFrom(
@@ -142,6 +146,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       showOriginMessage(context, '短信验证码已发送，请注意查收');
     } on ApiError catch (err) {
       if (!mounted) return;
+      if ((err.retryAfterSeconds ?? 0) > 0) _tickFrom(err.retryAfterSeconds!);
       setState(() => error = err.message);
     } catch (_) {
       if (!mounted) return;

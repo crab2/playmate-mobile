@@ -96,12 +96,14 @@ void main() {
       {
         'fulfillmentId': _firstMember,
         'expectedFulfillmentVersion': 6,
+        'anonymous': true,
         'score': 4,
         'content': '',
       },
       {
         'fulfillmentId': _secondMember,
         'expectedFulfillmentVersion': 7,
+        'anonymous': true,
         'score': 5,
         'content': '',
       },

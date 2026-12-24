@@ -106,7 +106,9 @@ class ApiClient {
       );
     }
     final bodyJson = response.body;
-    if (bodyJson is! Map || bodyJson['code'] is! num || !bodyJson.containsKey('data')) {
+    if (bodyJson is! Map ||
+        bodyJson['code'] is! num ||
+        !bodyJson.containsKey('data')) {
       throw ApiError(
         '服务器响应格式不正确',
         kind: ApiErrorKind.protocol,
@@ -117,12 +119,23 @@ class ApiClient {
       );
     }
     final code = (bodyJson['code'] as num).toInt();
+    if (response.status == 428 &&
+        code == 428 &&
+        path.startsWith('/client/auth/') &&
+        bodyJson['data'] is Map) {
+      throw AuthPuzzleRequired(
+        Map<String, dynamic>.from(bodyJson['data'] as Map),
+      );
+    }
     if (code != 0) {
       throw ApiError(
         (bodyJson['msg']?.toString().trim().isNotEmpty ?? false)
             ? bodyJson['msg'].toString()
             : '业务操作失败',
         kind: ApiErrorKind.business,
+        retryAfterSeconds: response.status == 429 && bodyJson['data'] is Map
+            ? int.tryParse("${bodyJson['data']['retryAfterSeconds']}")
+            : null,
         code: code,
         status: response.status,
         requestId: response.requestId,

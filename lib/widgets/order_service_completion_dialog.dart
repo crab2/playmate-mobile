@@ -11,9 +11,13 @@ Future<void> showOrderServiceCompletion(
   ClubState state,
   ClubOrder order, {
   bool expired = false,
+  bool ending = true,
 }) async {
   final owner = state.noticeSession;
-  if (owner == null || !state.canEndOrderService(order)) return;
+  if (owner == null ||
+      (ending ? !state.canEndOrderService(order) : !order.canReview)) {
+    return;
+  }
   final updated = await showDialog<ClubOrder>(
     context: context,
     barrierDismissible: false,
@@ -21,6 +25,7 @@ Future<void> showOrderServiceCompletion(
       state: state,
       order: order,
       expired: expired,
+      ending: ending,
       owner: owner,
     ),
   );
@@ -29,7 +34,11 @@ Future<void> showOrderServiceCompletion(
   }
   showOriginMessage(
     context,
-    updated.statusCode == 80 ? '已确认服务完成，等待陪玩提交完单资料' : '已确认服务完成',
+    !ending
+        ? '评价已提交'
+        : updated.statusCode == 80
+        ? '已确认服务完成，等待陪玩提交完单资料'
+        : '已确认服务完成',
   );
 }
 
@@ -38,12 +47,14 @@ class _ServiceCompletionDialog extends StatefulWidget {
     required this.state,
     required this.order,
     required this.expired,
+    required this.ending,
     required this.owner,
   });
 
   final ClubState state;
   final ClubOrder order;
   final bool expired;
+  final bool ending;
   final NoticeSession owner;
 
   @override
@@ -53,6 +64,24 @@ class _ServiceCompletionDialog extends StatefulWidget {
 
 class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
   final _ratings = <String, int>{};
+  final _anonymous = <String, bool>{};
+  final _selectedTags = <String, Set<String>>{};
+  Map<String, String> _tags = {};
+  String? _tagError;
+  Future<void> _loadTags() async {
+    try {
+      final tags = await widget.state.playerLibrary.reviewTags();
+      if (mounted && widget.state.noticeSession == widget.owner) {
+        setState(() {
+          _tags = tags;
+          _tagError = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _tagError = '评价标签暂不可用，点击重试');
+    }
+  }
+
   final _comments = <String, String>{};
   ReviewOptions? _options;
   String? _error;
@@ -64,6 +93,7 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
   void initState() {
     super.initState();
     _load();
+    _loadTags();
   }
 
   Future<void> _load() async {
@@ -72,7 +102,10 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
       _error = null;
     });
     try {
-      final options = await widget.state.loadEndServiceOptions(widget.order);
+      final options = await widget.state.loadEndServiceOptions(
+        widget.order,
+        ending: widget.ending,
+      );
       if (mounted) setState(() => _options = options);
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
@@ -97,8 +130,10 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
               member.id: OrderReview(
                 rating: _ratings[member.id]!,
                 comment: _comments[member.id] ?? '',
+                anonymous: _anonymous[member.id] ?? true,
+                tagIds: _selectedTags[member.id]?.toList() ?? const [],
               ),
-          });
+          }, ending: widget.ending);
       if (mounted) Navigator.of(context).pop(updated);
     } catch (error) {
       if (!mounted) return;
@@ -143,7 +178,7 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
       canPop: !_submitting,
       child: AlertDialog(
         key: const Key('order-service-completion-dialog'),
-        title: const Text('确认服务完成'),
+        title: Text(widget.ending ? '确认服务完成' : '评价本次服务'),
         scrollable: true,
         content: SizedBox(
           width: 360,
@@ -158,7 +193,9 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
               ),
               const SizedBox(height: 12),
               Text(
-                widget.expired
+                !widget.ending
+                    ? '请为本次服务评分。'
+                    : widget.expired
                     ? '约定服务时长已到。确认并提交评价后，陪玩即可提交完单资料。'
                     : '确认并提交评价后，陪玩即可提交完单资料。',
               ),
@@ -191,6 +228,50 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
                         ),
                     ],
                   ),
+                  if (_tags.isNotEmpty)
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        for (final tag in _tags.entries)
+                          FilterChip(
+                            label: Text(tag.value),
+                            selected:
+                                _selectedTags[member.id]?.contains(tag.key) ??
+                                false,
+                            onSelected: !canEdit
+                                ? null
+                                : (on) {
+                                    final selected = _selectedTags.putIfAbsent(
+                                      member.id,
+                                      () => <String>{},
+                                    );
+                                    if (on && selected.length >= 5) {
+                                      showOriginMessage(
+                                        context,
+                                        '每人最多选择 5 个标签',
+                                      );
+                                      return;
+                                    }
+                                    setState(() {
+                                      if (on) {
+                                        selected.add(tag.key);
+                                      } else {
+                                        selected.remove(tag.key);
+                                      }
+                                    });
+                                  },
+                          ),
+                      ],
+                    ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('匿名评价'),
+                    value: _anonymous[member.id] ?? true,
+                    onChanged: !canEdit
+                        ? null
+                        : (v) =>
+                              setState(() => _anonymous[member.id] = v ?? true),
+                  ),
                   TextFormField(
                     key: ValueKey('completion-comment-${member.id}'),
                     initialValue: _comments[member.id],
@@ -201,6 +282,11 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
                     decoration: const InputDecoration(labelText: '补充评价（选填）'),
                   ),
                 ],
+              if (_tagError != null)
+                TextButton(
+                  onPressed: canEdit ? _loadTags : null,
+                  child: Text(_tagError!),
+                ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!, style: TextStyle(color: colors.error)),
@@ -228,7 +314,9 @@ class _ServiceCompletionDialogState extends State<_ServiceCompletionDialog> {
                     ? '提交中…'
                     : _retrySubmission
                     ? '重试确认'
-                    : '确认完成',
+                    : widget.ending
+                    ? '确认完成'
+                    : '提交评价',
               ),
             ),
         ],

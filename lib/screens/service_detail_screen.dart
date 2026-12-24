@@ -44,6 +44,24 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
   bool get fromCompanion => widget.initialCompanion != null;
   Companion? bookingCompanion;
 
+  Object? _viewOwner;
+  bool _scopeReady = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = ClubScope.maybeOf(context)?.noticeSession;
+    if (_scopeReady && scope != _viewOwner) {
+      loading = true;
+      loadError = null;
+      service = widget.service;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _hydrate();
+      });
+    }
+    _viewOwner = scope;
+    _scopeReady = true;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +78,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
 
   Future<void> _hydrate() async {
     final state = ClubScope.maybeOf(context);
+    final owner = state?.noticeSession;
     if (state == null || !state.isLive) {
       setState(() => loading = false);
       return;
@@ -88,7 +107,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
       final profile = initial == null
           ? null
           : await state.playmates!.bookingProfile(initial.id, detail);
-      if (!mounted) return;
+      if (!mounted || owner != state.noticeSession) return;
       setState(() {
         service = detail;
         bookingCompanion = profile;
@@ -123,13 +142,15 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
         }
       });
     } catch (error) {
-      if (mounted) {
+      if (mounted && owner == state.noticeSession) {
         setState(
           () => loadError = error is ApiError ? error.message : '服务详情加载失败，请重试',
         );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && owner == state.noticeSession) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -268,10 +289,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
               ),
             );
           }),
-          const TwitchSectionHeader(
-            title: '下单方式',
-            accent: OriginColors.accent,
-          ),
+          const TwitchSectionHeader(title: '下单方式', accent: OriginColors.accent),
           if (fromCompanion)
             TwitchCard(
               backgroundColor: OriginColors.limeWash,
@@ -901,9 +919,7 @@ class _CompanionSelector extends StatelessWidget {
                     height: 60,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: OriginColors.limeSoftBorder,
-                      ),
+                      border: Border.all(color: OriginColors.limeSoftBorder),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),

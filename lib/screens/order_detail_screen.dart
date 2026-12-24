@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../features/discovery/catalog_mappers.dart';
+import 'service_detail_screen.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api/api_error.dart';
@@ -280,267 +282,12 @@ class _OrderDetailContent extends StatelessWidget {
                     ],
                   ),
                 ),
-            _DetailSectionHeader(title: '服务安排', muted: isCancelled),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                color: OriginColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: OriginColors.border),
-                boxShadow: const [
-                  BoxShadow(
-                    color: OriginColors.cardShadow,
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _DetailInfoRow(
-                    icon: Icons.sports_esports_outlined,
-                    label: '服务',
-                    value: order.serviceName,
-                    showDivider: true,
-                  ),
-                  _DetailInfoRow(
-                    icon: Icons.verified_user_outlined,
-                    label: '规格',
-                    value: order.skuName,
-                    showDivider: true,
-                  ),
-                  _DetailInfoRow(
-                    icon: Icons.schedule_rounded,
-                    label: '预约',
-                    value: order.appointment,
-                    showDivider: true,
-                  ),
-                  _DetailInfoRow(
-                    icon: Icons.person_outline_rounded,
-                    label: '陪玩',
-                    valueLeading: order.playmateName.isEmpty && isMatching
-                        ? const OrderMatchingInlinePulseDot()
-                        : order.playmateName.isNotEmpty && isInService
-                        ? Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: OriginColors.info,
-                              shape: BoxShape.circle,
-                            ),
-                          )
-                        : null,
-                    valueColor: order.playmateName.isEmpty && isMatching
-                        ? OriginColors.accent
-                        : (order.playmateName.isEmpty && isCancelled
-                            ? OriginColors.muted
-                            : null),
-                    value: order.playmateName.isNotEmpty
-                        ? order.playmateName
-                        : (isMatching ? '正在匹配' : '待确认'),
-                    showDivider:
-                        order.serviceTiming != null &&
-                        order.serviceTiming!.status !=
-                            OrderServiceTimingStatus.notStarted,
-                  ),
-                  if (order.serviceTiming case final timing?
-                      when timing.status != OrderServiceTimingStatus.notStarted)
-                    _ServiceElapsedRow(timing: timing),
-                  if (order.team.length > 1) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 10),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final member in order.team)
-                            TagPill(label: member.name, active: true),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            _DetailSectionHeader(title: '报价信息', muted: isCancelled),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: OriginColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isPendingPay ? palette.border : OriginColors.border,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: OriginColors.cardShadow,
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          order.isPaid || order.canPay
-                              ? '最终报价'
-                              : order.isOpenAudition
-                              ? '试音选人'
-                              : '预计指导价',
-                          style: const TextStyle(
-                            color: OriginColors.secondary,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      order.isOpenAudition
-                          ? const Text(
-                              '待选定陪玩',
-                              style: TextStyle(
-                                color: OriginColors.infoDeep,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            )
-                          : Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '${order.amount}',
-                                    style: TextStyle(
-                                      color: isCancelled
-                                          ? OriginColors.muted
-                                          : isPendingPay
-                                          ? OriginColors.accent
-                                          : OriginColors.text,
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w900,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: ' $currency',
-                                    style: TextStyle(
-                                      color: isCancelled
-                                          ? OriginColors.muted
-                                          : OriginColors.secondary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: TwitchDiscoveryColors.deckSurface,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Text(
-                      order.isOpenAudition
-                          ? '报价说明：试音不扣款，选定陪玩后获取实时报价。'
-                          : order.canPay
-                          ? '报价说明：请核对当前陪玩及服务规格，最终金额和有效期以服务端报价为准。'
-                          : order.isPaid
-                          ? '报价说明：已按确认的服务报价支付。'
-                          : '报价说明：提交不扣款，陪玩确认后再核对最终报价并支付。',
-                      style: const TextStyle(
-                        color: OriginColors.muted,
-                        fontSize: 12,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            _DetailSectionHeader(title: '处理进度', muted: isCancelled),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-              decoration: BoxDecoration(
-                color: OriginColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: OriginColors.border),
-                boxShadow: const [
-                  BoxShadow(
-                    color: OriginColors.cardShadow,
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                key: const Key('order-progress-list'),
-                children: _buildProgressItems(
-                  order: order,
-                  live: state.isLive,
-                  effectiveStatus: displayStatus,
-                  palette: palette,
-                  currentProgressStep: currentProgressStep,
-                  matchingPulse: isMatching,
-                ),
-              ),
-            ),
-            if (review != null) ...[
-              _DetailSectionHeader(title: '我的评价', muted: isCancelled),
-              _ReviewSummary(review: review),
-            ],
-            if (hasRequirementSnapshots) ...[
-              _DetailSectionHeader(title: '需求快照', muted: isCancelled),
+              _DetailSectionHeader(title: '服务安排', muted: isCancelled),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: 16,
+                  vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: OriginColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: OriginColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (order.requirementSnapshots.isNotEmpty)
-                      ...order.requirementSnapshots.map(
-                        (item) => _SnapshotRow(label: item.$1, value: item.$2),
-                      )
-                    else if (!state.isLive) ...const [
-                      _SnapshotRow(label: '玩家昵称', value: '星际旅人'),
-                      _SnapshotRow(label: '当前水平', value: '稳定进阶'),
-                      _SnapshotRow(
-                        label: '训练目标',
-                        value: '优化信息收集、转点选择和小队沟通节奏。',
-                      ),
-                      _SnapshotRow(label: '参与规则', value: '已同意玩家本人全程参与'),
-                    ],
-                    if (order.note.isNotEmpty)
-                      _SnapshotRow(label: '补充说明', value: order.note),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Material(
-              color: Colors.transparent,
-              child: Ink(
                 decoration: BoxDecoration(
                   color: OriginColors.surface,
                   borderRadius: BorderRadius.circular(14),
@@ -553,75 +300,337 @@ class _OrderDetailContent extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: InkWell(
-                  onTap: () =>
-                      pushScreen(context, AfterSaleScreen(order: order)),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 13,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _DetailInfoRow(
+                      icon: Icons.sports_esports_outlined,
+                      label: '服务',
+                      value: order.serviceName,
+                      showDivider: true,
                     ),
-                    child: Row(
+                    _DetailInfoRow(
+                      icon: Icons.verified_user_outlined,
+                      label: '规格',
+                      value: order.skuName,
+                      showDivider: true,
+                    ),
+                    _DetailInfoRow(
+                      icon: Icons.schedule_rounded,
+                      label: '预约',
+                      value: order.appointment,
+                      showDivider: true,
+                    ),
+                    _DetailInfoRow(
+                      icon: Icons.person_outline_rounded,
+                      label: '陪玩',
+                      valueLeading: order.playmateName.isEmpty && isMatching
+                          ? const OrderMatchingInlinePulseDot()
+                          : order.playmateName.isNotEmpty && isInService
+                          ? Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: OriginColors.info,
+                                shape: BoxShape.circle,
+                              ),
+                            )
+                          : null,
+                      valueColor: order.playmateName.isEmpty && isMatching
+                          ? OriginColors.accent
+                          : (order.playmateName.isEmpty && isCancelled
+                                ? OriginColors.muted
+                                : null),
+                      value: order.playmateName.isNotEmpty
+                          ? order.playmateName
+                          : (isMatching ? '正在匹配' : '待确认'),
+                      showDivider:
+                          order.serviceTiming != null &&
+                          order.serviceTiming!.status !=
+                              OrderServiceTimingStatus.notStarted,
+                    ),
+                    if (order.serviceTiming case final timing?
+                        when timing.status !=
+                            OrderServiceTimingStatus.notStarted)
+                      _ServiceElapsedRow(timing: timing),
+                    if (order.team.length > 1) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 10),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final member in order.team)
+                              TagPill(label: member.name, active: true),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              _DetailSectionHeader(title: '报价信息', muted: isCancelled),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: OriginColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isPendingPay ? palette.border : OriginColors.border,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: OriginColors.cardShadow,
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: OriginColors.infoSoft,
-                            border: Border.all(color: OriginColors.infoBorder),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.headset_mic_rounded,
-                            color: OriginColors.infoDeep,
-                            size: 20,
+                        Expanded(
+                          child: Text(
+                            order.isPaid || order.canPay
+                                ? '最终报价'
+                                : order.isOpenAudition
+                                ? '试音选人'
+                                : '预计指导价',
+                            style: const TextStyle(
+                              color: OriginColors.secondary,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                effectiveStatus == '已完成' ||
-                                        order.status == '服务中'
-                                    ? '查看售后与支持'
-                                    : '联系订单客服',
-                                style: const TextStyle(
-                                  color: OriginColors.text,
-                                  fontSize: 14.5,
+                        order.isOpenAudition
+                            ? const Text(
+                                '待选定陪玩',
+                                style: TextStyle(
+                                  color: OriginColors.infoDeep,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w800,
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              const Text(
-                                '遇到服务时长、履约中断或争议问题可快速反馈',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: OriginColors.muted,
-                                  fontSize: 11.5,
+                              )
+                            : Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: '${order.amount}',
+                                      style: TextStyle(
+                                        color: isCancelled
+                                            ? OriginColors.muted
+                                            : isPendingPay
+                                            ? OriginColors.accent
+                                            : OriginColors.text,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: ' $currency',
+                                      style: TextStyle(
+                                        color: isCancelled
+                                            ? OriginColors.muted
+                                            : OriginColors.secondary,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: OriginColors.muted,
-                          size: 20,
-                        ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: TwitchDiscoveryColors.deckSurface,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        order.isOpenAudition
+                            ? '报价说明：试音不扣款，选定陪玩后获取实时报价。'
+                            : order.canPay
+                            ? '报价说明：请核对当前陪玩及服务规格，最终金额和有效期以服务端报价为准。'
+                            : order.isPaid
+                            ? '报价说明：已按确认的服务报价支付。'
+                            : '报价说明：提交不扣款，陪玩确认后再核对最终报价并支付。',
+                        style: const TextStyle(
+                          color: OriginColors.muted,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _DetailSectionHeader(title: '处理进度', muted: isCancelled),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+                decoration: BoxDecoration(
+                  color: OriginColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: OriginColors.border),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: OriginColors.cardShadow,
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  key: const Key('order-progress-list'),
+                  children: _buildProgressItems(
+                    order: order,
+                    live: state.isLive,
+                    effectiveStatus: displayStatus,
+                    palette: palette,
+                    currentProgressStep: currentProgressStep,
+                    matchingPulse: isMatching,
+                  ),
+                ),
+              ),
+              if (review != null) ...[
+                _DetailSectionHeader(title: '我的评价', muted: isCancelled),
+                _ReviewSummary(review: review),
+              ],
+              if (hasRequirementSnapshots) ...[
+                _DetailSectionHeader(title: '需求快照', muted: isCancelled),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OriginColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: OriginColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (order.requirementSnapshots.isNotEmpty)
+                        ...order.requirementSnapshots.map(
+                          (item) =>
+                              _SnapshotRow(label: item.$1, value: item.$2),
+                        )
+                      else if (!state.isLive) ...const [
+                        _SnapshotRow(label: '玩家昵称', value: '星际旅人'),
+                        _SnapshotRow(label: '当前水平', value: '稳定进阶'),
+                        _SnapshotRow(
+                          label: '训练目标',
+                          value: '优化信息收集、转点选择和小队沟通节奏。',
+                        ),
+                        _SnapshotRow(label: '参与规则', value: '已同意玩家本人全程参与'),
+                      ],
+                      if (order.note.isNotEmpty)
+                        _SnapshotRow(label: '补充说明', value: order.note),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Material(
+                color: Colors.transparent,
+                child: Ink(
+                  decoration: BoxDecoration(
+                    color: OriginColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: OriginColors.border),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: OriginColors.cardShadow,
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: InkWell(
+                    onTap: () =>
+                        pushScreen(context, AfterSaleScreen(order: order)),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: OriginColors.infoSoft,
+                              border: Border.all(
+                                color: OriginColors.infoBorder,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.headset_mic_rounded,
+                              color: OriginColors.infoDeep,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  effectiveStatus == '已完成' ||
+                                          order.status == '服务中'
+                                      ? '查看售后与支持'
+                                      : '联系订单客服',
+                                  style: const TextStyle(
+                                    color: OriginColors.text,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  '遇到服务时长、履约中断或争议问题可快速反馈',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: OriginColors.muted,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: OriginColors.muted,
+                            size: 20,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
       bottom: state.isLive
           ? _buildLiveBottomBar(context, state, order)
@@ -675,8 +684,8 @@ class _OrderDetailContent extends StatelessWidget {
             palette: palette,
             state: index < order.timeline.length - 1
                 ? (isCancelled
-                    ? _TimelineItemState.mutedCompleted
-                    : _TimelineItemState.completed)
+                      ? _TimelineItemState.mutedCompleted
+                      : _TimelineItemState.completed)
                 : isCancelled
                 ? _TimelineItemState.cancelled
                 : effectiveStatus == '已完成'
@@ -697,8 +706,8 @@ class _OrderDetailContent extends StatelessWidget {
       final isCurrent = !isCancelled && index == currentProgressStep;
       final itemState = isCancelled
           ? (index < currentProgressStep
-              ? _TimelineItemState.mutedCompleted
-              : _TimelineItemState.upcoming)
+                ? _TimelineItemState.mutedCompleted
+                : _TimelineItemState.upcoming)
           : index < currentProgressStep ||
                 (effectiveStatus == '已完成' && isCurrent)
           ? _TimelineItemState.completed
@@ -727,6 +736,27 @@ class _OrderDetailContent extends StatelessWidget {
     final primaryActions = <Widget>[];
     final roomActions = <Widget>[];
     final secondaryActions = <Widget>[];
+    if (order.statusCode == 90 &&
+        order.productId.isNotEmpty &&
+        order.customerUserId == state.currentUser?.id &&
+        order.purchaseMode == 'DIRECT') {
+      secondaryActions.add(
+        OutlinedButton.icon(
+          icon: const Icon(Icons.replay),
+          label: const Text('再约这项服务'),
+          onPressed: () => pushScreen(
+            context,
+            ServiceDetailScreen(
+              service: mapCatalogService({
+                'id': order.productId,
+                'displayName': order.serviceName,
+              }),
+              initialSkuId: order.skuId.isEmpty ? null : order.skuId,
+            ),
+          ),
+        ),
+      );
+    }
     if (order.canPay && !order.isOpenAudition) {
       primaryActions.add(
         PrimaryButton(
@@ -735,6 +765,27 @@ class _OrderDetailContent extends StatelessWidget {
           onPressed: () => pushScreen(context, PaymentScreen(order: order)),
         ),
       );
+    }
+    for (final entry in const {
+      'PAUSE_SERVICE': '暂停服务',
+      'RESUME_SERVICE': '申请继续服务',
+      'CANCEL_RESUME_SERVICE_REQUEST': '取消继续申请',
+    }.entries) {
+      if (order.availableActions.contains(entry.key) &&
+          order.customerUserId == state.currentUser?.id) {
+        secondaryActions.add(
+          OutlinedButton(
+            onPressed: state.orderBusy
+                ? null
+                : () => _runOrderAction(
+                    context,
+                    '确定${entry.value}？',
+                    () => state.changeServiceState(order, entry.key),
+                  ),
+            child: Text(entry.value),
+          ),
+        );
+      }
     }
     if (state.canEndOrderService(order)) {
       primaryActions.add(
@@ -1040,26 +1091,15 @@ class _OrderDetailContent extends StatelessWidget {
     ClubOrder? target,
   ]) async {
     final current = target ?? order;
+    if (state.isLive) {
+      await showOrderServiceCompletion(context, state, current, ending: false);
+      return;
+    }
     final review = await showTwitchModalSheet<OrderReview>(
       context,
       builder: (_) => const _ReviewSheet(),
     );
     if (review == null || !context.mounted) return;
-    if (state.isLive) {
-      try {
-        await state.submitRemoteReview(
-          current,
-          rating: review.rating,
-          comment: review.comment,
-        );
-        if (context.mounted) showOriginMessage(context, '评价已提交');
-      } on ApiError catch (error) {
-        if (context.mounted) showOriginMessage(context, error.message);
-      } catch (_) {
-        if (context.mounted) showOriginMessage(context, '网络异常，请检查您的网络');
-      }
-      return;
-    }
     if (state.submitOrderReview(
       current,
       rating: review.rating,
@@ -1437,7 +1477,9 @@ class _TimelineMarker extends StatelessWidget {
           ),
         ),
         _TimelineItemState.current =>
-          pulse ? OrderMatchingTimelinePulseRing(child: currentDot) : currentDot,
+          pulse
+              ? OrderMatchingTimelinePulseRing(child: currentDot)
+              : currentDot,
         _TimelineItemState.upcoming => Center(
           child: Container(
             width: 10,

@@ -90,7 +90,7 @@ class ServiceCatalogRepository {
     final dto = await _api.get<dynamic>(
       '/client/catalog/service/get',
       query: {'tenantCode': _tenantCode, 'id': id},
-      options: const HttpRequestOptions(auth: false),
+      options: const HttpRequestOptions(),
     );
     final detail = mapCatalogService(asJsonMap(dto));
     if (detail.id != id || !detail.detailsLoaded) {

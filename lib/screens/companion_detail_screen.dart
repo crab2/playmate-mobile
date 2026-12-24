@@ -1,3 +1,4 @@
+import 'player_library_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -358,6 +359,29 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                           ),
                         ),
                       ],
+                      if (_live && signedIn && !_loading && _loadError == null)
+                        Wrap(
+                          children: [
+                            if (!own && companion.followed != null)
+                              RelationButton(
+                                key: ValueKey((
+                                  state!.noticeSession,
+                                  companion.id,
+                                )),
+                                follow: true,
+                                id: companion.id,
+                                selected: companion.followed!,
+                              ),
+                            TextButton(
+                              onPressed: () => openPlayerLibrary(
+                                context,
+                                LibraryTab.reviews,
+                                profile: companion.id,
+                              ),
+                              child: const Text('玩家评价'),
+                            ),
+                          ],
+                        ),
                       if (hasAboutCard) ...[
                         TwitchSectionHeader(
                           title: companion.intro.isNotEmpty ? '关于我' : '个人标签',

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'player_guest_manager.dart';
 import 'package:uuid/uuid.dart';
 import '../core/api/api_error.dart';
 import '../core/api/http_transport.dart' show UploadCancelToken;
@@ -109,7 +110,60 @@ class RoomTextChatScreen extends StatefulWidget {
   State<RoomTextChatScreen> createState() => _RoomTextChatState();
 }
 
-class _RoomTextChatState extends State<RoomTextChatScreen> {
+class _RoomTextChatState extends State<RoomTextChatScreen>
+    with WidgetsBindingObserver {
+  final _scroll = ScrollController();
+  final _viewport = GlobalKey();
+  bool _readScheduled = false;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _queueVisibleRead();
+  }
+
+  void _queueVisibleRead() {
+    if (_readScheduled || !mounted) return;
+    _readScheduled = true;
+    WidgetsBinding.instance.ensureVisualUpdate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _readScheduled = false;
+      if (mounted) _scheduleMarkRead(currentRoom);
+    });
+  }
+
+  String _visibleSeq() {
+    if (!_scroll.hasClients ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return '';
+    }
+    final view = _viewport.currentContext;
+    final box = view?.findRenderObject();
+    if (view == null || box is! RenderBox || !box.hasSize) return '';
+    String latest = '';
+    void visit(Element element) {
+      final key = element.widget.key;
+      if (key is _MessageSeqKey) {
+        final row = element.findRenderObject();
+        if (row is RenderBox &&
+            row.attached &&
+            row.hasSize &&
+            isPositiveBigIntSeq(key.value)) {
+          final y = row.localToGlobal(Offset.zero, ancestor: box).dy;
+          if (y < box.size.height &&
+              y + row.size.height > 0 &&
+              (latest.isEmpty || compareBigIntSeq(key.value, latest) > 0)) {
+            latest = key.value;
+          }
+        }
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    view.visitChildElements(visit);
+    return latest;
+  }
+
   final draft = TextEditingController();
   final startId = const Uuid().v4();
   String? roomId, pendingSendId, error;
@@ -161,10 +215,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       !isSupportChat &&
       widget.companion == null &&
       currentRoom?.isGroupConversation == true;
-  bool get _showGiftEntry => shouldShowChatGiftEntry(
-    room: currentRoom,
-    isSupportChat: isSupportChat,
-  );
+  bool get _showGiftEntry =>
+      shouldShowChatGiftEntry(room: currentRoom, isSupportChat: isSupportChat);
   bool get _supportWaiting =>
       isSupportChat &&
       state.isLive &&
@@ -218,6 +270,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _queueVisibleRead();
     state = ClubScope.of(context);
     if (!current) {
       _unsubscribe();
@@ -240,6 +293,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scroll.addListener(_queueVisibleRead);
     roomId = widget.roomId ?? widget.initialRoom?.id;
     if (widget.initialDraft.isNotEmpty) {
       draft.text = widget.initialDraft;
@@ -261,6 +316,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
     _cancelPendingUploads();
     _stickerFavSub?.cancel();
     _giftCheckSeq++;
+    _scroll.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     draft.dispose();
     super.dispose();
   }
@@ -293,7 +350,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         targetRoom.chatRoomId.isEmpty) {
       return;
     }
-    final latestSeq = _latestServerMessageSeq(messages);
+    final latestSeq = _visibleSeq();
     if (!isPositiveBigIntSeq(latestSeq)) return;
     if (_confirmedReadSeq.isNotEmpty &&
         compareBigIntSeq(latestSeq, _confirmedReadSeq) <= 0) {
@@ -365,11 +422,13 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
             ? 'demo-chat-${target.id}'
             : (roomId ?? 'demo-support');
         roomId ??= demoRoomId;
-        final existingDemo = widget.initialRoom ??
+        final existingDemo =
+            widget.initialRoom ??
             state.demoConversations
                 .where((item) => item.id == demoRoomId)
                 .firstOrNull;
-        final demoRoom = existingDemo ??
+        final demoRoom =
+            existingDemo ??
             OrderRoomSnapshot(
               id: demoRoomId,
               name: target?.name ?? '在线客服',
@@ -377,8 +436,9 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
               roomType: 'ONE_ON_ONE',
               roomCategory: 'ONE_ON_ONE',
               roomCategoryLabel: '一对一',
-              roomPurpose:
-                  isSupportChat ? 'CUSTOMER_SERVICE' : 'PLAYMATE_PRIVATE',
+              roomPurpose: isSupportChat
+                  ? 'CUSTOMER_SERVICE'
+                  : 'PLAYMATE_PRIVATE',
               availableActions: const ['SEND_MESSAGE'],
               members: [
                 OrderRoomMember(
@@ -439,7 +499,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       });
       if (!detail.isHistoryOnly) {
         _subscribe(detail.chatRoomId);
-        _scheduleMarkRead(detail);
+        _queueVisibleRead();
       }
     } catch (failure) {
       if (current) {
@@ -604,7 +664,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
   void _merge(RoomChatMessage message) {
     final activeRoom = currentRoom;
     if ((message.id.isEmpty && message.clientMessageId.isEmpty) ||
-        (message.roomId.isNotEmpty && message.roomId != activeRoom?.chatRoomId)) {
+        (message.roomId.isNotEmpty &&
+            message.roomId != activeRoom?.chatRoomId)) {
       return;
     }
     if (activeRoom != null && !activeRoom.isMessageVisible(message)) {
@@ -634,7 +695,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
     if (!message.isSending &&
         !message.isFailed &&
         isPositiveBigIntSeq(message.messageSeq)) {
-      _scheduleMarkRead(activeRoom);
+      _queueVisibleRead();
     }
   }
 
@@ -710,7 +771,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
       final messageText = failure is ApiError ? failure.message : '表情发送失败，请重试';
       _updateLocalMessage(
         id,
-        (item) => item.copyWith(localStatus: 'failed', errorMessage: messageText),
+        (item) =>
+            item.copyWith(localStatus: 'failed', errorMessage: messageText),
       );
       if (mounted) showOriginMessage(context, messageText);
     }
@@ -1168,7 +1230,10 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         !loading;
     final showHistoryTopRow =
         state.isLive &&
-        (_hasMoreOlder || _loadingOlder || _olderError != null || _loadedOlderOnce);
+        (_hasMoreOlder ||
+            _loadingOlder ||
+            _olderError != null ||
+            _loadedOlderOnce);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -1182,7 +1247,19 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         subtitle: channelLabel,
         scene: BackdropScene.find,
         actions: [
-          if (activeRoom != null && error == null && !loading && !isGroupChat && !isHistoryOnly)
+          if (activeRoom != null &&
+              !isHistoryOnly &&
+              activeRoom.availableActions.contains('INVITE_ORDER_GUEST'))
+            IconButton(
+              tooltip: '管理同行邀请',
+              icon: const Icon(Icons.group_add_outlined),
+              onPressed: () => openGuestManager(context, state, activeRoom.id),
+            ),
+          if (activeRoom != null &&
+              error == null &&
+              !loading &&
+              !isGroupChat &&
+              !isHistoryOnly)
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: _HeaderVoiceButton(
@@ -1271,8 +1348,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
         ],
         body: Column(
           children: [
-            if (loading || sending)
-              const LinearProgressIndicator(minHeight: 2),
+            if (loading || sending) const LinearProgressIndicator(minHeight: 2),
             if (isSupportChat && state.isLive && activeRoom != null)
               SupportReceptionStatus(
                 key: ValueKey(refreshNumber),
@@ -1297,17 +1373,11 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                 decoration: BoxDecoration(
                   color: TwitchDiscoveryColors.cardGlass,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: accent.withValues(alpha: .42),
-                  ),
+                  border: Border.all(color: accent.withValues(alpha: .42)),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.receipt_long_rounded,
-                      size: 16,
-                      color: accent,
-                    ),
+                    Icon(Icons.receipt_long_rounded, size: 16, color: accent),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -1336,7 +1406,11 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                   ],
                 ),
               ),
-            if (activeRoom != null && error == null && !loading && !isGroupChat && !isHistoryOnly)
+            if (activeRoom != null &&
+                error == null &&
+                !loading &&
+                !isGroupChat &&
+                !isHistoryOnly)
               ChatVoiceBar(
                 state: state,
                 room: activeRoom,
@@ -1399,6 +1473,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                       ),
                     )
                   : ListView.builder(
+                      key: _viewport,
+                      controller: _scroll,
                       reverse: true,
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
                       itemCount: messages.length + (showHistoryTopRow ? 1 : 0),
@@ -1415,6 +1491,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                         final service = message.serviceRecommendation;
                         if (isSupportChat && service != null) {
                           return Padding(
+                            key: _MessageSeqKey(message.messageSeq),
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: _RecommendedServiceCard(
                               name: service.name,
@@ -1433,17 +1510,22 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                             ),
                           );
                         }
-                        return _ChatBubble(
-                          message: message,
-                          accent: accent,
-                          apiBaseUrl: state.apiBaseUrl,
-                          favoritedStickerIds: _favoritedStickerIds,
-                          favoriteBusyMessageId: _favoriteBusyMessageId,
-                          onFavoriteSticker: state.isLive && canSend
-                              ? _favoriteBubbleSticker
-                              : null,
-                          onCancelUpload: _cancelUpload,
-                          onRetryMessage: _retryFailedMessage,
+                        return KeyedSubtree(
+                          key: message.isFailed || message.isSending
+                              ? ValueKey(message.clientMessageId)
+                              : _MessageSeqKey(message.messageSeq),
+                          child: _ChatBubble(
+                            message: message,
+                            accent: accent,
+                            apiBaseUrl: state.apiBaseUrl,
+                            favoritedStickerIds: _favoritedStickerIds,
+                            favoriteBusyMessageId: _favoriteBusyMessageId,
+                            onFavoriteSticker: state.isLive && canSend
+                                ? _favoriteBubbleSticker
+                                : null,
+                            onCancelUpload: _cancelUpload,
+                            onRetryMessage: _retryFailedMessage,
+                          ),
                         );
                       },
                     ),
@@ -1467,7 +1549,8 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
                     ? null
                     : (!state.isLive
                           ? '赠礼需连接俱乐部服务'
-                          : (activeRoom == null || activeRoom.chatRoomId.isEmpty)
+                          : (activeRoom == null ||
+                                activeRoom.chatRoomId.isEmpty)
                           ? '沟通房暂未准备好，请稍后重试'
                           : null),
                 sending: sending,
@@ -1511,10 +1594,7 @@ class _RoomTextChatState extends State<RoomTextChatScreen> {
 }
 
 class _RecommendedServiceCard extends StatelessWidget {
-  const _RecommendedServiceCard({
-    required this.name,
-    required this.onTap,
-  });
+  const _RecommendedServiceCard({required this.name, required this.onTap});
 
   final String name;
   final VoidCallback onTap;
@@ -1912,4 +1992,8 @@ class _HeaderVoiceButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MessageSeqKey extends ValueKey<String> {
+  const _MessageSeqKey(super.value);
 }

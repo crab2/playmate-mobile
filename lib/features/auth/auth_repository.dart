@@ -13,29 +13,66 @@ class AuthRepository {
   final ApiClient _api;
   final SessionStore _session;
 
-  Future<AuthenticatedAccount> login(LoginCommand command) async {
+  Future<AuthenticatedAccount> login(
+    LoginCommand command, {
+    String? proof,
+  }) async {
     final dto = await _api.post<dynamic>(
       '/client/auth/login',
       body: {'mobile': command.mobile, 'password': command.password},
-      options: const HttpRequestOptions(auth: false, captureSession: true),
+      options: HttpRequestOptions(
+        auth: false,
+        captureSession: true,
+        authProof: proof,
+      ),
     );
     return _authenticated(asJsonMap(dto));
   }
 
   Future<RegisterCodeDelivery> sendRegisterCode(
-    SendRegisterCodeCommand command,
+    SendRegisterCodeCommand command, {
+    String? proof,
+  }) async {
+    return _sendCode('/client/auth/register-code/send', command.mobile, proof);
+  }
+
+  Future<RegisterCodeDelivery> sendResetCode(String mobile, {String? proof}) =>
+      _sendCode('/client/auth/reset-password-code/send', mobile, proof);
+
+  Future<RegisterCodeDelivery> _sendCode(
+    String path,
+    String mobile,
+    String? proof,
   ) async {
     final dto = await _api.post<dynamic>(
-      '/client/auth/register-code/send',
-      body: {'mobile': command.mobile},
-      options: const HttpRequestOptions(auth: false),
+      path,
+      body: {'mobile': mobile},
+      options: HttpRequestOptions(auth: false, authProof: proof),
     );
     final json = asJsonMap(dto);
+    if (asString(json['sendToken']).trim().isEmpty) {
+      throw const FormatException('短信发送结果不完整');
+    }
     return RegisterCodeDelivery(
       sendToken: asString(json['sendToken']),
       expiresInSeconds: asInt(json['expiresInSeconds'], 300),
       retryAfterSeconds: asInt(json['retryAfterSeconds'], 60),
     );
+  }
+
+  Future<String> checkPuzzle(Map<String, dynamic> body) async {
+    final dto = asJsonMap(
+      await _api.post<dynamic>(
+        '/client/auth/puzzle',
+        body: body,
+        options: const HttpRequestOptions(auth: false),
+      ),
+    );
+    final proof = asString(dto['proof']);
+    if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(proof)) {
+      throw const FormatException('验证未完成');
+    }
+    return proof;
   }
 
   Future<RegistrationAgreements> registrationAgreements(

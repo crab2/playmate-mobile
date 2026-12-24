@@ -529,16 +529,17 @@ void main() {
     expect(find.text('我上线啦，直接拉我！'), findsOneWidget);
     expect(state.chatUnreadCount, 6);
 
-    // 点击私聊进入对话，自动调用 /messages/read 清零该房未读。
+    // 后台即便页面已布局也不能清未读，恢复前台后按实际可见消息提交。
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.tap(find.byKey(const Key('conversation-tile-1001')));
     await tester.pumpAndSettle();
     expect(find.byType(RoomTextChatScreen), findsOneWidget);
     expect(find.text('晚上 8 点准时开黑！'), findsOneWidget);
+    expect(readRequests, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
     expect(readRequests, hasLength(1));
-    expect(readRequests.single, {
-      'roomId': '2001',
-      'lastReadMessageSeq': '42',
-    });
+    expect(readRequests.single, {'roomId': '2001', 'lastReadMessageSeq': '42'});
     expect(state.chatUnreadCount, 1);
 
     // 返回消息中心后该私聊未读已清零。
@@ -593,7 +594,8 @@ void main() {
                   'content': seq == 11 ? '订单群聊已建立' : '群消息 $seq',
                   'mine': false,
                   'messageType': seq == 11 ? 7 : 1,
-                  'sendTime': '2026-12-10 14:${(seq % 60).toString().padLeft(2, '0')}:00',
+                  'sendTime':
+                      '2026-12-10 14:${(seq % 60).toString().padLeft(2, '0')}:00',
                 },
             ],
           };
@@ -675,9 +677,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('历史只读会话（roomAccessMode=2）严格截断越界消息且不订阅、不标读、不可发送', (
-    tester,
-  ) async {
+  testWidgets('历史只读会话（roomAccessMode=2）严格截断越界消息且不订阅、不标读、不可发送', (tester) async {
     final socketEvents = <String>[];
     final socket = _SpySocket(socketEvents);
     final transport = CheckoutTransport((request) {
@@ -740,9 +740,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('离线演示模式与 320px 窄屏下对话消息和系统通知均可正常筛选与发送', (
-    tester,
-  ) async {
+  testWidgets('离线演示模式与 320px 窄屏下对话消息和系统通知均可正常筛选与发送', (tester) async {
     final state = ClubState();
     await open(
       tester,
@@ -758,7 +756,9 @@ void main() {
     expect(find.text('阿杰'), findsNothing);
     expect(find.text('星际旅人 + 小鹿 + 北辰'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('conversation-tile-demo-group-order-1')));
+    await tester.tap(
+      find.byKey(const Key('conversation-tile-demo-group-order-1')),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(RoomTextChatScreen), findsOneWidget);
     expect(find.text('我们已进房，随时可以发车～'), findsOneWidget);
@@ -773,7 +773,10 @@ void main() {
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     expect(find.text('马上就来'), findsOneWidget);
-    expect(find.byKey(const Key('conversation-unread-demo-group-order-1')), findsNothing);
+    expect(
+      find.byKey(const Key('conversation-unread-demo-group-order-1')),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 }

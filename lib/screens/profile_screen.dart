@@ -1,3 +1,4 @@
+import 'player_library_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
@@ -35,6 +36,15 @@ class ProfileScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _ProfileSectionLabel(title: '我的服务'),
+                  if (state.isLive)
+                    ProfileMenuAction(
+                      icon: Icons.bookmarks_outlined,
+                      title: '我的关注与收藏',
+                      subtitle: '找到常约的陪玩和收藏的服务',
+                      flat: true,
+                      onTap: () =>
+                          openPlayerLibrary(context, LibraryTab.following),
+                    ),
                   ProfileMenuAction(
                     icon: Icons.receipt_long_rounded,
                     title: '我的订单',

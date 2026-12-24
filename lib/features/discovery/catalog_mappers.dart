@@ -126,6 +126,7 @@ ClubService mapCatalogService(Map<String, dynamic> dto) {
     ),
     gameplay: asString(definition['gameplay'], asString(dto['gameplay'])),
     featured: asBool(dto['featured']),
+    favorited: dto['favorited'] is bool ? dto['favorited'] as bool : null,
     soldCount: int.tryParse('${dto['soldCount']}'),
     startingPrice: minPrice ?? 0,
     priceAvailable: minPrice != null,
@@ -304,6 +305,7 @@ Companion mapPlaymate(Map<String, dynamic> dto, {bool detailsLoaded = false}) {
             asString(item['levelName']),
           ].where((s) => s.isNotEmpty).join(' · '),
     ],
+    followed: dto['followed'] is bool ? dto['followed'] as bool : null,
     punctualityRate: double.tryParse(asString(dto['punctualityRate'])),
     repurchaseRate: double.tryParse(asString(dto['repurchaseRate'])),
     availability: !online

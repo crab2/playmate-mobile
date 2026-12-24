@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api/api_error.dart';
+import '../core/api/json_codec.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -24,6 +25,94 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
   final descriptionController = TextEditingController();
   bool evidenceAdded = false;
   bool submitting = false;
+  NoticeSession? _owner;
+  final _files = <String, String>{};
+  Future<Map<String, dynamic>>? _detail;
+  String _resource = '';
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = ClubScope.of(context);
+    final owner = state.noticeSession;
+    final order = state.orderById(widget.order.id) ?? widget.order;
+    final resource = '${order.id}:${order.version}:${order.afterSaleNo}';
+    if (_owner != owner || _resource != resource) {
+      if (_owner != owner) {
+        _files.clear();
+        descriptionController.clear();
+        submitting = false;
+      }
+      _owner = owner;
+      _resource = resource;
+      _detail =
+          owner != null &&
+              order.customerUserId == state.currentUser?.id &&
+              order.afterSaleNo.isNotEmpty
+          ? state.afterSaleDetail(order.id)
+          : null;
+    }
+  }
+
+  Future<void> _pick(ClubState state) async {
+    final owner = _owner;
+    if (owner == null || submitting || _files.length >= 6) return;
+    setState(() => submitting = true);
+    try {
+      final images = await state.chatImagePicker.pickFromGallery(maxCount: 1);
+      if (images.isEmpty || !mounted || owner != state.noticeSession) return;
+      final id = await state.uploadAfterSaleImage(images.first);
+      if (mounted && owner == state.noticeSession) {
+        setState(() => _files[id] = images.first.fileName);
+      }
+    } catch (e) {
+      if (mounted && owner == state.noticeSession) {
+        showOriginMessage(context, e is ApiError ? e.message : '图片上传失败');
+      }
+    } finally {
+      if (mounted && owner == state.noticeSession) {
+        setState(() => submitting = false);
+      }
+    }
+  }
+
+  Future<void> _cancel(ClubState state, ClubOrder order, String id) async {
+    final owner = _owner;
+    if (await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('撤回本次售后申请？'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('保留申请'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('确定撤回'),
+                  ),
+                ],
+              ),
+            ) !=
+            true ||
+        !mounted ||
+        owner != state.noticeSession) {
+      return;
+    }
+    setState(() => submitting = true);
+    try {
+      await state.cancelPlayerAfterSale(order, id);
+      if (mounted && owner == state.noticeSession) Navigator.pop(context);
+    } catch (e) {
+      if (mounted && owner == state.noticeSession) {
+        showOriginMessage(context, e is ApiError ? e.message : '撤回结果待确认');
+        setState(() => _detail = state.afterSaleDetail(order.id));
+      }
+    } finally {
+      if (mounted && owner == state.noticeSession) {
+        setState(() => submitting = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -68,6 +157,7 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
       try {
         await state.submitRemoteAfterSale(
           order,
+          evidenceIds: _files.keys.toList(),
           reasonCode: _reasonCode,
           remark: descriptionController.text.trim(),
         );
@@ -94,9 +184,9 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
     final currency = order.fundName.isNotEmpty
         ? order.fundName
         : state.playerCurrencyName;
-    final hasCase = order.afterSaleNo.isNotEmpty ||
-        (!state.isLive &&
-            (order.status == '服务中' || order.status == '已完成'));
+    final hasCase =
+        order.afterSaleNo.isNotEmpty ||
+        (!state.isLive && (order.status == '服务中' || order.status == '已完成'));
     final liveBlocked = state.isLive && !order.canSubmitAfterSale;
 
     return DetailScaffold(
@@ -161,7 +251,58 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
               ],
             ),
           ),
-          if (hasCase) ...[
+          if (_detail != null)
+            FutureBuilder<Map<String, dynamic>>(
+              future: _detail,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const LinearProgressIndicator();
+                }
+                final detail = snapshot.data;
+                if (snapshot.hasError || detail == null) {
+                  return TextButton(
+                    onPressed: () => setState(
+                      () => _detail = state.afterSaleDetail(order.id),
+                    ),
+                    child: const Text('重新加载售后进度'),
+                  );
+                }
+                final status = asString(detail['status']);
+                final label =
+                    const {
+                      'SUBMITTED': '已提交',
+                      'UNDER_REVIEW': '受理中',
+                      'WAITING_EVIDENCE': '等待补充材料',
+                      'APPROVED': '已通过',
+                      'REJECTED': '已驳回',
+                      'REFUND_PROCESSING': '退款中',
+                      'REFUNDED': '已退款',
+                      'CANCELLED': '已撤回',
+                      'CLOSED': '已关闭',
+                    }[status] ??
+                    status;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('处理状态：$label'),
+                    if (asString(detail['reviewRemark']).isNotEmpty)
+                      Text(asString(detail['reviewRemark'])),
+                    if (detail['cancelable'] == true)
+                      TextButton(
+                        onPressed: submitting
+                            ? null
+                            : () => _cancel(
+                                state,
+                                order,
+                                asId(detail['afterSaleId']),
+                              ),
+                        child: const Text('撤回售后申请'),
+                      ),
+                  ],
+                );
+              },
+            ),
+          if (hasCase && !state.isLive) ...[
             const TwitchSectionHeader(
               title: '处理进度',
               accent: OriginColors.warning,
@@ -278,6 +419,22 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                     alignLabelWithHint: true,
                   ),
                 ),
+                if (state.isLive && !liveBlocked) ...[
+                  for (final file in _files.entries)
+                    InputChip(
+                      label: Text(file.value),
+                      onDeleted: submitting
+                          ? null
+                          : () => setState(() => _files.remove(file.key)),
+                    ),
+                  TextButton.icon(
+                    onPressed: submitting || _files.length >= 6
+                        ? null
+                        : () => _pick(state),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text('添加凭证图片（${_files.length}/6）'),
+                  ),
+                ],
                 if (!state.isLive) ...[
                   const SizedBox(height: 12),
                   TwitchCard(
@@ -295,10 +452,11 @@ class _AfterSaleScreenState extends State<AfterSaleScreen> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: (evidenceAdded
-                                    ? OriginColors.success
-                                    : TwitchDiscoveryColors.supportMint)
-                                .withValues(alpha: .14),
+                            color:
+                                (evidenceAdded
+                                        ? OriginColors.success
+                                        : TwitchDiscoveryColors.supportMint)
+                                    .withValues(alpha: .14),
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Icon(

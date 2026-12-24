@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'player_guest_manager.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/api/api_error.dart';
@@ -134,6 +135,23 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               SafeArea(
                 child: Column(
                   children: [
+                    if (isFulfillmentRoom &&
+                        state.activeOrderRoom?.availableActions.contains(
+                              'INVITE_ORDER_GUEST',
+                            ) ==
+                            true)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () => openGuestManager(
+                            context,
+                            state,
+                            state.activeOrderRoom!.id,
+                          ),
+                          icon: const Icon(Icons.group_add_outlined),
+                          label: const Text('同行邀请'),
+                        ),
+                      ),
                     _RoomHeader(
                       session: session,
                       isPreSale: isPreSale,
@@ -846,10 +864,7 @@ class _RoomHeader extends StatelessWidget {
                 key: const Key('minimize-voice-room'),
                 tooltip: '最小化语音房',
                 onPressed: onClose,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: OriginColors.text,
-                ),
+                icon: const Icon(Icons.close_rounded, color: OriginColors.text),
               ),
             ],
           ),

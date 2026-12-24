@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../widgets/auth_puzzle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
@@ -23,12 +26,70 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final confirmController = TextEditingController();
   final codeController = TextEditingController();
   bool submitting = false;
+  bool sending = false;
+  String? sendToken;
+  int remaining = 0;
+  Timer? timer;
+
+  Future<void> _sendCode() async {
+    final mobile = mobileController.text.trim();
+    if (!AuthFields.isLoginMobile(mobile)) {
+      setState(() => error = '请先输入正确的注册手机号');
+      return;
+    }
+    if (sending || submitting || remaining > 0) return;
+    setState(() {
+      sending = true;
+      error = '';
+      sendToken = null;
+    });
+    try {
+      final delivery = await runWithAuthPuzzle(
+        context,
+        (state, proof) => state.sendResetCode(mobile, proof: proof),
+      );
+      if (!mounted) return;
+      setState(() {
+        sendToken = delivery.sendToken;
+        remaining = delivery.retryAfterSeconds;
+      });
+      _cooldown(delivery.retryAfterSeconds);
+      showOriginMessage(context, '验证码已发送');
+    } catch (failure) {
+      if (mounted) {
+        if (failure is ApiError && (failure.retryAfterSeconds ?? 0) > 0) {
+          _cooldown(failure.retryAfterSeconds!);
+        }
+        setState(
+          () => error = failure is ApiError ? failure.message : '验证码发送失败，请稍后再试',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  void _cooldown(int seconds) {
+    setState(() => remaining = seconds);
+    timer?.cancel();
+    if (remaining > 0) {
+      final until = DateTime.now().add(Duration(seconds: remaining));
+      timer = Timer.periodic(const Duration(seconds: 1), (t) {
+        final seconds = (until.difference(DateTime.now()).inMilliseconds / 1000)
+            .ceil();
+        setState(() => remaining = seconds > 0 ? seconds : 0);
+        if (remaining == 0) t.cancel();
+      });
+    }
+  }
+
   bool obscurePassword = true;
   bool obscureConfirm = true;
   String error = '';
 
   @override
   void dispose() {
+    timer?.cancel();
     mobileController.dispose();
     passwordController.dispose();
     confirmController.dispose();
@@ -43,6 +104,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final code = codeController.text.trim();
     if (!AuthFields.isLoginMobile(mobile)) {
       setState(() => error = '请先输入正确的注册手机号');
+      return;
+    }
+    if (sendToken == null) {
+      setState(() => error = '请先获取本手机号的验证码');
       return;
     }
     if (code.isEmpty) {
@@ -68,6 +133,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           password: password,
           confirmPassword: confirm,
           verificationCode: code,
+          sendToken: sendToken,
           requestNo: const Uuid().v4(),
         ),
       );
@@ -110,7 +176,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               children: [
                 TextField(
                   controller: mobileController,
-                  enabled: !submitting,
+                  enabled: !submitting && !sending,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.telephoneNumber],
@@ -119,7 +185,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     LengthLimitingTextInputFormatter(11),
                   ],
                   onChanged: (_) {
-                    if (error.isNotEmpty) setState(() => error = '');
+                    codeController.clear();
+                    setState(() {
+                      sendToken = null;
+                      error = '';
+                    });
                   },
                   decoration: const InputDecoration(
                     labelText: '手机号',
@@ -132,6 +202,21 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: sending || submitting || remaining > 0
+                        ? null
+                        : _sendCode,
+                    child: Text(
+                      sending
+                          ? '发送中…'
+                          : remaining > 0
+                          ? '$remaining 秒后重发'
+                          : '获取验证码',
+                    ),
+                  ),
+                ),
                 TextField(
                   controller: codeController,
                   enabled: !submitting,

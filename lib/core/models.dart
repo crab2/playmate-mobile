@@ -81,6 +81,7 @@ class ClubService {
     this.primaryCategory = '',
     this.gameplay = '',
     this.featured = false,
+    this.favorited,
     this.soldCount,
     this.priceAvailable = true,
     this.productDefinitionVersion,
@@ -109,6 +110,7 @@ class ClubService {
   final String gameCode;
   final String categoryCode, storeCategoryId, primaryCategory, gameplay;
   final bool featured, priceAvailable;
+  final bool? favorited;
   final int? soldCount, productDefinitionVersion;
   final int orderContractVersion;
   final PurchaseQuantity? quantityPolicy;
@@ -147,6 +149,7 @@ class Companion {
     this.videoUrl = '',
     this.technicalRatings = const [],
     this.punctualityRate,
+    this.followed,
     this.repurchaseRate,
     this.userId = '',
     this.skuPrices = const {},
@@ -171,6 +174,7 @@ class Companion {
   final int? hourlyPrice;
   final List<String> gallery, technicalRatings;
   final String audioUrl, videoUrl;
+  final bool? followed;
   final double? punctualityRate, repurchaseRate;
   final CompanionAvailability availability;
   final List<String> scheduleLabels;
@@ -231,6 +235,8 @@ class ClubOrder {
     required this.timeline,
     this.version = 0,
     this.statusCode = 0,
+    this.productId = '',
+    this.skuId = '',
     this.purchaseMode = 'DIRECT',
     this.fulfillmentMode = '',
     this.assignmentMode = '',
@@ -284,6 +290,7 @@ class ClubOrder {
   final List<(String, String)> timeline;
   final int version;
   final int statusCode;
+  final String productId, skuId;
   final String purchaseMode;
   final String fulfillmentMode;
   final String assignmentMode;
@@ -449,7 +456,14 @@ class ClubOrder {
 }
 
 class OrderReview {
-  const OrderReview({required this.rating, required this.comment});
+  const OrderReview({
+    required this.rating,
+    required this.comment,
+    this.anonymous = true,
+    this.tagIds = const [],
+  });
+  final bool anonymous;
+  final List<String> tagIds;
 
   final int rating;
   final String comment;

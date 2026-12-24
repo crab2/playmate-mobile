@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../widgets/player_home_updates.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
@@ -261,44 +262,57 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
 
                   final blocks = <Widget>[
-                    HomeCascadeSlideBlock(
-                      topOrder: 0,
-                      bottomOrder: 5,
-                      child: HomePromoBannerCarousel(
-                        height: layout.bannerHeight,
-                        ads: RankingDataProvider.promoAds,
-                        onTapAd: (ad) async {
-                          switch (ad.action) {
-                            case HomePromoAction.openAceRanking:
-                              pushScreen(context, const AceRankingScreen());
-                            case HomePromoAction.openTycoonRanking:
-                              pushScreen(context, const TycoonRankingScreen());
-                            case HomePromoAction.openWallet:
-                              if (await ensureSignedIn(context) &&
-                                  context.mounted) {
-                                pushScreen(context, const WalletDetailScreen());
-                              }
-                            case HomePromoAction.openCompanions:
-                              widget.onFind(FindMethod.companions);
-                          }
-                        },
+                    if (state.isLive)
+                      PlayerHomeUpdates(
+                        key: ValueKey((state.tenantCode, state.noticeSession)),
+                        state: state,
                       ),
-                    ),
-                    HomeCascadeSlideBlock(
-                      topOrder: 1,
-                      bottomOrder: 4,
-                      child: HomeRankingDualRow(
-                        key: const Key('home-ranking-dual-row'),
-                        height: layout.rankingHeight,
-                        aceEntries: aceRankings,
-                        tycoonEntries: tycoonRankings,
-                        currencyName: state.playerCurrencyName,
-                        onOpenAce: () =>
-                            pushScreen(context, const AceRankingScreen()),
-                        onOpenTycoon: () =>
-                            pushScreen(context, const TycoonRankingScreen()),
+                    if (!state.isLive)
+                      HomeCascadeSlideBlock(
+                        topOrder: 0,
+                        bottomOrder: 5,
+                        child: HomePromoBannerCarousel(
+                          height: layout.bannerHeight,
+                          ads: RankingDataProvider.promoAds,
+                          onTapAd: (ad) async {
+                            switch (ad.action) {
+                              case HomePromoAction.openAceRanking:
+                                pushScreen(context, const AceRankingScreen());
+                              case HomePromoAction.openTycoonRanking:
+                                pushScreen(
+                                  context,
+                                  const TycoonRankingScreen(),
+                                );
+                              case HomePromoAction.openWallet:
+                                if (await ensureSignedIn(context) &&
+                                    context.mounted) {
+                                  pushScreen(
+                                    context,
+                                    const WalletDetailScreen(),
+                                  );
+                                }
+                              case HomePromoAction.openCompanions:
+                                widget.onFind(FindMethod.companions);
+                            }
+                          },
+                        ),
                       ),
-                    ),
+                    if (!state.isLive)
+                      HomeCascadeSlideBlock(
+                        topOrder: 1,
+                        bottomOrder: 4,
+                        child: HomeRankingDualRow(
+                          key: const Key('home-ranking-dual-row'),
+                          height: layout.rankingHeight,
+                          aceEntries: aceRankings,
+                          tycoonEntries: tycoonRankings,
+                          currencyName: state.playerCurrencyName,
+                          onOpenAce: () =>
+                              pushScreen(context, const AceRankingScreen()),
+                          onOpenTycoon: () =>
+                              pushScreen(context, const TycoonRankingScreen()),
+                        ),
+                      ),
                     HomeCascadeSlideBlock(
                       topOrder: 2,
                       bottomOrder: 3,
@@ -347,7 +361,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               : state.catalogError != null && services.isEmpty
                               ? SizedBox(
                                   height: layout.serviceCardHeight,
-                                  child: Center(
+                                  child: SingleChildScrollView(
                                     child: Surface(
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
@@ -381,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ];
 
-                  if (layout.needsScroll) {
+                  if (state.isLive || layout.needsScroll) {
                     return SingleChildScrollView(
                       key: const PageStorageKey('home-scroll'),
                       physics: const ClampingScrollPhysics(),
