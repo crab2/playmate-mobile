@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../features/ranking/live_leaderboard_models.dart';
 import '../features/ranking/ranking_models.dart';
 import 'discovery_interactions.dart';
 import 'origin_ui.dart';
@@ -184,6 +186,211 @@ class HomeTycoonRankingModule extends StatelessWidget {
   }
 }
 
+/// 首页联网榜单模块：复用纯扁平电竞 Bento 色卡体系，按服务端实际配置榜种展示，
+/// 2 榜双列铺满，3+ 榜横向滑动且右侧露头提示可滑，不撑高首页首屏。
+class HomeLiveRankingRow extends StatelessWidget {
+  const HomeLiveRankingRow({
+    super.key,
+    required this.boards,
+    required this.onTapBoard,
+    this.height,
+  });
+
+  final List<LiveLeaderboardBoard> boards;
+  final ValueChanged<LiveLeaderboardBoard> onTapBoard;
+  final double? height;
+
+  static ({
+    List<Color> gradient,
+    Color stroke,
+    String watermark,
+    bool luxuryGold,
+  })
+  _themeForTrack(String trackCode) {
+    return switch (trackCode) {
+      'SERVICE_HEAT' => (
+        gradient: const [Color(0xFF2CC46B), Color(0xFF7BE04E)],
+        stroke: const Color(0xFF157A3C),
+        watermark: 'BATTLE',
+        luxuryGold: false,
+      ),
+      'HONOR' => (
+        gradient: const [Color(0xFFFF8E36), Color(0xFFFFC954)],
+        stroke: const Color(0xFFC85608),
+        watermark: 'HONOR',
+        luxuryGold: true,
+      ),
+      'GIFT_POPULARITY' => (
+        gradient: const [Color(0xFF7C3AED), Color(0xFFA855F7)],
+        stroke: const Color(0xFF5B21B6),
+        watermark: 'STARLIGHT',
+        luxuryGold: false,
+      ),
+      'REPUTATION' => (
+        gradient: const [Color(0xFF0D9488), Color(0xFF2DD4BF)],
+        stroke: const Color(0xFF0F766E),
+        watermark: 'MEDAL',
+        luxuryGold: false,
+      ),
+      _ => (
+        gradient: const [Color(0xFF0284C7), Color(0xFF38BDF8)],
+        stroke: const Color(0xFF0369A1),
+        watermark: 'RANKING',
+        luxuryGold: false,
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (boards.isEmpty) return const SizedBox.shrink();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final totalWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 358.0;
+        final narrow = totalWidth < 336;
+        final resolvedHeight = height ?? (narrow ? 106.0 : 116.0);
+        final compact = narrow || resolvedHeight < 108.0;
+        final gap = narrow ? 8.0 : 10.0;
+
+        Widget buildCard(LiveLeaderboardBoard board) {
+          final theme = _themeForTrack(board.trackCode);
+          final byRank = <int, LiveLeaderboardRow>{};
+          for (final row in board.rows) {
+            if (row.publicRank >= 1 && row.publicRank <= 3) {
+              byRank.putIfAbsent(row.publicRank, () => row);
+            }
+          }
+          // 首页每个榜卡始终对齐展示 Top 3 荣誉席位：真实成员按名次落位，空席展示匿名虚位占位
+          final slots = <_BentoRankSlot>[
+            for (var rank = 1; rank <= 3; rank++)
+              if (byRank[rank] case final row?)
+                _BentoRankSlot(
+                  rank: row.publicRank,
+                  name: row.displayName,
+                  imageUrl: row.avatarUrl,
+                  monogram: row.monogram,
+                )
+              else
+                _BentoRankSlot(
+                  rank: rank,
+                  name: '虚位以待',
+                  isPlaceholder: true,
+                ),
+          ];
+          final title = board.trackName.isNotEmpty
+              ? board.trackName
+              : board.trackCode;
+          return Semantics(
+            button: true,
+            label: '$title ${board.periodName}，点击查看完整榜单',
+            child: _FlatBentoRankingCard(
+              key: Key('home-live-ranking-${board.trackCode}'),
+              height: resolvedHeight,
+              gradientColors: theme.gradient,
+              title: title,
+              titleStrokeColor: theme.stroke,
+              watermark: theme.watermark,
+              arrowColor: theme.stroke,
+              periodBadge: board.periodName,
+              emptyLabel: '虚位以待',
+              luxuryGold: theme.luxuryGold,
+              compact: compact,
+              narrow: narrow,
+              onTap: () => onTapBoard(board),
+              slots: slots,
+            ),
+          );
+        }
+
+        if (boards.length == 1) {
+          return SizedBox(
+            key: const Key('home-live-ranking-row'),
+            height: resolvedHeight,
+            width: totalWidth,
+            child: buildCard(boards.first),
+          );
+        }
+
+        if (boards.length == 2) {
+          return SizedBox(
+            key: const Key('home-live-ranking-row'),
+            height: resolvedHeight,
+            width: totalWidth,
+            child: Row(
+              children: [
+                Expanded(child: buildCard(boards[0])),
+                SizedBox(width: gap),
+                Expanded(child: buildCard(boards[1])),
+              ],
+            ),
+          );
+        }
+
+        // 3 个及以上榜种：横向滑动并让第 3 张卡片右侧露头，保持首页首屏紧凑不撑高
+        final cardWidth = ((totalWidth - gap) * 0.465).clamp(146.0, 224.0);
+        return SizedBox(
+          key: const Key('home-live-ranking-row'),
+          height: resolvedHeight,
+          width: totalWidth,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: const {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.mouse,
+                PointerDeviceKind.trackpad,
+                PointerDeviceKind.stylus,
+              },
+            ),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: boards.length,
+              separatorBuilder: (_, _) => SizedBox(width: gap),
+              itemBuilder: (_, index) => SizedBox(
+                width: cardWidth,
+                child: buildCard(boards[index]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 联网榜单初次加载时的浅灰双卡骨架占位。
+class HomeLiveRankingSkeletonRow extends StatelessWidget {
+  const HomeLiveRankingSkeletonRow({super.key, this.height = 112});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Row(
+        children: [
+          for (var i = 0; i < 2; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAEEF4),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _BentoRankSlot {
   const _BentoRankSlot({
     required this.rank,
@@ -191,6 +398,7 @@ class _BentoRankSlot {
     this.imageUrl = '',
     this.asset = '',
     this.monogram = '',
+    this.isPlaceholder = false,
   });
 
   final int rank;
@@ -198,6 +406,7 @@ class _BentoRankSlot {
   final String imageUrl;
   final String asset;
   final String monogram;
+  final bool isPlaceholder;
 }
 
 class _FlatBentoRankingCard extends StatelessWidget {
@@ -215,6 +424,7 @@ class _FlatBentoRankingCard extends StatelessWidget {
     required this.narrow,
     required this.onTap,
     required this.slots,
+    this.periodBadge = '',
   });
 
   final double height;
@@ -223,6 +433,7 @@ class _FlatBentoRankingCard extends StatelessWidget {
   final Color titleStrokeColor;
   final String watermark;
   final Color arrowColor;
+  final String periodBadge;
   final String emptyLabel;
   final bool luxuryGold;
   final bool compact;
@@ -330,6 +541,29 @@ class _FlatBentoRankingCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (periodBadge.isNotEmpty) ...[
+                                Container(
+                                  margin: const EdgeInsets.only(right: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5.5,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.24),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    periodBadge,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: tight ? 8.0 : 9.0,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               CustomPaint(
                                 size: Size(compact ? 13 : 15, compact ? 8 : 9),
                                 painter: _DoublePlayTrianglePainter(
@@ -584,10 +818,14 @@ class _Top3SquareShowcaseRow extends StatelessWidget {
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: slots[i].isPlaceholder
+                        ? Colors.white.withValues(alpha: 0.76)
+                        : Colors.white,
                     fontSize: tight ? 8.8 : (compact ? 9.4 : 10.2),
                     height: 1.12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: slots[i].isPlaceholder
+                        ? FontWeight.w600
+                        : FontWeight.w700,
                   ),
                 ),
               ],
@@ -664,6 +902,18 @@ class _CrownedSquareAvatar extends StatelessWidget {
   }
 
   Widget _buildAvatarImage() {
+    if (slot.isPlaceholder) {
+      return ColoredBox(
+        color: Colors.white.withValues(alpha: 0.24),
+        child: Center(
+          child: Icon(
+            Icons.person_outline_rounded,
+            size: size * 0.48,
+            color: Colors.white.withValues(alpha: 0.78),
+          ),
+        ),
+      );
+    }
     final hasNetwork =
         slot.imageUrl.startsWith('http://') ||
         slot.imageUrl.startsWith('https://');

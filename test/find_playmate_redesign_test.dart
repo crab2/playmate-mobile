@@ -101,17 +101,15 @@ void main() {
     expect(find.text('客服接待'), findsOneWidget);
     expect(find.text('演示客服'), findsOneWidget);
 
-    // 向左滑动回到服务页，再从顶部区域向左滑动进入陪玩页（避开默认 3D 滑卡舞台中心横滑手势）
+    // 向左滑动回到服务页，再直接向左滑动进入陪玩页（已移除滑卡后不再争夺横滑手势）
     await tester.drag(find.byType(PageView), const Offset(-320, 0));
     await tester.pumpAndSettle();
     expect(find.text('选择适合你的服务'), findsOneWidget);
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.byKey(const Key('services-view-toggle')), findsNothing);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(find.byKey(const ValueKey('svc-lol-coaching')), findsOneWidget);
 
-    final pageTopLeft = tester.getTopLeft(find.byType(PageView));
-    await tester.dragFrom(
-      Offset(pageTopLeft.dx + 340, pageTopLeft.dy + 26),
-      const Offset(-320, 0),
-    );
+    await tester.drag(find.byType(PageView), const Offset(-320, 0));
     await tester.pumpAndSettle();
     expect(find.text('陪玩大厅'), findsOneWidget);
     expect(find.text('队友大厅'), findsNothing);
@@ -122,9 +120,7 @@ void main() {
   testWidgets('再次点击当前已选中的顶部 Tab，平滑滚回当前频道列表顶部', (tester) async {
     await pumpFindTab(tester, size: const Size(390, 620));
 
-    // 1. 服务频道列表态下滑后再次点击「服务」滚回顶部
-    await tester.tap(find.byKey(const Key('services-view-toggle')));
-    await tester.pumpAndSettle();
+    // 1. 服务频道列表下滑后再次点击「服务」滚回顶部
     final servicesController = tester
         .widget<CustomScrollView>(
           find.byKey(const PageStorageKey('services-scroll')),
@@ -197,8 +193,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('找陪玩三大频道在 320px 窄屏与 1280px 桌面端均无溢出', (tester) async {
-    for (final size in const [Size(320, 740), Size(1280, 900)]) {
+  testWidgets('找陪玩三大频道在 320px 窄屏、360px 小屏与 1280px 桌面端均无溢出', (tester) async {
+    for (final size in const [
+      Size(320, 740),
+      Size(360, 640),
+      Size(1280, 900),
+    ]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       final state = ClubState();
@@ -227,12 +227,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('find-services')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
-      expect(tester.takeException(), isNull);
-
-      await tester.tap(find.byKey(const Key('services-view-toggle')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('services-view-toggle')), findsNothing);
       expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+      expect(find.byKey(const ValueKey('svc-lol-coaching')), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byKey(const Key('find-companions')));
@@ -682,7 +679,7 @@ void main() {
     expect(companionsRefresh.palette.badgeInk, Colors.white);
   });
 
-  testWidgets('陪玩、客服与服务（滑卡/清单）的下拉刷新舞台均位于标题上方', (tester) async {
+  testWidgets('陪玩、客服与服务的下拉刷新舞台均位于标题上方', (tester) async {
     await pumpFindTab(tester);
 
     Future<void> verifyStageAboveHeader({
@@ -716,21 +713,13 @@ void main() {
       expect(stageFinder, findsNothing);
     }
 
-    // 1. 服务默认滑卡模式：刷新舞台位于「选择适合你的服务」上方
+    // 1. 服务频道：刷新舞台位于「选择适合你的服务」上方
     await verifyStageAboveHeader(
       scrollKey: const PageStorageKey('services-scroll'),
       headerFinder: find.text('选择适合你的服务'),
     );
 
-    // 2. 服务清单模式：刷新舞台同样位于「选择适合你的服务」上方
-    await tester.tap(find.byKey(const Key('services-view-toggle')));
-    await tester.pumpAndSettle();
-    await verifyStageAboveHeader(
-      scrollKey: const PageStorageKey('services-scroll'),
-      headerFinder: find.text('选择适合你的服务'),
-    );
-
-    // 3. 客服频道：刷新舞台位于「客服接待」上方
+    // 2. 客服频道：刷新舞台位于「客服接待」上方
     await tester.tap(find.byKey(const Key('find-support')));
     await tester.pumpAndSettle();
     await verifyStageAboveHeader(
@@ -738,7 +727,7 @@ void main() {
       headerFinder: find.text('客服接待'),
     );
 
-    // 4. 陪玩频道：刷新舞台位于「陪玩大厅」上方，与客服、服务一致
+    // 3. 陪玩频道：刷新舞台位于「陪玩大厅」上方，与客服、服务一致
     await tester.tap(find.byKey(const Key('find-companions')));
     await tester.pumpAndSettle();
     final companionsHeader = find.descendant(
@@ -781,33 +770,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('服务默认展示 3D 滑卡且支持切换清单，陪玩仅展示清单并移除滑卡模式', (tester) async {
+  testWidgets('服务与陪玩均仅展示列表并移除滑卡模式', (tester) async {
     await pumpFindTab(tester);
 
-    // 1. 服务页默认展示 3D 滑卡舞台，可直接左右滑动切卡并进入详情
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
-    expect(find.text('1 / 3'), findsOneWidget);
+    // 1. 服务页默认展示列表且已移除滑卡模式
+    expect(find.byKey(const Key('services-view-toggle')), findsNothing);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(find.byKey(const ValueKey('svc-lol-coaching')), findsOneWidget);
 
-    await tester.fling(
-      find.byKey(const Key('services-spotlight-deck')),
-      const Offset(-180, 0),
-      700,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('2 / 3'), findsOneWidget);
-
-    await tester.tap(find.text('立即下单'));
+    await tester.tap(find.byKey(const Key('service-order-svc-lol-coaching')));
     await tester.pumpAndSettle();
     expect(find.byType(ServiceDetailScreen), findsOneWidget);
 
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
-
-    // 可切换至清单模式
-    await tester.tap(find.byKey(const Key('services-view-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
-    expect(find.byKey(const ValueKey('svc-lol-coaching')), findsOneWidget);
 
     // 2. 陪玩页默认展示清单且已移除滑卡模式
     await tester.tap(find.byKey(const Key('find-companions')));
@@ -846,10 +822,14 @@ void main() {
         case '/client/catalog/service/page':
           servicePageCalls++;
           return {
-            'total': 2,
+            'total': 6,
             'list': [
               {...checkoutServiceDto(), 'id': 'svc-1', 'displayName': '双排上分车'},
               {...checkoutServiceDto(), 'id': 'svc-2', 'displayName': '五排开车车'},
+              {...checkoutServiceDto(), 'id': 'svc-3', 'displayName': '绝密撤离护航'},
+              {...checkoutServiceDto(), 'id': 'svc-4', 'displayName': '高难教学局'},
+              {...checkoutServiceDto(), 'id': 'svc-5', 'displayName': '语音娱乐局'},
+              {...checkoutServiceDto(), 'id': 'svc-6', 'displayName': '段位冲刺车'},
             ],
           };
         case '/client/playmate/filter-options':
@@ -914,27 +894,25 @@ void main() {
     expect(playmatePageCalls, 1);
     expect(csPageCalls, 1);
 
-    // 服务页默认即处于滑卡模式，直接滑到第 2 张卡片
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
-    await tester.fling(
-      find.byKey(const Key('services-spotlight-deck')),
-      const Offset(-180, 0),
-      700,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('2 / 2'), findsOneWidget);
+    // 服务页仅展示列表模式，向下滚动一定距离以验证跨频道切换时保持滚动位置
+    expect(find.byKey(const Key('services-view-toggle')), findsNothing);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(find.text('双排上分车'), findsOneWidget);
+    final servicesScrollController = tester
+        .widget<CustomScrollView>(
+          find.byKey(const PageStorageKey('services-scroll')),
+        )
+        .controller!;
+    servicesScrollController.jumpTo(140);
+    await tester.pump();
+    expect(servicesScrollController.offset, closeTo(140, 1.0));
 
     Future<void> dragChannel(Offset delta) async {
-      final topLeft = tester.getTopLeft(find.byType(PageView));
-      final start = Offset(
-        delta.dx < 0 ? topLeft.dx + 340 : topLeft.dx + 50,
-        topLeft.dy + 26,
-      );
-      await tester.dragFrom(start, delta);
+      await tester.drag(find.byType(PageView), delta);
       await tester.pumpAndSettle();
     }
 
-    // 1. 向左滑动切到「陪玩」，展示清单模式且不应重新请求也不出现 loading
+    // 1. 向左滑动切到「陪玩」，展示列表模式且不应重新请求也不出现 loading
     await dragChannel(const Offset(-320, 0));
     expect(find.byKey(const Key('companions-view-toggle')), findsNothing);
     expect(find.byKey(const Key('companions-spotlight-deck')), findsNothing);
@@ -944,13 +922,13 @@ void main() {
 
     // 2. 向右滑回「服务」再滑到「客服」，然后再滑回「服务」与「陪玩」
     await dragChannel(const Offset(320, 0));
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(servicesScrollController.offset, closeTo(140, 1.0));
 
     // 半途拖拽松手回弹，同样不触发重建/重拉
     await dragChannel(const Offset(-80, 0));
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(servicesScrollController.offset, closeTo(140, 1.0));
 
     // 滑向「客服」，选中偏好标签
     await dragChannel(const Offset(320, 0));
@@ -961,8 +939,7 @@ void main() {
 
     // 再滑回「服务」和「陪玩」，并滑回「客服」核对全链路零额外请求与零状态丢失
     await dragChannel(const Offset(-320, 0));
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(servicesScrollController.offset, closeTo(140, 1.0));
 
     await dragChannel(const Offset(-320, 0));
     expect(find.text('青鸢'), findsOneWidget);
@@ -978,39 +955,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('服务默认滑卡模式所有元素完整呈现在一整屏内且无滚动溢出', (tester) async {
-    for (final size in const [Size(390, 844), Size(360, 640)]) {
-      await pumpFindTab(tester, size: size);
-
-      // 服务页默认滑卡模式一屏适配
-      final servicesBounds = tester.getRect(find.byType(ServicesScreen));
-      final servicesDeckBounds = tester.getRect(
-        find.byKey(const Key('services-spotlight-deck')),
-      );
-      final orderButtonBounds = tester.getRect(find.text('立即下单'));
-      expect(servicesDeckBounds.top, greaterThanOrEqualTo(servicesBounds.top));
-      expect(
-        servicesDeckBounds.bottom,
-        lessThanOrEqualTo(servicesBounds.bottom + 0.5),
-      );
-      expect(
-        orderButtonBounds.bottom,
-        lessThanOrEqualTo(servicesBounds.bottom + 0.5),
-      );
-      final servicesScroll = tester.widget<CustomScrollView>(
-        find.byKey(const PageStorageKey('services-scroll')),
-      );
-      expect(servicesScroll.controller?.position.maxScrollExtent, 0);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  testWidgets('服务与陪玩清单模式卡片版面紧凑且核心信息完整展示', (tester) async {
+  testWidgets('服务与陪玩列表卡片版面紧凑且核心信息完整展示', (tester) async {
     await pumpFindTab(tester);
-
-    // 服务页默认滑卡，切至清单模式校验清单卡片版面
-    await tester.tap(find.byKey(const Key('services-view-toggle')));
-    await tester.pumpAndSettle();
 
     final serviceCard = tester.getSize(
       find.byKey(const ValueKey('svc-lol-coaching')),
@@ -1146,7 +1092,8 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('services-spotlight-deck')), findsOneWidget);
+    expect(find.byKey(const Key('services-spotlight-deck')), findsNothing);
+    expect(find.byKey(const ValueKey('svc-3')), findsOneWidget);
     expect(find.text('英雄联盟定制车'), findsOneWidget);
     expect(tester.getRect(filterPanel), initialPanelRect);
     expect(tester.getRect(searchField), initialSearchRect);
@@ -1170,7 +1117,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('服务与陪玩清单模式滚动列表时顶部标题和筛选项固定不动', (tester) async {
+  testWidgets('服务与陪玩列表滚动时顶部标题和筛选项固定不动', (tester) async {
     tester.view.physicalSize = const Size(390, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1240,10 +1187,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1. 服务页切换为清单模式，校验标题与筛选项在列表滚动前后位置完全不变
-    await tester.tap(find.byKey(const Key('services-view-toggle')));
-    await tester.pumpAndSettle();
-
+    // 1. 服务页默认列表模式，校验标题与筛选项在列表滚动前后位置完全不变
     final serviceTitle = find.text('选择适合你的服务');
     final serviceFilter = find.byKey(const Key('services-filter-panel'));
     final firstServiceCard = find.byKey(const ValueKey('svc-1'));

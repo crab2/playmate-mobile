@@ -44,6 +44,8 @@ class HomePromoAd {
     required this.accentColor,
     required this.secondaryColor,
     required this.action,
+    this.imageUrl = '',
+    this.liveBanner,
   });
 
   final String id;
@@ -52,9 +54,62 @@ class HomePromoAd {
   final String subtitle;
   final String ctaLabel;
   final String artAsset;
+  final String imageUrl;
   final Color accentColor;
   final Color secondaryColor;
   final HomePromoAction action;
+  final HomeBanner? liveBanner;
+
+  factory HomePromoAd.fromLiveBanner(
+    HomeBanner banner,
+    int index, {
+    String apiBaseUrl = '',
+  }) {
+    final cta = switch (banner.jumpType) {
+      'SERVICE_LIST' => '查看服务',
+      'PLAYMATE_LIST' => '查看陪玩',
+      'PLAYMATE_PROFILE' => banner.targetId.isNotEmpty ? '查看主页' : '',
+      'SERVICE_DETAIL' => banner.targetId.isNotEmpty ? '查看详情' : '',
+      'EXTERNAL_URL' => banner.externalUrl.trim().isNotEmpty ? '打开活动' : '',
+      _ => '',
+    };
+    final (accent, secondary) = switch (index % 3) {
+      0 => (OriginColors.signal, OriginColors.info),
+      1 => (const Color(0xFFFFD86B), const Color(0xFFFF8A3D)),
+      _ => (OriginColors.info, OriginColors.accentLight),
+    };
+    return HomePromoAd(
+      id: banner.id,
+      tag: banner.tag.trim(),
+      title: banner.title.trim(),
+      subtitle: banner.content.trim(),
+      ctaLabel: cta,
+      artAsset: '',
+      imageUrl: _resolveBannerImageUrl(banner.imageUrl, apiBaseUrl),
+      accentColor: accent,
+      secondaryColor: secondary,
+      action: HomePromoAction.openCompanions,
+      liveBanner: banner,
+    );
+  }
+
+  static String _resolveBannerImageUrl(String rawUrl, String apiBaseUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('//')) {
+      return 'https:$trimmed';
+    }
+    if (trimmed.startsWith('/') && apiBaseUrl.trim().isNotEmpty) {
+      final base = Uri.tryParse(apiBaseUrl.trim());
+      if (base != null && base.hasScheme && base.host.isNotEmpty) {
+        return base.resolve(trimmed).toString();
+      }
+    }
+    return trimmed;
+  }
 }
 
 class AceRankEntry {

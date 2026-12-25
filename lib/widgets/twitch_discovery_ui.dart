@@ -2002,7 +2002,7 @@ class TwitchNoticeBanner extends StatelessWidget {
   }
 }
 
-/// Unified light surface empty state card for sub-pages and lists.
+/// Unified flat empty state for sub-pages, lists, and sheets.
 class TwitchEmptyState extends StatelessWidget {
   const TwitchEmptyState({
     super.key,
@@ -2012,6 +2012,8 @@ class TwitchEmptyState extends StatelessWidget {
     this.accent = OriginColors.accent,
     this.actionLabel,
     this.onAction,
+    this.actionKey,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
   });
 
   final IconData icon;
@@ -2020,85 +2022,85 @@ class TwitchEmptyState extends StatelessWidget {
   final Color accent;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Key? actionKey;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
-      decoration: BoxDecoration(
-        color: OriginColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: OriginColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: OriginColors.cardShadow,
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: accent == OriginColors.accent
-                  ? OriginColors.limeSoft
-                  : accent.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: accent == OriginColors.accent
-                    ? OriginColors.limeSoftBorder
-                    : accent.withValues(alpha: .32),
+    final bool isBrandAccent = accent == OriginColors.accent;
+    final Color foreground = isBrandAccent ? OriginColors.accentDeep : accent;
+    final Color tintFill = isBrandAccent
+        ? OriginColors.limeSoft
+        : accent.withValues(alpha: .08);
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Padding(
+          padding: padding,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: tintFill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: foreground, size: 24),
               ),
-            ),
-            child: Icon(
-              icon,
-              color: accent == OriginColors.accent
-                  ? OriginColors.accentDeep
-                  : accent,
-              size: 25,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: OriginColors.text,
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          if (subtitle != null && subtitle!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              subtitle!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: OriginColors.secondary,
-                fontSize: 12.5,
-                height: 1.45,
-              ),
-            ),
-          ],
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 14),
-            OutlinedButton(
-              onPressed: onAction,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: accent,
-                side: BorderSide(color: accent.withValues(alpha: .48)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: OriginColors.text,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
                 ),
               ),
-              child: Text(actionLabel!),
-            ),
-          ],
-        ],
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  subtitle!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: OriginColors.muted,
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 16),
+                TextButton(
+                  key: actionKey,
+                  onPressed: onAction,
+                  style: TextButton.styleFrom(
+                    foregroundColor: foreground,
+                    backgroundColor: tintFill,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    minimumSize: const Size(0, 38),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: Text(actionLabel!),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

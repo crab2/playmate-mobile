@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../widgets/player_home_updates.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../features/discovery/catalog_mappers.dart';
 import '../features/ranking/ranking_models.dart';
 import '../widgets/game_backdrop.dart';
 import '../widgets/home_art_modules.dart';
@@ -16,6 +17,7 @@ import '../widgets/home_service_cover_carousel.dart';
 import '../widgets/home_support_entry.dart';
 import '../widgets/origin_brand_mark.dart';
 import '../widgets/origin_ui.dart';
+import '../widgets/player_home_updates.dart';
 import '../widgets/twitch_discovery_ui.dart';
 import 'ace_ranking_screen.dart';
 import 'auth_gate.dart';
@@ -125,6 +127,72 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       case HomeQuickEntryType.custom:
         widget.onFind(FindMethod.support);
+    }
+  }
+
+  Future<void> _handleLiveBannerTap(
+    BuildContext context,
+    ClubState state,
+    HomeBanner banner,
+  ) async {
+    switch (banner.jumpType) {
+      case 'SERVICE_LIST':
+        final tags = <String>[
+          ...banner.targetTags,
+          if (banner.targetTag.trim().isNotEmpty &&
+              !banner.targetTags.contains(banner.targetTag.trim()))
+            banner.targetTag.trim(),
+        ];
+        if (tags.isNotEmpty && widget.onServiceTags != null) {
+          widget.onServiceTags!(tags);
+        } else {
+          widget.onFind(FindMethod.services);
+        }
+      case 'PLAYMATE_LIST':
+        widget.onFind(FindMethod.companions);
+      case 'SERVICE_DETAIL':
+        if (banner.targetId.isEmpty) return;
+        final matched = state.services
+            .where((item) => item.id == banner.targetId)
+            .firstOrNull;
+        pushScreen(
+          context,
+          ServiceDetailScreen(
+            service:
+                matched ??
+                mapCatalogService({
+                  'id': banner.targetId,
+                  'displayName': banner.title,
+                }),
+          ),
+        );
+      case 'PLAYMATE_PROFILE':
+        if (banner.targetId.isEmpty) return;
+        final matched = state.companions
+            .where((item) => item.id == banner.targetId)
+            .firstOrNull;
+        pushScreen(
+          context,
+          CompanionDetailScreen(
+            companion:
+                matched ??
+                mapPlaymate({
+                  'playmateProfileId': banner.targetId,
+                  'nickname': banner.title,
+                }),
+          ),
+        );
+      case 'EXTERNAL_URL':
+        final uri = Uri.tryParse(banner.externalUrl.trim());
+        if (uri == null ||
+            (uri.scheme != 'http' && uri.scheme != 'https')) {
+          showOriginMessage(context, '活动链接暂不可用');
+          return;
+        }
+        final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (!ok && context.mounted) {
+          showOriginMessage(context, '未能打开活动链接');
+        }
     }
   }
 
@@ -261,11 +329,58 @@ class _HomeScreenState extends State<HomeScreen> {
                     textScale: textScale,
                   );
 
+                  final liveBanners = state.banners
+                      .where(
+                        (b) =>
+                            b.title.trim().isNotEmpty ||
+                            b.content.trim().isNotEmpty ||
+                            b.imageUrl.trim().isNotEmpty,
+                      )
+                      .toList();
+                  final showLiveBanner =
+                      state.isLive &&
+                      (liveBanners.isNotEmpty || state.catalogLoading);
+                  final showLiveRanking = state.isLive && state.authenticated;
+
                   final blocks = <Widget>[
-                    if (state.isLive)
-                      PlayerHomeUpdates(
-                        key: ValueKey((state.tenantCode, state.noticeSession)),
-                        state: state,
+                    if (showLiveBanner)
+                      HomeCascadeSlideBlock(
+                        topOrder: 0,
+                        bottomOrder: 5,
+                        child: liveBanners.isNotEmpty
+                            ? HomePromoBannerCarousel(
+                                height: layout.bannerHeight,
+                                autoPlayActive:
+                                    widget.isActive && _activeScreen == 0,
+                                ads: [
+                                  for (var i = 0; i < liveBanners.length; i++)
+                                    HomePromoAd.fromLiveBanner(
+                                      liveBanners[i],
+                                      i,
+                                      apiBaseUrl: state.apiBaseUrl,
+                                    ),
+                                ],
+                                onTapAd: (ad) {
+                                  final banner = ad.liveBanner;
+                                  if (banner != null) {
+                                    _handleLiveBannerTap(
+                                      context,
+                                      state,
+                                      banner,
+                                    );
+                                  }
+                                },
+                              )
+                            : SizedBox(
+                                height: layout.bannerHeight,
+                                width: double.infinity,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEAEEF4),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
                       ),
                     if (!state.isLive)
                       HomeCascadeSlideBlock(
@@ -295,6 +410,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                 widget.onFind(FindMethod.companions);
                             }
                           },
+                        ),
+                      ),
+                    if (showLiveRanking)
+                      HomeCascadeSlideBlock(
+                        topOrder: 1,
+                        bottomOrder: 4,
+                        child: PlayerHomeUpdates(
+                          key: ValueKey((
+                            state.tenantCode,
+                            state.noticeSession,
+                            state.authenticated,
+                          )),
+                          state: state,
+                          height: layout.rankingHeight,
                         ),
                       ),
                     if (!state.isLive)
@@ -395,7 +524,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ];
 
-                  if (state.isLive || layout.needsScroll) {
+                  final sparseLiveLayout =
+                      state.isLive && (!showLiveBanner || !showLiveRanking);
+                  if (layout.needsScroll || sparseLiveLayout) {
                     return SingleChildScrollView(
                       key: const PageStorageKey('home-scroll'),
                       physics: const ClampingScrollPhysics(),
@@ -410,7 +541,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             for (var i = 0; i < blocks.length; i++) ...[
-                              if (i > 0) SizedBox(height: layout.fallbackGap),
+                              if (i > 0)
+                                SizedBox(
+                                  height: sparseLiveLayout
+                                      ? 10
+                                      : layout.fallbackGap,
+                                ),
                               blocks[i],
                             ],
                           ],

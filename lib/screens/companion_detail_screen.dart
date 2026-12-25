@@ -631,19 +631,15 @@ class _CompanionDetailScreenState extends State<CompanionDetailScreen> {
                           _servicesError == null)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: TwitchCard(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Center(
-                                child: Text(
-                                  _filtered
-                                      ? '没有匹配的服务，换个条件试试'
-                                      : '当前暂无已上架且有有效报价的服务',
-                                  style: const TextStyle(
-                                    color: OriginColors.secondary,
-                                  ),
-                                ),
-                              ),
+                          child: TwitchEmptyState(
+                            icon: Icons.grid_view_rounded,
+                            title: _filtered
+                                ? '没有匹配的服务，换个条件试试'
+                                : '当前暂无已上架且有有效报价的服务',
+                            accent: OriginColors.muted,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 24,
                             ),
                           ),
                         ),

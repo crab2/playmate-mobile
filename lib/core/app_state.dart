@@ -157,6 +157,7 @@ class ClubState extends ChangeNotifier {
   bool sessionBusy = false;
   bool orderBusy = false;
   String playerCurrencyName = '钻石';
+  String providerCurrencyName = '猫粮';
 
   ReceptionRepository? get reception => _container?.reception;
   PlaymateCatalogRepository? get playmates => _container?.playmates;
@@ -3416,6 +3417,7 @@ class ClubState extends ChangeNotifier {
   Future<void> start() async {
     if (!isLive || _container == null) return;
     playerCurrencyName = _container.tenant.playerCurrency.name;
+    providerCurrencyName = _container.tenant.coachCurrency.name;
     await restoreSession();
     await Future.wait([_refreshTenantQuietly(), loadCatalog()]);
   }
@@ -3423,10 +3425,18 @@ class ClubState extends ChangeNotifier {
   Future<void> _refreshTenantQuietly() async {
     if (_container == null) return;
     await _container.refreshTenant();
-    final name = _container.tenant.playerCurrency.name;
-    if (name.isEmpty || name == playerCurrencyName) return;
-    playerCurrencyName = name;
-    notifyListeners();
+    final nextPlayer = _container.tenant.playerCurrency.name;
+    final nextProvider = _container.tenant.coachCurrency.name;
+    var changed = false;
+    if (nextPlayer.isNotEmpty && nextPlayer != playerCurrencyName) {
+      playerCurrencyName = nextPlayer;
+      changed = true;
+    }
+    if (nextProvider.isNotEmpty && nextProvider != providerCurrencyName) {
+      providerCurrencyName = nextProvider;
+      changed = true;
+    }
+    if (changed) notifyListeners();
   }
 
   Future<void> restoreSession() async {

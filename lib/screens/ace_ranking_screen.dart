@@ -101,26 +101,18 @@ class _AceRankingScreenState extends State<AceRankingScreen> {
           ),
           const SizedBox(height: 10),
           if (entries.isEmpty)
-            const Surface(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(
-                  child: Text(
-                    '暂无打手排行数据',
-                    style: TextStyle(color: OriginColors.secondary),
-                  ),
-                ),
-              ),
+            const TwitchEmptyState(
+              icon: Icons.emoji_events_outlined,
+              title: '暂无打手排行数据',
+              accent: OriginColors.muted,
             )
           else if (rest.isEmpty)
-            const Surface(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: Center(
-                  child: Text(
-                    '当前所有打手均已登上领奖台',
-                    style: TextStyle(color: OriginColors.secondary),
-                  ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  '当前所有打手均已登上领奖台',
+                  style: TextStyle(color: OriginColors.muted, fontSize: 13),
                 ),
               ),
             )

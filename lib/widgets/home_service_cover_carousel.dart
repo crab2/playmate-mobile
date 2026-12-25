@@ -264,18 +264,25 @@ class _HomeServiceCoverCarouselState extends State<HomeServiceCoverCarousel>
   @override
   Widget build(BuildContext context) {
     if (_items.isEmpty) {
-      return Container(
+      return SizedBox(
         key: const Key('home-services-empty'),
         height: widget.cardHeight,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: OriginColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
-        ),
-        child: const Text(
-          '暂无推荐服务',
-          style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13),
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.grid_view_rounded,
+                size: 24,
+                color: OriginColors.muted,
+              ),
+              SizedBox(height: 8),
+              Text(
+                '暂无推荐服务',
+                style: TextStyle(color: OriginColors.muted, fontSize: 13),
+              ),
+            ],
+          ),
         ),
       );
     }

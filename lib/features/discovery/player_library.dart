@@ -1,6 +1,7 @@
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/json_codec.dart';
+import '../ranking/live_leaderboard_models.dart';
 
 enum LibraryTab { following, favorites, reviews, invites, refunds }
 
@@ -8,6 +9,53 @@ class PlayerLibrary {
   PlayerLibrary(this.api, this.tenant);
   final ApiClient api;
   final String tenant;
+
+  Future<LiveLeaderboardSummary> leaderboardHomePreview() async {
+    final dto = asJsonMap(
+      await api.get<dynamic>(
+        '/client/leaderboard/home-preview',
+        query: {'tenantCode': tenant},
+      ),
+    );
+    return LiveLeaderboardSummary.fromJson(dto);
+  }
+
+  Future<LiveLeaderboardSummary> leaderboardStrategy() async {
+    final dto = asJsonMap(
+      await api.get<dynamic>(
+        '/client/leaderboard/summary',
+        query: {'tenantCode': tenant, 'includeRows': false},
+      ),
+    );
+    return LiveLeaderboardSummary.fromJson(dto);
+  }
+
+  Future<Map<String, LiveLeaderboardBoard>> leaderboardPeriod(
+    String strategyId,
+    String periodType,
+  ) async {
+    final dto = asJsonMap(
+      await api.get<dynamic>(
+        '/client/leaderboard/period',
+        query: {
+          'tenantCode': tenant,
+          'strategyId': strategyId,
+          'periodType': periodType,
+        },
+      ),
+    );
+    final result = <String, LiveLeaderboardBoard>{};
+    for (final entry in dto.entries) {
+      if (entry.value is! Map) continue;
+      final board = LiveLeaderboardBoard.fromPageJson(asJsonMap(entry.value));
+      final key = board.trackCode.isNotEmpty ? board.trackCode : entry.key;
+      if (key.isNotEmpty &&
+          (board.periodType.isEmpty || board.periodType == periodType)) {
+        result[key] = board;
+      }
+    }
+    return result;
+  }
 
   Future<List<Map<String, dynamic>>> rankings() async {
     final dto = asJsonMap(

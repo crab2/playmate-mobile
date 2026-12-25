@@ -130,24 +130,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       source.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(
-                          child: Surface(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(state.ordersError!),
-                                const SizedBox(height: 12),
-                                PrimaryButton(
-                                  label: '重新加载',
-                                  icon: Icons.refresh_rounded,
-                                  onPressed: state.loadOrders,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      child: TwitchEmptyState(
+                        icon: Icons.error_outline_rounded,
+                        title: '订单加载失败',
+                        subtitle: state.ordersError!,
+                        accent: OriginColors.danger,
+                        actionLabel: '重新加载',
+                        onAction: state.loadOrders,
                       ),
                     )
                   else if (orders.isEmpty)

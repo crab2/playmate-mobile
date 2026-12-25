@@ -9,7 +9,6 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../features/discovery/service_catalog_repository.dart';
 import '../widgets/find_channel_refresh.dart';
-import '../widgets/discovery_deck_stage.dart';
 import '../widgets/discovery_interactions.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/service_list_card.dart';
@@ -81,7 +80,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
   int total = 0;
   int generation = 0;
   int _revealEpoch = 0;
-  bool _galleryMode = true;
   bool loading = true;
   bool hasMore = false;
   String? error;
@@ -309,8 +307,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
         category.isNotEmpty ||
         sort != 'RECOMMENDED';
     final displayCount = state.isLive ? total : services.length;
-    final fullScreenDeck = _galleryMode;
-    final compactHeader = _galleryMode;
 
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,17 +338,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            DiscoveryViewModeToggle(
-              toggleKey: const Key('services-view-toggle'),
-              galleryMode: _galleryMode,
-              accentColor: TwitchDiscoveryColors.serviceLime,
-              onToggle: () => setState(() {
-                _galleryMode = !_galleryMode;
-                _revealEpoch++;
-              }),
-            ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             _SortPillButton(
               label: _sorts[sort] ?? '推荐',
               active: sort != 'RECOMMENDED',
@@ -360,15 +346,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
             ),
           ],
         ),
-        SizedBox(height: compactHeader ? 6 : 8),
+        const SizedBox(height: 8),
         Container(
           key: const Key('services-filter-panel'),
-          padding: EdgeInsets.fromLTRB(
-            compactHeader ? 10 : 12,
-            compactHeader ? 8 : 11,
-            compactHeader ? 10 : 12,
-            compactHeader ? 8 : 10,
-          ),
+          padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
           decoration: BoxDecoration(
             color: OriginColors.surface,
             borderRadius: BorderRadius.circular(16),
@@ -392,7 +373,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 controller: search,
                 fieldKey: const Key('services-search'),
                 hintText: '搜索名称、介绍或标签',
-                compact: compactHeader,
                 onChanged: _search,
                 onClear: () {
                   search.clear();
@@ -403,10 +383,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 activeFilterCount: sort == 'RECOMMENDED' ? 0 : 1,
                 accentColor: TwitchDiscoveryColors.serviceLime,
               ),
-              SizedBox(height: compactHeader ? 5 : 8),
+              const SizedBox(height: 8),
               if (featureTags.isNotEmpty)
                 Padding(
-                  padding: EdgeInsets.only(bottom: compactHeader ? 5 : 8),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: InputChip(
                     label: Text('特色标签 · ${featureTags.join('、')}'),
                     onDeleted: () => _change(() => featureTags = []),
@@ -418,10 +398,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 selected: selectedGame,
                 selectedColor: TwitchDiscoveryColors.serviceLime,
                 selectedTextColor: OriginColors.bgDeep,
-                compact: compactHeader,
                 onSelect: (v) => _change(() => selectedGame = v),
               ),
-              SizedBox(height: compactHeader ? 4 : 6),
+              const SizedBox(height: 6),
               _filterStrip(
                 label: '服务类型',
                 options: filters.categories,
@@ -429,7 +408,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 selectedColor: OriginColors.accent,
                 selectedTextColor: OriginColors.accentDeep,
                 outlinedSelected: true,
-                compact: compactHeader,
                 onSelect: (v) => _change(() {
                   _pendingCategoryKeyword = null;
                   category = v;
@@ -443,7 +421,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             ],
           ),
         ),
-        SizedBox(height: compactHeader ? 5 : 7),
+        const SizedBox(height: 7),
         Row(
           children: [
             Expanded(
@@ -506,136 +484,114 @@ class _ServicesScreenState extends State<ServicesScreen> {
               ),
           ],
         ),
-        SizedBox(height: compactHeader ? 4 : 8),
+        const SizedBox(height: 8),
       ],
     );
 
-    Widget? statusPlaceholder({required EdgeInsetsGeometry padding}) {
-      if (loading && catalog.isEmpty) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      if (error != null && catalog.isEmpty) {
-        return Padding(
-          padding: padding,
-          child: Center(
-            child: TwitchNoticeBanner(
-              message: error!,
-              tone: OriginColors.danger,
-              icon: Icons.error_outline_rounded,
-              actionLabel: '重新加载',
-              onAction: () => _load(reset: true),
-            ),
-          ),
-        );
-      }
-      if (services.isEmpty) {
-        return Padding(
-          padding: padding,
-          child: Center(
-            child: TwitchEmptyState(
-              icon: Icons.grid_view_rounded,
-              title: '暂无匹配服务',
-              subtitle: changed
-                  ? '调整游戏或类型筛选条件即可发现更多实战服务'
-                  : '下拉刷新看看最新服务',
-              accent: TwitchDiscoveryColors.serviceLime,
-              actionLabel: changed ? '重置筛选' : null,
-              onAction: changed ? _resetAll : null,
-            ),
-          ),
-        );
-      }
-      return null;
-    }
-
-    final deckPlaceholder = statusPlaceholder(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-    );
-    final listPlaceholder = statusPlaceholder(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-    );
-
-    final content = DiscoveryDeckViewportShell(
-      scrollKey: const PageStorageKey('services-scroll'),
-      scrollController: controller,
+    final content = FindChannelPullToRefresh(
+      channel: FindRefreshChannel.services,
       onRefresh: _refresh,
-      refreshChannel: FindRefreshChannel.services,
-      fullScreenDeck: fullScreenDeck,
-      header: header,
-      deck: deckPlaceholder != null
-          ? LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: deckPlaceholder,
-                ),
-              ),
-            )
-          : StaggeredRevealItem(
-              index: 0,
-              epoch: _revealEpoch,
-              child: ServiceSpotlightDeck(
-                services: services,
-                currencyName: state.playerCurrencyName,
-                hasMore: state.isLive && hasMore,
-                loadingMore: loading,
-                loadMoreError: error,
-                onLoadMore: _load,
-                onOpenService: (service) => pushScreen(
-                  context,
-                  ServiceDetailScreen(service: service),
-                ),
-              ),
-            ),
-      bodySlivers: [
-        if (listPlaceholder != null)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: listPlaceholder,
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-            sliver: SliverList.separated(
-              itemCount: services.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final service = services[index];
-                void open() => pushScreen(
-                  context,
-                  ServiceDetailScreen(service: service),
-                );
-                return StaggeredRevealItem(
-                  index: index,
-                  epoch: _revealEpoch,
-                  child: ServiceListItemCard(
-                    key: ValueKey(service.id),
-                    service: service,
-                    currency: state.playerCurrencyName,
-                    onTap: open,
-                  ),
-                );
-              },
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: header,
           ),
-        if (catalog.isNotEmpty && (loading || error != null || hasMore))
-          SliverToBoxAdapter(
-            child: Center(
-              child: loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: CircularProgressIndicator(),
-                    )
-                  : TactilePressScale(
-                      child: TextButton(
-                        onPressed: _load,
-                        child: Text(error ?? '加载更多'),
+          Expanded(
+            child: CustomScrollView(
+              key: const PageStorageKey('services-scroll'),
+              controller: controller,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              slivers: [
+                if (loading && catalog.isEmpty)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (error != null && catalog.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Center(
+                        child: TwitchNoticeBanner(
+                          message: error!,
+                          tone: OriginColors.danger,
+                          icon: Icons.error_outline_rounded,
+                          actionLabel: '重新加载',
+                          onAction: () => _load(reset: true),
+                        ),
                       ),
                     ),
+                  )
+                else if (services.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Center(
+                        child: TwitchEmptyState(
+                          icon: Icons.grid_view_rounded,
+                          title: '暂无匹配服务',
+                          subtitle: changed
+                              ? '调整游戏或类型筛选条件即可发现更多实战服务'
+                              : '下拉刷新看看最新服务',
+                          accent: TwitchDiscoveryColors.serviceLime,
+                          actionLabel: changed ? '重置筛选' : null,
+                          onAction: changed ? _resetAll : null,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                    sliver: SliverList.separated(
+                      itemCount: services.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final service = services[index];
+                        void open() => pushScreen(
+                          context,
+                          ServiceDetailScreen(service: service),
+                        );
+                        return StaggeredRevealItem(
+                          index: index,
+                          epoch: _revealEpoch,
+                          child: ServiceListItemCard(
+                            key: ValueKey(service.id),
+                            service: service,
+                            currency: state.playerCurrencyName,
+                            onTap: open,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                if (catalog.isNotEmpty && (loading || error != null || hasMore))
+                  SliverToBoxAdapter(
+                    child: Center(
+                      child: loading
+                          ? const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(),
+                            )
+                          : TactilePressScale(
+                              child: TextButton(
+                                onPressed: _load,
+                                child: Text(error ?? '加载更多'),
+                              ),
+                            ),
+                    ),
+                  ),
+              ],
             ),
           ),
-      ],
+        ],
+      ),
     );
     if (widget.embedded) return content;
     return AppBackdrop(
@@ -653,25 +609,24 @@ class _ServicesScreenState extends State<ServicesScreen> {
     required Color selectedTextColor,
     required ValueChanged<String> onSelect,
     bool outlinedSelected = false,
-    bool compact = false,
   }) {
     final entries = {'': '全部', ...options}.entries.toList();
     return Row(
       children: [
         SizedBox(
-          width: compact ? 52 : 56,
+          width: 56,
           child: Text(
             label,
-            style: TextStyle(
+            style: const TextStyle(
               color: OriginColors.muted,
-              fontSize: compact ? 11.5 : 12,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
         Expanded(
           child: EdgeFadedFilterStrip(
-            height: compact ? 30 : 36,
+            height: 36,
             children: [
               for (var i = 0; i < entries.length; i++) ...[
                 if (i > 0) const SizedBox(width: 6),
@@ -682,7 +637,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   selectedColor: selectedColor,
                   selectedTextColor: selectedTextColor,
                   outlinedSelected: outlinedSelected,
-                  compact: compact,
                   onTap: () => onSelect(entries[i].key),
                 ),
               ],
