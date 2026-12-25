@@ -109,7 +109,7 @@ class AnimatedGachaCardSlot extends StatelessWidget {
   }
 }
 
-/// 极简暗色过渡卡背（去除了多余角标、文字与扫光特效）。
+/// 独立美术设计的「珍珠白战术星轨收藏卡」卡背（支持翻牌过渡与未翻开展示）。
 class MysteryGachaCard extends StatelessWidget {
   const MysteryGachaCard({
     super.key,
@@ -120,6 +120,8 @@ class MysteryGachaCard extends StatelessWidget {
     this.cardHeight = 280,
   });
 
+  static const String cardBackAssetPath = 'assets/home/wish_card_back.png';
+
   final int slotIndex;
   final Color accentColor;
   final Color secondaryColor;
@@ -128,6 +130,8 @@ class MysteryGachaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final slotLabel = 'NO.0${slotIndex + 1}';
+
     return SizedBox(
       height: cardHeight,
       child: Material(
@@ -140,42 +144,84 @@ class MysteryGachaCard extends StatelessWidget {
               color: OriginColors.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: const Color(0xFFE5E5EA),
-                width: 0.5,
+                color: const Color(0xFFDDE5EE),
+                width: 1.0,
               ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x140F172A),
+                  blurRadius: 20,
+                  offset: Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: Color(0x0A4A7A00),
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(19),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CustomPaint(
-                    painter: MysteryCardBackPainter(
-                      accentColor: accentColor,
-                      secondaryColor: secondaryColor,
-                    ),
+                  Image.asset(
+                    cardBackAssetPath,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (context, error, stackTrace) {
+                      return CustomPaint(
+                        painter: MysteryCardBackPainter(
+                          accentColor: accentColor,
+                          secondaryColor: secondaryColor,
+                        ),
+                      );
+                    },
                   ),
-                  Center(
-                    child: Container(
-                      width: 48,
-                      height: 48,
+                  // 顶部极淡丝光高光边缘，增强实体收藏卡厚度感
+                  IgnorePointer(
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: accentColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(19),
                         border: Border.all(
-                          color: accentColor.computeLuminance() > 0.55
-                              ? Color.lerp(accentColor, OriginColors.ink, 0.35)!
-                                    .withValues(alpha: 0.45)
-                              : accentColor.withValues(alpha: 0.42),
+                          color: Colors.white.withValues(alpha: 0.65),
                           width: 1.0,
                         ),
                       ),
-                      child: Icon(
-                        Icons.auto_awesome_rounded,
-                        color: accentColor.computeLuminance() > 0.55
-                            ? Color.lerp(accentColor, OriginColors.ink, 0.42)
-                            : accentColor.withValues(alpha: 0.92),
-                        size: 20,
+                    ),
+                  ),
+                  // 底部极克制卡位编号铭牌，增强 3 张卡的实体收藏序列感
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 14,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: const Color(0xFFD5E0CE),
+                              width: 0.6,
+                            ),
+                          ),
+                          child: Text(
+                            slotLabel,
+                            style: const TextStyle(
+                              color: Color(0xFF475569),
+                              fontSize: 9.5,
+                              height: 1.15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.4,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

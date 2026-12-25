@@ -5,7 +5,9 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../features/discovery/catalog_mappers.dart';
 import '../features/ranking/live_leaderboard_models.dart';
-import '../features/ranking/ranking_models.dart';
+import '../widgets/backdrop/backdrop_gyro_sample.dart';
+import '../widgets/leaderboard/leaderboard_podium_stage.dart';
+import '../widgets/leaderboard/leaderboard_track_theme.dart';
 import '../widgets/origin_ui.dart';
 import '../widgets/ranking_art_widgets.dart';
 import '../widgets/twitch_discovery_ui.dart';
@@ -13,18 +15,21 @@ import 'companion_detail_screen.dart';
 
 /// 在线俱乐部实时榜单详情页：
 /// - 严格按服务端当前生效策略渲染榜种（王牌榜/星光榜/战报榜/勋章榜）与已开启周期（日榜/周榜/月榜）；
-/// - 延续亮色活力电竞体系，支持 Top 3 领奖台、第 4~10 名空席对齐、我的排名、手动刷新及陪玩主页跳转。
+/// - 四个榜单各自拥有独立矢量美术、流光粒子动效与手机陀螺仪 3D 视差交互；
+/// - 支持 Top 3 领奖台、第 4~10 名空席对齐、我的排名、手动刷新及陪玩主页跳转。
 class LiveLeaderboardScreen extends StatefulWidget {
   const LiveLeaderboardScreen({
     super.key,
     this.initialSummary,
     this.initialTrackCode,
     this.initialPeriodType,
+    this.gyroStream,
   });
 
   final LiveLeaderboardSummary? initialSummary;
   final String? initialTrackCode;
   final String? initialPeriodType;
+  final Stream<BackdropGyroSample>? gyroStream;
 
   @override
   State<LiveLeaderboardScreen> createState() => _LiveLeaderboardScreenState();
@@ -416,7 +421,7 @@ class _LiveLeaderboardScreenState extends State<LiveLeaderboardScreen> {
 
     final selectedTrack =
         tracks.where((t) => t.code == _activeTrack).firstOrNull ?? tracks.first;
-    final trackTheme = _TrackVisualTheme.of(selectedTrack.code);
+    final trackTheme = LeaderboardTrackVisualTheme.of(selectedTrack.code);
     final currentBoard = _resolveCurrentBoard();
     final hasFullPeriodData =
         _periodCache[_activePeriod]?.containsKey(selectedTrack.code) == true;
@@ -465,7 +470,7 @@ class _LiveLeaderboardScreenState extends State<LiveLeaderboardScreen> {
           key: const PageStorageKey('live-leaderboard-scroll'),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            _LiveHeroStage(
+            LeaderboardGyroHeroStage(
               strategy: strategy,
               tracks: tracks,
               periods: periods,
@@ -484,15 +489,20 @@ class _LiveLeaderboardScreenState extends State<LiveLeaderboardScreen> {
               onSelectPeriod: _selectPeriod,
               onRefresh: _handleRefresh,
               onTapRow: (row) => _openPlaymate(state, row),
+              gyroStream: widget.gyroStream,
             ),
             const SizedBox(height: 16),
             Row(
               children: [
                 Container(
                   width: 4,
-                  height: 15,
+                  height: 16,
                   decoration: BoxDecoration(
-                    color: trackTheme.accent,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [trackTheme.accent, trackTheme.secondaryAccent],
+                    ),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -586,490 +596,6 @@ class _LiveLeaderboardScreenState extends State<LiveLeaderboardScreen> {
   }
 }
 
-class _TrackVisualTheme {
-  const _TrackVisualTheme({
-    required this.accent,
-    required this.accentDeep,
-    required this.softBg,
-    required this.borderColor,
-    required this.stageColors,
-    required this.stageScrimColors,
-    required this.stageAsset,
-    required this.emblemIcon,
-    required this.luxuryGold,
-    required this.activeTabFill,
-    required this.activeTabText,
-  });
-
-  final Color accent;
-  final Color accentDeep;
-  final Color softBg;
-  final Color borderColor;
-  final List<Color> stageColors;
-  final List<Color> stageScrimColors;
-  final String stageAsset;
-  final IconData emblemIcon;
-  final bool luxuryGold;
-  final Color activeTabFill;
-  final Color activeTabText;
-
-  static _TrackVisualTheme of(String trackCode) =>
-      switch (trackCode.toUpperCase()) {
-        'HONOR' => const _TrackVisualTheme(
-          accent: RankingArtPalette.tycoonGold,
-          accentDeep: RankingArtPalette.tycoonGoldBright,
-          softBg: OriginColors.goldSoft,
-          borderColor: OriginColors.goldBorder,
-          stageColors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7), Colors.white],
-          stageScrimColors: [
-            Color(0xEBFFFDF4),
-            Color(0xEEFEF7DF),
-            Color(0xF6FFFFFF),
-          ],
-          stageAsset: HomeArtAssets.tycoonRankStage,
-          emblemIcon: Icons.workspace_premium_rounded,
-          luxuryGold: true,
-          activeTabFill: RankingArtPalette.tycoonGold,
-          activeTabText: Colors.white,
-        ),
-        'GIFT_POPULARITY' => const _TrackVisualTheme(
-          accent: OriginColors.violet,
-          accentDeep: Color(0xFF5B21B6),
-          softBg: OriginColors.violetSoft,
-          borderColor: OriginColors.violetBorder,
-          stageColors: [Color(0xFFF5F3FF), Color(0xFFEDE9FE), Colors.white],
-          stageScrimColors: [
-            Color(0xECF8F5FF),
-            Color(0xEEF2ECFF),
-            Color(0xF6FFFFFF),
-          ],
-          stageAsset: HomeArtAssets.aceRankStage,
-          emblemIcon: Icons.auto_awesome_rounded,
-          luxuryGold: false,
-          activeTabFill: OriginColors.violet,
-          activeTabText: Colors.white,
-        ),
-        'REPUTATION' => const _TrackVisualTheme(
-          accent: OriginColors.info,
-          accentDeep: OriginColors.infoDeep,
-          softBg: OriginColors.infoSoft,
-          borderColor: OriginColors.infoBorder,
-          stageColors: [Color(0xFFE6F7F5), Color(0xFFF0FDFA), Colors.white],
-          stageScrimColors: [
-            Color(0xECEBFBF9),
-            Color(0xEEF2FDFB),
-            Color(0xF6FFFFFF),
-          ],
-          stageAsset: HomeArtAssets.aceRankStage,
-          emblemIcon: Icons.verified_rounded,
-          luxuryGold: false,
-          activeTabFill: OriginColors.info,
-          activeTabText: Colors.white,
-        ),
-        _ => const _TrackVisualTheme(
-          accent: OriginColors.accent,
-          accentDeep: OriginColors.accentDeep,
-          softBg: OriginColors.limeSoft,
-          borderColor: OriginColors.limeSoftBorder,
-          stageColors: [OriginColors.limeSoft, OriginColors.mintWash, Colors.white],
-          stageScrimColors: [
-            Color(0xECF4FDE2),
-            Color(0xEDF0FDFA),
-            Color(0xF6FFFFFF),
-          ],
-          stageAsset: HomeArtAssets.aceRankStage,
-          emblemIcon: Icons.military_tech_rounded,
-          luxuryGold: false,
-          activeTabFill: OriginColors.signal,
-          activeTabText: OriginColors.ink,
-        ),
-      };
-}
-
-class _LiveHeroStage extends StatelessWidget {
-  const _LiveHeroStage({
-    required this.strategy,
-    required this.tracks,
-    required this.periods,
-    required this.selectedTrack,
-    required this.activePeriod,
-    required this.board,
-    required this.theme,
-    required this.loadingPeriod,
-    required this.refreshing,
-    required this.refreshFailed,
-    required this.asOfText,
-    required this.rowsByRank,
-    required this.playerCurrencyName,
-    required this.providerCurrencyName,
-    required this.onSelectTrack,
-    required this.onSelectPeriod,
-    required this.onRefresh,
-    required this.onTapRow,
-  });
-
-  final LiveLeaderboardStrategy strategy;
-  final List<LiveLeaderboardTrack> tracks;
-  final List<LiveLeaderboardPeriod> periods;
-  final LiveLeaderboardTrack selectedTrack;
-  final String activePeriod;
-  final LiveLeaderboardBoard? board;
-  final _TrackVisualTheme theme;
-  final bool loadingPeriod;
-  final bool refreshing;
-  final bool refreshFailed;
-  final String asOfText;
-  final Map<int, LiveLeaderboardRow> rowsByRank;
-  final String playerCurrencyName;
-  final String providerCurrencyName;
-  final ValueChanged<String> onSelectTrack;
-  final ValueChanged<String> onSelectPeriod;
-  final VoidCallback onRefresh;
-  final ValueChanged<LiveLeaderboardRow> onTapRow;
-
-  @override
-  Widget build(BuildContext context) {
-    final modeLabel = strategy.isExactMode ? '实时成绩' : '荣誉等级';
-    final subtitleText = (board?.ruleSummary ?? '').trim().isNotEmpty
-        ? board!.ruleSummary.trim()
-        : (strategy.subtitle.trim().isNotEmpty
-              ? strategy.subtitle.trim()
-              : '${defaultLeaderboardPeriodName(activePeriod)}实时排行');
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.borderColor, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: OriginColors.cardShadow,
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: ArtBackdropLayer(
-                asset: theme.stageAsset,
-                fallbackColors: theme.stageColors,
-                scrimColors: theme.stageScrimColors,
-                scrimStops: const [0, .5, 1],
-                imageOpacity: 0.14,
-              ),
-            ),
-            Positioned.fill(
-              child: CustomPaint(
-                painter: TacticalStageOverlayPainter(
-                  primaryGlow: theme.accent,
-                  secondaryGlow: theme.accentDeep,
-                  diamondLattice: theme.luxuryGold,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      ArtEmblemBadge(
-                        asset: '',
-                        fallbackIcon: theme.emblemIcon,
-                        accentColor: theme.accent,
-                        size: 44,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  selectedTrack.name,
-                                  style: const TextStyle(
-                                    color: OriginColors.text,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: theme.softBg,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: theme.borderColor,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '$modeLabel · TOP ${strategy.topN}',
-                                    style: TextStyle(
-                                      color: theme.accentDeep,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              subtitleText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: OriginColors.secondary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (tracks.length > 1) ...[
-                    const SizedBox(height: 12),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < tracks.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 7),
-                            _TrackTabChip(
-                              key: Key(
-                                'live-leaderboard-track-${tracks[i].code}',
-                              ),
-                              label: tracks[i].name,
-                              selected: tracks[i].code == selectedTrack.code,
-                              theme: _TrackVisualTheme.of(tracks[i].code),
-                              onTap: () => onSelectTrack(tracks[i].code),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      if (periods.isNotEmpty)
-                        Expanded(
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final period in periods)
-                                _PeriodSwitchPill(
-                                  key: Key(
-                                    'live-leaderboard-period-${period.code}',
-                                  ),
-                                  label: period.name,
-                                  selected: period.code == activePeriod,
-                                  accent: theme.accentDeep,
-                                  softBg: theme.softBg,
-                                  borderColor: theme.borderColor,
-                                  onTap: periods.length > 1
-                                      ? () => onSelectPeriod(period.code)
-                                      : null,
-                                ),
-                            ],
-                          ),
-                        ),
-                      if (refreshing || refreshFailed || asOfText.isNotEmpty)
-                        GestureDetector(
-                          onTap: refreshing ? null : onRefresh,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                refreshFailed
-                                    ? Icons.error_outline_rounded
-                                    : Icons.schedule_rounded,
-                                size: 12.5,
-                                color: refreshFailed
-                                    ? OriginColors.danger
-                                    : OriginColors.muted,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                refreshing
-                                    ? '刷新中…'
-                                    : refreshFailed
-                                    ? '刷新失败，点击重试'
-                                    : '截至 $asOfText',
-                                style: TextStyle(
-                                  color: refreshFailed
-                                      ? OriginColors.danger
-                                      : OriginColors.muted,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (loadingPeriod)
-                    const _PodiumSkeleton()
-                  else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (final rank in const [2, 1, 3]) ...[
-                          if (rank != 2) const SizedBox(width: 8),
-                          Expanded(
-                            flex: rank == 1 ? 11 : 10,
-                            child: _LivePodiumCard(
-                              rank: rank,
-                              row: rowsByRank[rank],
-                              trackCode: selectedTrack.code,
-                              theme: theme,
-                              playerCurrencyName: playerCurrencyName,
-                              providerCurrencyName: providerCurrencyName,
-                              onTap:
-                                  rowsByRank[rank]?.canOpenPlaymateProfile ==
-                                      true
-                                  ? () => onTapRow(rowsByRank[rank]!)
-                                  : null,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LivePodiumCard extends StatelessWidget {
-  const _LivePodiumCard({
-    required this.rank,
-    required this.row,
-    required this.trackCode,
-    required this.theme,
-    required this.playerCurrencyName,
-    required this.providerCurrencyName,
-    this.onTap,
-  });
-
-  final int rank;
-  final LiveLeaderboardRow? row;
-  final String trackCode;
-  final _TrackVisualTheme theme;
-  final String playerCurrencyName;
-  final String providerCurrencyName;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isFirst = rank == 1;
-    final entry = row;
-    final metricText = entry?.resolvedMetricText(
-      trackCode: trackCode,
-      playerCurrencyName: playerCurrencyName,
-      providerCurrencyName: providerCurrencyName,
-    );
-
-    final pedestal = PodiumPedestal(
-      key: Key('live-podium-rank-$rank'),
-      rank: rank,
-      height: isFirst ? 168 : 146,
-      luxuryGold: theme.luxuryGold,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          const SizedBox(height: 6),
-          if (entry != null)
-            RankedAvatarFrame(
-              rank: rank,
-              size: isFirst ? 54 : 44,
-              imageUrl: entry.avatarUrl,
-              monogram: entry.monogram,
-              luxuryGold: theme.luxuryGold,
-            )
-          else
-            Container(
-              width: isFirst ? 54 : 44,
-              height: isFirst ? 54 : 44,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: OriginColors.raised,
-                border: Border.all(color: OriginColors.border),
-              ),
-              child: Icon(
-                Icons.person_outline_rounded,
-                size: isFirst ? 26 : 22,
-                color: OriginColors.muted,
-              ),
-            ),
-          const SizedBox(height: 8),
-          RankCrestBadge(rank: rank, compact: true),
-          const SizedBox(height: 5),
-          Text(
-            entry != null ? entry.displayName : '虚位以待',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: entry != null ? OriginColors.text : OriginColors.muted,
-              fontSize: isFirst ? 13.5 : 12,
-              fontWeight: entry != null ? FontWeight.w900 : FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
-            decoration: BoxDecoration(
-              color: entry != null ? theme.softBg : OriginColors.raised,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: entry != null ? theme.borderColor : OriginColors.border,
-              ),
-            ),
-            child: Text(
-              metricText != null && metricText.isNotEmpty ? metricText : '—',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: entry != null ? theme.accentDeep : OriginColors.muted,
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (onTap == null) return pedestal;
-    return GestureDetector(onTap: onTap, child: pedestal);
-  }
-}
-
 class _LiveRankRowTile extends StatelessWidget {
   const _LiveRankRowTile({
     required this.row,
@@ -1082,7 +608,7 @@ class _LiveRankRowTile extends StatelessWidget {
 
   final LiveLeaderboardRow row;
   final String trackCode;
-  final _TrackVisualTheme theme;
+  final LeaderboardTrackVisualTheme theme;
   final String playerCurrencyName;
   final String providerCurrencyName;
   final VoidCallback? onTap;
@@ -1100,14 +626,26 @@ class _LiveRankRowTile extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          color: OriginColors.surface,
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color.alphaBlend(
+                theme.softBg.withValues(alpha: 0.35),
+                OriginColors.surface,
+              ),
+              OriginColors.surface,
+            ],
+          ),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: OriginColors.border),
-          boxShadow: const [
+          border: Border.all(
+            color: Color.lerp(OriginColors.border, theme.borderColor, 0.42)!,
+          ),
+          boxShadow: [
             BoxShadow(
-              color: OriginColors.cardShadow,
-              blurRadius: 8,
-              offset: Offset(0, 2),
+              color: theme.glowColor.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -1119,6 +657,19 @@ class _LiveRankRowTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
+                Container(
+                  width: 3,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [theme.accent, theme.secondaryAccent],
+                    ),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 RankCrestBadge(rank: row.publicRank, compact: true),
                 const SizedBox(width: 10),
                 RankedAvatarFrame(
@@ -1159,17 +710,30 @@ class _LiveRankRowTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 116),
-                  child: Text(
-                    metricText.isNotEmpty ? metricText : '—',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      color: theme.accentDeep,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.softBg,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: theme.borderColor.withValues(alpha: 0.72),
+                      ),
+                    ),
+                    child: Text(
+                      metricText.isNotEmpty ? metricText : '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        color: theme.accentDeep,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ),
@@ -1242,101 +806,6 @@ class _LiveRankPlaceholderTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TrackTabChip extends StatelessWidget {
-  const _TrackTabChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.theme,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final _TrackVisualTheme theme;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? theme.activeTabFill : OriginColors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? theme.borderColor : OriginColors.border,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? theme.activeTabText : OriginColors.secondary,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PeriodSwitchPill extends StatelessWidget {
-  const _PeriodSwitchPill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.softBg,
-    required this.borderColor,
-    this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color accent;
-  final Color softBg;
-  final Color borderColor;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4.5),
-          decoration: BoxDecoration(
-            color: selected ? softBg : OriginColors.surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? borderColor : OriginColors.border,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? accent : OriginColors.secondary,
-              fontSize: 11,
-              fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1510,33 +979,6 @@ class _LeaderboardSkeletonBody extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const _RankingListSkeleton(),
-      ],
-    );
-  }
-}
-
-class _PodiumSkeleton extends StatelessWidget {
-  const _PodiumSkeleton();
-
-  static const _heights = [140.0, 162.0, 140.0];
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        for (var i = 0; i < _heights.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              height: _heights[i],
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAEEF4),
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
